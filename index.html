@@ -128,6 +128,8 @@ label.aceite input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--
 .capa-vazia b{font-size:18px}.capa-vazia small{color:#5A6475}
 .mini-capa{float:left;width:64px;aspect-ratio:16/10;margin-right:10px;border-radius:3px;overflow:hidden;background:var(--gelo);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
 .mini-capa img{width:100%;height:100%;object-fit:cover}
+.separador{display:flex;align-items:center;gap:10px;font-size:13px;color:#5A6475}.separador span{flex:1;height:1px;background:#C9D6EA}
+.link-simples{align-self:center;background:none;border:0;padding:6px;color:var(--azul);font-weight:700;text-decoration:underline;cursor:pointer;font-size:15px}
 .codigo-input{font-size:30px!important;font-weight:900;letter-spacing:12px;text-align:center;color:var(--azul-escuro)}
 .vazio{padding:28px;text-align:center;background:#fff;border:2px dashed var(--linha);border-radius:4px}
 @media (max-width:600px){.hero .txt{padding:24px}.entrar .lado-azul,.entrar .lado-form{padding:24px}.caixa{padding:16px}}
@@ -210,6 +212,8 @@ body.sem-rolar{overflow:hidden}
    =================================================================== */
 window.SENAT_CONFIG = {
   SUPABASE_URL: 'https://jwqlpkgjowvhhllbtdcc.supabase.co',
+  // Mude para true depois de ativar o Google no Supabase (Authentication > Sign In / Providers > Google)
+  GOOGLE_ATIVO: false,
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp3cWxwa2dqb3d2aGhsbGJ0ZGNjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMzQ3NDUsImV4cCI6MjExMTcxMDc0NX0.8V3HAORtxI5pXjPvDx4l8pIND05rVRFGtKPpEVZwQg8'
 };
 </script>
@@ -615,7 +619,7 @@ const perfilCompleto = () => !!sessao?.perfil?.nome_criador;
 
 function desenharTopo() {
   const c = $('#contas');
-  if (!sessao) c.innerHTML = `<a class="btn" href="#/entrar">Entrar</a><a class="btn lar" href="#/entrar/criar">Cadastrar e enviar jogo</a>`;
+  if (!sessao) c.innerHTML = `<a class="btn" href="#/entrar/entrar">Entrar</a><a class="btn lar" href="#/entrar/criar">Cadastrar e enviar jogo</a>`;
   else c.innerHTML = `${ehProfessor() ? '<a class="btn" href="#/professor">Professor</a>' : ''}<a class="btn lar" href="#/painel">Meus jogos</a><button class="btn" type="button" data-acao="sair">Sair</button>`;
   $('#faixa').innerHTML = api.modo === 'teste' ? `<div class="faixa-teste"><b>Modo teste:</b> os dados ficam só neste navegador. <button type="button" data-acao="zerar">Zerar dados de teste</button></div>` : '';
 }
@@ -650,7 +654,7 @@ ${estado.busca ? `<p style="margin:0">Busca: <b>${esc(estado.busca)}</b> · ${fi
 ${ranking.length ? `<div class="fileira">${ranking.slice(0, 5).map((j, i) => `<a class="top" style="--i:${i}" href="#/jogo/${esc(j.id)}"><span class="num" aria-hidden="true">${i + 1}</span>${cardJogo(j).replace(/^<a class="card"[^>]*>/, '<span class="card">').replace(/<\/a>$/, '</span>')}</a>`).join('')}</div>` : `<div class="vazio">Nenhum jogo nesse filtro ainda.</div>`}
 </section>
 ${todos.length > 8 && novos.length > 1 ? `<section class="secao"><h2>Novos</h2><div class="grade">${novos.map(cardJogo).join('')}</div></section>` : ''}
-<section class="secao"><h2>Todos os jogos</h2>${ranking.length ? `<div class="grade">${ranking.map(cardJogo).join('')}</div>` : `<div class="vazio">Nenhum jogo encontrado. <a href="#/entrar">Envie o primeiro!</a></div>`}</section>`;
+<section class="secao"><h2>Todos os jogos</h2>${ranking.length ? `<div class="grade">${ranking.map(cardJogo).join('')}</div>` : `<div class="vazio">Nenhum jogo encontrado. <a href="#/entrar/criar">Envie o primeiro!</a></div>`}</section>`;
 }
 
 async function telaJogo(id) {
@@ -710,10 +714,10 @@ ${sessao && perfilCompleto() ? `<form id="form-comentario" style="display:flex;f
 const nomeSituacao = (s) => ({ revisao: 'Em revisão', publicado: 'Publicado', devolvido: 'Devolvido', oculto: 'Oculto' }[s] || s);
 const classeSituacao = (s) => ({ revisao: 'rev', publicado: 'ok', devolvido: 'dev', oculto: 'oc' }[s]);
 
-const campoSenha = (nome, rotulo, auto) => `<label class="campo">${rotulo}<span style="display:flex;gap:6px"><input type="password" name="${nome}" required minlength="8" autocomplete="${auto}" placeholder="Mínimo de 8 caracteres" style="flex:1"><button class="btn peq" type="button" data-acao="ver-senha" aria-label="Mostrar senha">Ver</button></span></label>`;
-const botaoGoogle = (texto) => `<button class="btn-google" type="button" data-acao="google"><img src="google-g.svg" width="20" height="20" alt="" onerror="this.remove()"><span>${texto}</span></button>
-<p class="muted" style="margin:-8px 0 0;text-align:center">Use sua conta do Gmail${api.modo === 'teste' ? ' · no modo teste o Google é simulado' : ''}.</p>
-<div style="display:flex;align-items:center;gap:10px;font-size:13px"><span style="flex:1;height:1px;background:#C9D6EA"></span>ou com e-mail e senha<span style="flex:1;height:1px;background:#C9D6EA"></span></div>`;
+const campoSenha = (nome, rotulo, auto) => `<label class="campo">${rotulo}<span style="display:flex;gap:6px"><input type="password" name="${nome}" required minlength="8" autocomplete="${auto}" placeholder="${auto === 'new-password' ? 'Mínimo de 8 caracteres' : 'Sua senha'}" style="flex:1"><button class="btn peq" type="button" data-acao="ver-senha" aria-label="Mostrar senha">Ver</button></span></label>`;
+const botaoGoogle = (texto, apoio) => `<button class="btn-google" type="button" data-acao="google"><img src="google-g.svg" width="20" height="20" alt="" onerror="this.remove()"><span>${texto}</span></button>
+<p class="muted" style="margin:-8px 0 0;text-align:center">${apoio}${api.modo === 'teste' ? ' · no modo teste o Google é simulado' : ''}</p>`;
+const separador = (texto) => `<div class="separador"><span></span>${texto}<span></span></div>`;
 function telaEntrar() {
   const app = $('#app'); const c = estado.cadastro;
   if (c.passo === 'nova-senha' && sessao) return desenharEntrar(c);
@@ -724,13 +728,13 @@ function telaEntrar() {
 function desenharEntrar(c) {
   const codigoTeste = api.modo === 'teste' && c.codigoTeste ? `<br><span class="selo dev" style="font-size:14px">Modo teste: o código é ${esc(c.codigoTeste)}</span>` : '';
   let corpo = '';
-  if (c.passo === 'criar') corpo = `<h2 style="font-size:26px">Criar conta</h2>${botaoGoogle('Cadastrar com o Google')}
+  if (c.passo === 'criar') corpo = `<h2 style="font-size:26px">Criar conta</h2>${botaoGoogle('Cadastrar com o Google', 'Use sua conta do Gmail. Não precisa criar senha.')}${separador('ou com e-mail e senha')}
 <form id="form-criar" style="display:flex;flex-direction:column;gap:12px" novalidate>
 <label class="campo">E-mail<input type="email" name="email" required autocomplete="email" placeholder="seuemail@exemplo.com" value="${esc(c.email)}"></label>
 ${campoSenha('senha', 'Crie uma senha', 'new-password')}${campoSenha('senha2', 'Repita a senha', 'new-password')}
 <button class="btn lar" type="submit" style="min-height:52px">Criar conta</button></form>
 <p class="muted" style="margin:0">Vamos mandar um código para o seu e-mail (Gmail, Outlook, Yahoo ou outro) para confirmar que ele existe.</p>
-<p style="margin:0">Já tem conta? <button class="btn peq" type="button" data-acao="passo" data-valor="entrar">Entrar</button></p>`;
+<p style="margin:0">Já tem conta? <a href="#/entrar/entrar"><b>Entrar</b></a></p>`;
   else if (c.passo === 'confirmar') corpo = `<h2 style="font-size:26px">Confirme seu e-mail</h2>
 <p style="margin:0">Enviamos um e-mail para <b>${esc(c.email)}</b>. Digite o código de 6 dígitos ${api.modo === 'teste' ? '' : 'ou toque no link de confirmação do e-mail. Não chegou? Olhe o spam.'}${codigoTeste}</p>
 <form id="form-confirmar" style="display:flex;flex-direction:column;gap:12px"><label class="campo">Código<input class="codigo-input" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000"></label>
@@ -749,14 +753,19 @@ ${campoSenha('senha', 'Crie uma senha', 'new-password')}${campoSenha('senha2', '
   else if (c.passo === 'nova-senha') corpo = `<h2 style="font-size:26px">Crie sua senha nova</h2>
 <form id="form-nova-senha" style="display:flex;flex-direction:column;gap:12px" novalidate>${campoSenha('senha', 'Senha nova', 'new-password')}${campoSenha('senha2', 'Repita a senha', 'new-password')}
 <button class="btn lar" type="submit" style="min-height:52px">Salvar senha e entrar</button></form>`;
-  else corpo = `<h2 style="font-size:26px">Entrar</h2>${botaoGoogle('Entrar com o Google')}
+  else corpo = `<h2 style="font-size:26px">Entrar</h2>
 <form id="form-entrar" style="display:flex;flex-direction:column;gap:12px" novalidate>
 <label class="campo">E-mail<input type="email" name="email" required autocomplete="email" placeholder="seuemail@exemplo.com" value="${esc(c.email)}"></label>
 ${campoSenha('senha', 'Senha', 'current-password')}
-<button class="btn prim" type="submit" style="min-height:52px">Entrar</button></form>
-<p style="margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn peq" type="button" data-acao="passo" data-valor="esqueci">Esqueci minha senha</button><span class="muted">Ainda não tem conta?</span><button class="btn peq lar" type="button" data-acao="passo" data-valor="criar">Criar conta</button></p>
+<button class="btn prim" type="submit" style="min-height:52px">Entrar</button>
+<button class="link-simples" type="button" data-acao="passo" data-valor="esqueci">Esqueci minha senha</button></form>
+${separador('cadastrou com o Gmail?')}
+${botaoGoogle('Entrar com o Google', 'Para quem criou a conta pelo botão do Google.')}
+<p style="margin:4px 0 0;padding-top:14px;border-top:1px solid #C9D6EA">Ainda não tem conta? <a href="#/entrar/criar"><b>Criar conta</b></a></p>
 ${api.modo === 'teste' ? `<div class="caixa" style="border-style:dashed;padding:14px;font-size:14px">Modo teste: <button class="btn peq" type="button" data-acao="prof-teste">Entrar como professor</button></div>` : ''}`;
-  $('#app').innerHTML = `<div class="entrar"><div class="lado-azul"><h1>Publique o seu jogo</h1><p style="margin:0;font-size:18px">Crie sua conta de criador para enviar até ${LIMITE} jogos. Para jogar e dar estrelas, não precisa de conta.</p><p class="muted" style="color:#C9D6EA;margin:0">Programa Jovem Aprendiz · SEST SENAT</p></div>
+  $('#app').innerHTML = `<div class="entrar"><div class="lado-azul">${c.passo === 'criar' || c.passo === 'confirmar'
+    ? `<h1>Publique o seu jogo</h1><p style="margin:0;font-size:18px">Crie sua conta de criador para enviar até ${LIMITE} jogos. Para jogar e dar estrelas, não precisa de conta.</p>`
+    : `<h1>Bem-vindo de volta!</h1><p style="margin:0;font-size:18px">Entre para ver seus jogos, enviar novos e acompanhar as estrelas.</p>`}<p class="muted" style="color:#C9D6EA;margin:0">Programa Jovem Aprendiz · SEST SENAT</p></div>
 <div class="lado-form">${corpo}</div></div>`;
   if (c.passo === 'confirmar') { const r = $('#reenviar'); let s = 60; r.textContent = `Reenviar em ${s} s`; clearInterval(estado.cronometro); estado.cronometro = setInterval(() => { s--; if (!document.body.contains(r)) return clearInterval(estado.cronometro); if (s <= 0) { clearInterval(estado.cronometro); r.disabled = false; r.textContent = 'Reenviar e-mail'; } else r.textContent = `Reenviar em ${s} s`; }, 1000); }
 }
@@ -923,7 +932,11 @@ async function desenharRota(mesmaPagina) {
   try {
     if (!pag) await telaInicio();
     else if (pag === 'jogo') await telaJogo(arg);
-    else if (pag === 'entrar') { if (arg === 'criar' || arg === 'entrar') estado.cadastro = { passo: arg, email: '' }; telaEntrar(); }
+    else if (pag === 'entrar') {
+      if (arg === 'criar' || arg === 'entrar') estado.cadastro = { passo: arg, email: '' };
+      else if (estado.cadastro.passo === 'criar') estado.cadastro = { passo: 'entrar', email: '' };
+      telaEntrar();
+    }
     else if (pag === 'painel') await telaPainel();
     else if (pag === 'enviar') await telaEnviar(arg);
     else if (pag === 'professor') await telaProfessor(arg || 'fila');
@@ -951,9 +964,9 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'tela') { estado.tela = v; await transicao(telaInicio); }
     else if (acao === 'sair') { await sairDaConta(); }
     else if (acao === 'zerar') { if (api.zerar) { api.zerar(); guardar('sg_meus_votos', {}); guardar('sg_minhas_reacoes', {}); await atualizarSessao(); avisar('Dados de teste zerados.'); rota(); } }
-    else if (acao === 'google') { await api.entrarGoogle(); if (api.modo === 'teste') { await atualizarSessao(); rota(); } }
+    else if (acao === 'google') { if (api.modo !== 'teste' && !window.SENAT_CONFIG.GOOGLE_ATIVO) { avisar('O login pelo Google ainda está sendo ativado. Por enquanto, use e-mail e senha.', true); return; } await api.entrarGoogle(); if (api.modo === 'teste') { await atualizarSessao(); rota(); } }
     else if (acao === 'prof-teste') { await api.entrarProfessorTeste(); await atualizarSessao(); location.hash = '#/professor'; }
-    else if (acao === 'passo') { const em = ($('#app input[name=email]') || {}).value || estado.cadastro.email; estado.cadastro = { passo: v, email: em }; await transicao(() => desenharEntrar(estado.cadastro)); }
+    else if (acao === 'passo') { const em = ($('#app input[name=email]') || {}).value || estado.cadastro.email; estado.cadastro = { passo: v, email: em }; if ((v === 'entrar' || v === 'criar') && location.hash !== '#/entrar/' + v) history.replaceState(null, '', '#/entrar/' + v); await transicao(() => desenharEntrar(estado.cadastro)); }
     else if (acao === 'ver-senha') { const i = el.previousElementSibling; const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; el.textContent = ver ? 'Ocultar' : 'Ver'; el.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha'); }
     else if (acao === 'reenviar') { const r = await api.reenviarConfirmacao(estado.cadastro.email); estado.cadastro.codigoTeste = r.codigoTeste; avisar('Enviamos um novo e-mail.'); desenharEntrar(estado.cadastro); }
     else if (acao === 'votar') {
