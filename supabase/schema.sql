@@ -445,3 +445,10 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- perfis.nascimento, funções idade_minima/minha_idade/pode_jogar, proteger_perfil, regras_jogo,
 -- view jogos_publicos (url/arquivo_path condicionais + pode_jogar) e votar (checa a idade).
 -- ============================================================
+
+-- ============================================================
+-- CONTADOR DE JOGADAS (dez/2026)
+-- jogos.jogadas + tabela acessos (1 por aparelho a cada 30 min; o criador não conta).
+-- Função registrar_jogada(p_jogo, p_aparelho); trigger proteger_jogadas (aluno não altera o número);
+-- view jogos_publicos ganhou a coluna jogadas. Veja a migração "contador_de_jogadas".
+-- ============================================================

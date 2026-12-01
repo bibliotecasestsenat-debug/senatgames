@@ -144,6 +144,7 @@ label.aceite input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--
 .classe-resultado{display:flex;gap:12px;align-items:center;border:2px dashed #C9D6EA;border-radius:6px;padding:12px}
 .classe-prof{background:#F4F6F9;border-radius:4px;padding:10px 12px;font-size:15px;display:flex;flex-direction:column;gap:6px}
 .editor-classe{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}.editor-classe select,.editor-classe input{min-height:36px}.editor-classe input{min-width:200px}
+.jogadas{font-size:13px;color:#5A6475;font-weight:600}.jogadas.grande{font-size:15px;margin-top:4px}
 .codigo-input{font-size:30px!important;font-weight:900;letter-spacing:12px;text-align:center;color:var(--azul-escuro)}
 .vazio{padding:28px;text-align:center;background:#fff;border:2px dashed var(--linha);border-radius:4px}
 @media (max-width:600px){.hero .txt{padding:24px}.entrar .lado-azul,.entrar .lado-form{padding:24px}.caixa{padding:16px}}
@@ -274,6 +275,7 @@ const MOTIVOS_DENUNCIA = ['Conteúdo ofensivo', 'Copiado de outro jogo ou marca'
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x) => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
+const fmtJogadas = (n) => { n = n || 0; return `${n.toLocaleString('pt-BR')} ${n === 1 ? 'jogada' : 'jogadas'}`; };
 const normal = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* navegador sem armazenamento */ } }
@@ -416,7 +418,7 @@ function criarModoTeste() {
     const mediaS = semana.length ? semana.reduce((a, v) => a + v.e, 0) / semana.length : 0;
     const reac = {}; Object.values(db.reacoes[j.id] || {}).forEach((f) => { reac[f] = (reac[f] || 0) + 1; });
     const pode = podeJogarLocal(j.classificacao, j.dono, eu());
-    return { ...j, classificacao: j.classificacao || 'L', descritores: j.descritores || [], votos: vs.length, media, votos_semana: semana.length, media_semana: mediaS, reacoes: reac, autor: autorDe(j.dono)?.nome_criador || '—',
+    return { ...j, jogadas: j.jogadas || 0, classificacao: j.classificacao || 'L', descritores: j.descritores || [], votos: vs.length, media, votos_semana: semana.length, media_semana: mediaS, reacoes: reac, autor: autorDe(j.dono)?.nome_criador || '—',
       pode_jogar: pode, url: pode ? j.url : null, html: pode ? j.html : null };
   };
   const pegaJogo = (id) => db.jogos.find((j) => j.id === id);
@@ -478,6 +480,13 @@ function criarModoTeste() {
       return { ...stats(j), comentarios };
     },
     async conteudoArquivo(j) { const x = pegaJogo(j.id); return x && podeJogarLocal(x.classificacao, x.dono, eu()) ? x.html || '' : ''; },
+    async registrarJogada(id) {
+      const j = pegaJogo(id), u = eu(); if (!j || j.situacao !== 'publicado' || !podeJogarLocal(j.classificacao, j.dono, u)) return null;
+      if (u && u.id === j.dono) return j.jogadas || 0;
+      db.acessos = db.acessos || {}; const k = id + '|' + aparelho();
+      if (!db.acessos[k] || Date.now() - db.acessos[k] > 30 * 60000) { db.acessos[k] = Date.now(); j.jogadas = (j.jogadas || 0) + 1; salvar(); }
+      return j.jogadas || 0;
+    },
     async meusJogos() { const u = exigirLogin(); return db.jogos.filter((j) => j.dono === u.id).sort((a, b) => a.criado_em - b.criado_em).map(stats); },
     async todosOsNomes() { return db.jogos.map((j) => ({ id: j.id, nome: j.nome, url: j.url, dono: j.dono })); },
     async salvarJogo(id, dados) {
@@ -628,6 +637,7 @@ async function criarModoSupabase(cfg) {
     async verificar(id) { const r = await sb.functions.invoke('verificar-jogo', { body: { jogo_id: id } }); if (r.error) throw new Error('A verificação não respondeu. Tente de novo em instantes.'); return r.data; },
     async votar(id, estrelas) { exigirLogin(); ok(await sb.rpc('votar', { p_jogo: id, p_estrelas: estrelas })); },
     async minhaNota(id) { if (!sessaoAtual) return 0; return ok(await sb.rpc('minha_nota', { p_jogo: id })) || 0; },
+    async registrarJogada(id) { return ok(await sb.rpc('registrar_jogada', { p_jogo: id, p_aparelho: aparelho() })); },
     async reagir(id, frase) { ok(await sb.rpc('reagir', { p_jogo: id, p_aparelho: aparelho(), p_frase: frase })); },
     async comentar(id, texto) { const u = exigirLogin(); ok(await sb.from('comentarios').insert({ jogo_id: id, autor: u.id, texto })); },
     async denunciar(jogoId, comentarioId, motivo) { ok(await sb.rpc('denunciar', { p_jogo: jogoId, p_comentario: comentarioId, p_motivo: motivo, p_aparelho: aparelho() })); },
@@ -691,7 +701,8 @@ function cardJogo(j, i = 0) {
   return `<a class="card" style="--i:${i % 12}" href="#/jogo/${esc(j.id)}"><span class="capa-caixa"><img class="capa" src="${esc(capa(j))}" alt="">${seloClasse(j.classificacao, 'no-card')}${j.pode_jogar === false ? '<span class="tranca-card">🔒 ' + idadeMinima(j.classificacao) + '+</span>' : ''}</span><span class="info">
 <span style="display:flex;gap:6px;flex-wrap:wrap"><span class="selo">${esc(j.genero)}</span><span class="selo" style="background:#F4F6F9;color:#3A4250">${esc(j.tela)}</span></span>
 <b>${esc(j.nome)}</b><span class="muted">por ${esc(j.autor)}</span>
-<span style="font-size:14px">${j.votos ? `<span class="estrela">★</span> <b style="font-size:14px">${fmt(j.media)}</b> · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></span></a>`;
+<span style="font-size:14px">${j.votos ? `<span class="estrela">★</span> <b style="font-size:14px">${fmt(j.media)}</b> · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span>
+<span class="jogadas">▶ ${fmtJogadas(j.jogadas)}</span></span></a>`;
 }
 async function telaInicio(jaBuscados) {
   const app = $('#app');
@@ -704,11 +715,12 @@ async function telaInicio(jaBuscados) {
   const semana = [...todos].filter((j) => j.votos_semana > 0).sort((x, y) => y.nota_semana - x.nota_semana);
   const destaque = semana[0] || [...todos].sort(porNota)[0];
   const novos = [...filtrados].sort((x, y) => new Date(y.publicado_em) - new Date(x.publicado_em)).slice(0, 8);
+  const maisJogados = [...filtrados].filter((j) => j.jogadas > 0).sort((x, y) => y.jogadas - x.jogadas).slice(0, 5);
   const chip = (nome, ativo, acao) => `<button type="button" class="btn${ativo ? ' on' : ''}" aria-pressed="${ativo}" data-acao="${acao}" data-valor="${esc(nome)}">${esc(nome)}</button>`;
   app.innerHTML = `
 ${destaque ? `<section class="hero"><div class="txt"><p style="margin:0;font-size:14px;font-weight:700;letter-spacing:1.5px;color:#FF9852">${semana[0] ? 'Nº 1 DA SEMANA' : 'MAIS BEM AVALIADO'}</p>
 <h1 class="it">${esc(destaque.nome)}</h1><p style="margin:0;font-size:18px;max-width:460px">${esc(destaque.como_jogar)}</p>
-<p style="margin:0">${destaque.votos ? `<span style="color:#FF9852;font-size:20px">★</span> <b>${fmt(destaque.media)}</b> · ${destaque.votos} votos · ` : ''}${esc(destaque.genero)} · por ${esc(destaque.autor)} · ${seloClasse(destaque.classificacao)}</p>
+<p style="margin:0">${destaque.votos ? `<span style="color:#FF9852;font-size:20px">★</span> <b>${fmt(destaque.media)}</b> · ${destaque.votos} votos · ` : ''}${esc(destaque.genero)} · por ${esc(destaque.autor)} · ▶ ${fmtJogadas(destaque.jogadas)} · ${seloClasse(destaque.classificacao)}</p>
 <div><a class="btn lar" style="min-height:52px;font-size:18px" href="#/jogo/${esc(destaque.id)}">▶ Jogar agora</a></div></div>
 <div class="arte"><img src="${esc(capa(destaque))}" alt="Capa de ${esc(destaque.nome)}"></div></section>` : ''}
 <section class="secao" aria-label="Filtros"><div class="chips">${['Todos', ...GENEROS].map((n) => chip(n, n === g, 'genero')).join('')}</div>
@@ -717,6 +729,7 @@ ${estado.busca ? `<p style="margin:0">Busca: <b>${esc(estado.busca)}</b> · ${fi
 <section class="secao"><h2>Mais bem avaliados</h2>
 ${ranking.length ? `<div class="fileira">${ranking.slice(0, 5).map((j, i) => `<a class="top" style="--i:${i}" href="#/jogo/${esc(j.id)}"><span class="num" aria-hidden="true">${i + 1}</span>${cardJogo(j).replace(/^<a class="card"[^>]*>/, '<span class="card">').replace(/<\/a>$/, '</span>')}</a>`).join('')}</div>` : `<div class="vazio">Nenhum jogo nesse filtro ainda.</div>`}
 </section>
+${maisJogados.length > 1 ? `<section class="secao"><h2>Mais jogados</h2><div class="fileira">${maisJogados.map((j, i) => `<a class="top" style="--i:${i}" href="#/jogo/${esc(j.id)}"><span class="num" aria-hidden="true">${i + 1}</span>${cardJogo(j).replace(/^<a class="card"[^>]*>/, '<span class="card">').replace(/<\/a>$/, '</span>')}</a>`).join('')}</div></section>` : ''}
 ${todos.length > 8 && novos.length > 1 ? `<section class="secao"><h2>Novos</h2><div class="grade">${novos.map(cardJogo).join('')}</div></section>` : ''}
 <section class="secao"><h2>Todos os jogos</h2>${ranking.length ? `<div class="grade">${ranking.map(cardJogo).join('')}</div>` : `<div class="vazio">Nenhum jogo encontrado. <a href="#/entrar/criar">Envie o primeiro!</a></div>`}</section>`;
 }
@@ -778,6 +791,8 @@ ${!sessao ? `<span>Entre com a sua conta para jogar. A conta precisa ter ${preci
   if (j.tipo === 'link') { fr.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-popups'); fr.src = j.url; }
   else { fr.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); try { fr.srcdoc = comShim(await api.conteudoArquivo(j)); } catch (e) { palco.innerHTML = `<p style="color:#fff">${esc(e.message)}</p>`; return; } }
   palco.innerHTML = '<button type="button" class="sair-cheia" data-acao="sair-tela-cheia" aria-label="Sair da tela cheia">✕<span class="txt"> Sair da tela cheia</span></button>'; palco.appendChild(fr);
+  // conta a jogada (1 por aparelho a cada 30 min; o criador não conta) e atualiza o número na tela
+  if (j.situacao === 'publicado' || !j.situacao) api.registrarJogada(j.id).then((n) => { const pl = $('#placar'); if (n != null && pl && location.hash.startsWith('#/jogo/' + j.id)) { const h = htmlPlacar({ ...j, jogadas: n }); if (pl.dataset.h !== h) { pl.innerHTML = h; pl.dataset.h = h; } } }).catch(() => {});
   // libera as estrelas depois de 30 s jogando
   const estrelas = $('#estrelas');
   if (estrelas && !nota) {
@@ -1155,10 +1170,10 @@ document.addEventListener('input', (ev) => {
 });
 
 // ---------- Atualização ao vivo (discreta) ----------
-const htmlPlacar = (j) => `<div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:42px;font-weight:900;color:#002969">${j.votos ? fmt(j.media) : '–'}</span><span class="muted">${j.votos ? `de 5 · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></div>`;
+const htmlPlacar = (j) => `<div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:42px;font-weight:900;color:#002969">${j.votos ? fmt(j.media) : '–'}</span><span class="muted">${j.votos ? `de 5 · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></div><div class="jogadas grande">▶ Jogado ${(j.jogadas || 0).toLocaleString('pt-BR')} ${j.jogadas === 1 ? 'vez' : 'vezes'}</div>`;
 const htmlComentarios = (j) => (j.comentarios || []).map((c) => `<div class="comentario"${c.oculto ? ' style="opacity:.55"' : ''}><b>${esc(c.autor_nome)}</b> · ${esc(c.texto)} <button type="button" class="btn peq" style="min-height:30px;border:0;padding:0 4px;color:#5A6475;font-weight:500;text-decoration:underline" data-acao="denunciar-comentario" data-valor="${esc(c.id)}">Denunciar</button>${ehProfessor() ? ` <button type="button" class="btn peq" data-acao="ocultar-comentario" data-valor="${esc(c.id)}" data-oculto="${c.oculto ? '0' : '1'}">${c.oculto ? 'Mostrar' : 'Esconder'}</button>` : ''}</div>`).join('') || '<p class="muted" style="margin:0">Nenhum comentário ainda.</p>';
 // "impressão digital" da lista: só redesenha se algo mudou de verdade
-const assinaturaJogos = (lista) => JSON.stringify((lista || []).map((j) => [j.id, j.nome, j.votos, j.media, j.votos_semana, j.media_semana, j.capa_url, j.reacoes, j.classificacao, j.pode_jogar]));
+const assinaturaJogos = (lista) => JSON.stringify((lista || []).map((j) => [j.id, j.nome, j.votos, j.media, j.votos_semana, j.media_semana, j.capa_url, j.reacoes, j.classificacao, j.pode_jogar, j.jogadas]));
 const AO_VIVO_MS = 30000; // a cada 30 segundos
 let ultimoMexer = Date.now();
 ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, () => { ultimoMexer = Date.now(); }, { passive: true, capture: true }));
