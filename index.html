@@ -200,6 +200,69 @@ body.sem-rolar{overflow:hidden}
 .aviso:not([hidden]){animation:sg-aviso .25s cubic-bezier(.2,.8,.2,1)}
 #denuncia>form{animation:sg-entrar .25s ease both}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
+
+/* ===== Refino visual: bordas finas, cantos suaves, sombra leve e hierarquia clara ===== */
+:root{--borda:#D9E1EE;--sombra:0 1px 2px rgba(0,41,105,.06),0 4px 12px -4px rgba(0,41,105,.10);--sombra-alta:0 16px 30px -14px rgba(0,41,105,.42)}
+body{background:#F2F5FA}
+/* controles */
+.btn{border-radius:10px;border-width:1.5px}
+.btn:hover{box-shadow:0 0 0 3px rgba(0,66,163,.08)}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{border:1.5px solid var(--borda);border-radius:10px;transition:border-color .15s,box-shadow .15s}
+input:not([type=checkbox]):not([type=radio]):not([type=file]):focus,select:focus,textarea:focus{outline:0;border-color:var(--azul);box-shadow:0 0 0 4px rgba(0,66,163,.14)}
+.btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--laranja);outline-offset:2px}
+.selo{border-radius:999px}
+/* topo fixo com fio laranja embaixo */
+header.topo{position:sticky;top:0;z-index:40;box-shadow:0 3px 0 var(--laranja),0 8px 20px -12px rgba(0,20,60,.7)}
+header.topo .wrap{min-height:68px}
+.busca{border-radius:12px;height:46px}
+.busca input{border:0!important;box-shadow:none!important}
+.busca:focus-within{box-shadow:0 0 0 3px rgba(255,152,82,.6)}
+.contas .btn{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.06)}
+.contas .btn:hover{background:rgba(255,255,255,.16);border-color:#fff;box-shadow:none;color:#fff}
+.contas .btn[aria-current=page]{background:#fff;color:var(--azul);border-color:#fff}
+.contas .btn.lar{background:var(--laranja);border-color:var(--laranja);color:var(--azul-escuro)}
+.contas .btn.lar:hover{background:#FFAA70;color:var(--azul-escuro)}
+.contas .btn.lar[aria-current=page]{box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+main{padding:28px 0 56px}
+/* painéis e tabelas */
+.caixa,.rolar{border:1px solid var(--borda);border-radius:16px;box-shadow:var(--sombra)}
+.tabela th{background:#F5F8FD}
+.comentario{border-radius:12px}
+.aviso{border-radius:14px}
+/* destaque: a faixa diagonal laranja continua sendo o elemento marcante */
+.hero{border-radius:20px;box-shadow:0 20px 40px -26px rgba(0,41,105,.8)}
+.hero .txt{padding:40px 44px}
+.hero .arte img,.hero .arte svg{border:0;border-radius:14px;box-shadow:0 18px 30px -16px rgba(0,20,60,.7)}
+.pilula-hero{align-self:flex-start;background:rgba(255,152,82,.16);color:#FFB27A;border:1px solid rgba(255,152,82,.5);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700}
+/* filtros em pílulas */
+.chips .btn{border-radius:999px;min-height:40px}
+/* título de seção com fio laranja à esquerda e um contador discreto */
+.secao-topo{display:flex;align-items:baseline;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;padding-left:14px;border-left:5px solid var(--laranja)}
+.secao-topo .muted{font-size:14px}
+.secao h2{font-size:24px}
+/* cards */
+.card{border:1px solid var(--borda);border-radius:14px;box-shadow:var(--sombra)}
+.card:hover,.top:hover .card{border-color:#9DB4D9;box-shadow:var(--sombra-alta);transform:translateY(-3px)}
+.card .info{padding:12px 14px 14px;gap:6px;flex:1}
+.card-rodape{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:8px;border-top:1px solid #EEF2F8;font-size:14px}
+.card-rodape .muted{font-size:13px}
+.top .num{-webkit-text-stroke:2px var(--azul-escuro)}
+/* página do jogo */
+.tela-jogo{border-radius:16px}
+.placar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.placar .nota{display:flex;align-items:baseline;gap:10px}
+.placar .valor{font-size:42px;font-weight:900;color:var(--azul-escuro);line-height:1}
+.placar .contador{display:flex;flex-direction:column;align-items:center;background:var(--gelo);border:1px solid var(--borda);border-radius:12px;padding:6px 14px;line-height:1.15}
+.placar .contador b{font-size:20px;color:var(--azul-escuro)}.placar .contador span{font-size:12px;color:#5A6475}
+/* entrar e formulários */
+.entrar{border:1px solid var(--borda);border-radius:22px;box-shadow:0 24px 50px -30px rgba(0,41,105,.6)}
+.opcao{border:1.5px solid var(--borda);border-radius:14px}
+.opcao.on{border:2px solid var(--azul);box-shadow:0 0 0 4px rgba(0,66,163,.1)}
+.capa-zona{border-radius:14px}
+/* rodapé */
+footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
+@media (max-width:600px){.hero{border-radius:16px}.hero .txt{padding:26px 22px}header.topo{position:static}}
+@media (prefers-reduced-motion:reduce){.card:hover,.top:hover .card{transform:none}}
 </style>
 </head>
 <body>
@@ -693,16 +756,21 @@ function desenharTopo() {
   const c = $('#contas');
   if (!sessao) c.innerHTML = `<a class="btn" href="#/entrar/entrar">Entrar</a><a class="btn lar" href="#/entrar/criar">Cadastrar e enviar jogo</a>`;
   else c.innerHTML = `${ehProfessor() ? '<a class="btn" href="#/professor">Professor</a>' : ''}<a class="btn lar" href="#/painel">Meus jogos</a><button class="btn" type="button" data-acao="sair">Sair</button>`;
+  marcarAtivo();
   $('#faixa').innerHTML = api.modo === 'teste' ? `<div class="faixa-teste"><b>Modo teste:</b> os dados ficam só neste navegador. <button type="button" data-acao="zerar">Zerar dados de teste</button></div>` : '';
 }
 
 // ================== telas ==================
+// destaca no topo o botão da página aberta
+function marcarAtivo() {
+  const pag = (location.hash || '#/').split('/')[1] || '';
+  document.querySelectorAll('#contas a').forEach((a) => { const alvo = (a.getAttribute('href') || '').split('/')[1] || ''; if (alvo && alvo === pag) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+}
 function cardJogo(j, i = 0) {
   return `<a class="card" style="--i:${i % 12}" href="#/jogo/${esc(j.id)}"><span class="capa-caixa"><img class="capa" src="${esc(capa(j))}" alt="">${seloClasse(j.classificacao, 'no-card')}${j.pode_jogar === false ? '<span class="tranca-card">🔒 ' + idadeMinima(j.classificacao) + '+</span>' : ''}</span><span class="info">
 <span style="display:flex;gap:6px;flex-wrap:wrap"><span class="selo">${esc(j.genero)}</span><span class="selo" style="background:#F4F6F9;color:#3A4250">${esc(j.tela)}</span></span>
 <b>${esc(j.nome)}</b><span class="muted">por ${esc(j.autor)}</span>
-<span style="font-size:14px">${j.votos ? `<span class="estrela">★</span> <b style="font-size:14px">${fmt(j.media)}</b> · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span>
-<span class="jogadas">▶ ${fmtJogadas(j.jogadas)}</span></span></a>`;
+<span class="card-rodape"><span>${j.votos ? `<span class="estrela">★</span> <b>${fmt(j.media)}</b> <span class="muted">(${j.votos})</span>` : '<span class="muted">Sem votos</span>'}</span><span class="jogadas">▶ ${fmtJogadas(j.jogadas)}</span></span></span></a>`;
 }
 async function telaInicio(jaBuscados) {
   const app = $('#app');
@@ -718,7 +786,7 @@ async function telaInicio(jaBuscados) {
   const maisJogados = [...filtrados].filter((j) => j.jogadas > 0).sort((x, y) => y.jogadas - x.jogadas).slice(0, 5);
   const chip = (nome, ativo, acao) => `<button type="button" class="btn${ativo ? ' on' : ''}" aria-pressed="${ativo}" data-acao="${acao}" data-valor="${esc(nome)}">${esc(nome)}</button>`;
   app.innerHTML = `
-${destaque ? `<section class="hero"><div class="txt"><p style="margin:0;font-size:14px;font-weight:700;letter-spacing:1.5px;color:#FF9852">${semana[0] ? 'Nº 1 DA SEMANA' : 'MAIS BEM AVALIADO'}</p>
+${destaque ? `<section class="hero"><div class="txt"><span class="pilula-hero">${semana[0] ? '★ Nº 1 da semana' : '★ Mais bem avaliado'}</span>
 <h1 class="it">${esc(destaque.nome)}</h1><p style="margin:0;font-size:18px;max-width:460px">${esc(destaque.como_jogar)}</p>
 <p style="margin:0">${destaque.votos ? `<span style="color:#FF9852;font-size:20px">★</span> <b>${fmt(destaque.media)}</b> · ${destaque.votos} votos · ` : ''}${esc(destaque.genero)} · por ${esc(destaque.autor)} · ▶ ${fmtJogadas(destaque.jogadas)} · ${seloClasse(destaque.classificacao)}</p>
 <div><a class="btn lar" style="min-height:52px;font-size:18px" href="#/jogo/${esc(destaque.id)}">▶ Jogar agora</a></div></div>
@@ -726,12 +794,12 @@ ${destaque ? `<section class="hero"><div class="txt"><p style="margin:0;font-siz
 <section class="secao" aria-label="Filtros"><div class="chips">${['Todos', ...GENEROS].map((n) => chip(n, n === g, 'genero')).join('')}</div>
 <div class="chips" style="align-items:center"><span style="font-weight:700;font-size:14px;margin-right:4px">Tela:</span>${['Todos', 'Celular', 'Computador'].map((n) => chip(n, n === t, 'tela')).join('')}</div></section>
 ${estado.busca ? `<p style="margin:0">Busca: <b>${esc(estado.busca)}</b> · ${filtrados.length} jogo(s)</p>` : ''}
-<section class="secao"><h2>Mais bem avaliados</h2>
+<section class="secao"><div class="secao-topo"><h2>Mais bem avaliados</h2><span class="muted">Pelas estrelas dos alunos</span></div>
 ${ranking.length ? `<div class="fileira">${ranking.slice(0, 5).map((j, i) => `<a class="top" style="--i:${i}" href="#/jogo/${esc(j.id)}"><span class="num" aria-hidden="true">${i + 1}</span>${cardJogo(j).replace(/^<a class="card"[^>]*>/, '<span class="card">').replace(/<\/a>$/, '</span>')}</a>`).join('')}</div>` : `<div class="vazio">Nenhum jogo nesse filtro ainda.</div>`}
 </section>
-${maisJogados.length > 1 ? `<section class="secao"><h2>Mais jogados</h2><div class="fileira">${maisJogados.map((j, i) => `<a class="top" style="--i:${i}" href="#/jogo/${esc(j.id)}"><span class="num" aria-hidden="true">${i + 1}</span>${cardJogo(j).replace(/^<a class="card"[^>]*>/, '<span class="card">').replace(/<\/a>$/, '</span>')}</a>`).join('')}</div></section>` : ''}
-${todos.length > 8 && novos.length > 1 ? `<section class="secao"><h2>Novos</h2><div class="grade">${novos.map(cardJogo).join('')}</div></section>` : ''}
-<section class="secao"><h2>Todos os jogos</h2>${ranking.length ? `<div class="grade">${ranking.map(cardJogo).join('')}</div>` : `<div class="vazio">Nenhum jogo encontrado. <a href="#/entrar/criar">Envie o primeiro!</a></div>`}</section>`;
+${maisJogados.length > 1 ? `<section class="secao"><div class="secao-topo"><h2>Mais jogados</h2><span class="muted">Pelo número de jogadas</span></div><div class="fileira">${maisJogados.map((j, i) => `<a class="top" style="--i:${i}" href="#/jogo/${esc(j.id)}"><span class="num" aria-hidden="true">${i + 1}</span>${cardJogo(j).replace(/^<a class="card"[^>]*>/, '<span class="card">').replace(/<\/a>$/, '</span>')}</a>`).join('')}</div></section>` : ''}
+${todos.length > 8 && novos.length > 1 ? `<section class="secao"><div class="secao-topo"><h2>Novos</h2><span class="muted">Publicados por último</span></div><div class="grade">${novos.map(cardJogo).join('')}</div></section>` : ''}
+<section class="secao"><div class="secao-topo"><h2>Todos os jogos</h2><span class="muted">${ranking.length} ${ranking.length === 1 ? 'jogo' : 'jogos'}</span></div>${ranking.length ? `<div class="grade">${ranking.map(cardJogo).join('')}</div>` : `<div class="vazio">Nenhum jogo encontrado. <a href="#/entrar/criar">Envie o primeiro!</a></div>`}</section>`;
 }
 
 async function telaJogo(id) {
@@ -1042,6 +1110,7 @@ async function desenharRota(mesmaPagina) {
   const [, pag, arg] = (location.hash || '#/').split('/');
   // a busca só aparece na vitrine (onde estão os jogos)
   const busca = $('.busca'); if (busca) busca.hidden = !!pag;
+  marcarAtivo();
   try {
     if (!pag) await telaInicio();
     else if (pag === 'jogo') await telaJogo(arg);
@@ -1170,7 +1239,7 @@ document.addEventListener('input', (ev) => {
 });
 
 // ---------- Atualização ao vivo (discreta) ----------
-const htmlPlacar = (j) => `<div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:42px;font-weight:900;color:#002969">${j.votos ? fmt(j.media) : '–'}</span><span class="muted">${j.votos ? `de 5 · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></div><div class="jogadas grande">▶ Jogado ${(j.jogadas || 0).toLocaleString('pt-BR')} ${j.jogadas === 1 ? 'vez' : 'vezes'}</div>`;
+const htmlPlacar = (j) => `<div class="placar"><div class="nota"><span class="valor">${j.votos ? fmt(j.media) : '–'}</span><span class="muted">${j.votos ? `de 5 · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></div><div class="contador" title="Vezes que o jogo foi aberto"><b>${(j.jogadas || 0).toLocaleString('pt-BR')}</b><span>${j.jogadas === 1 ? 'jogada' : 'jogadas'}</span></div></div>`;
 const htmlComentarios = (j) => (j.comentarios || []).map((c) => `<div class="comentario"${c.oculto ? ' style="opacity:.55"' : ''}><b>${esc(c.autor_nome)}</b> · ${esc(c.texto)} <button type="button" class="btn peq" style="min-height:30px;border:0;padding:0 4px;color:#5A6475;font-weight:500;text-decoration:underline" data-acao="denunciar-comentario" data-valor="${esc(c.id)}">Denunciar</button>${ehProfessor() ? ` <button type="button" class="btn peq" data-acao="ocultar-comentario" data-valor="${esc(c.id)}" data-oculto="${c.oculto ? '0' : '1'}">${c.oculto ? 'Mostrar' : 'Esconder'}</button>` : ''}</div>`).join('') || '<p class="muted" style="margin:0">Nenhum comentário ainda.</p>';
 // "impressão digital" da lista: só redesenha se algo mudou de verdade
 const assinaturaJogos = (lista) => JSON.stringify((lista || []).map((j) => [j.id, j.nome, j.votos, j.media, j.votos_semana, j.media_semana, j.capa_url, j.reacoes, j.classificacao, j.pode_jogar, j.jogadas]));
