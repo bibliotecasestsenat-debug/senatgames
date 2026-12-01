@@ -404,3 +404,34 @@ begin
 end $$;
 revoke all on function public.acordar(text) from public;
 grant execute on function public.acordar(text) to anon, authenticated;
+
+-- ============================================================
+-- ESTRELAS SÓ COM CONTA (dez/2026)
+-- 1 voto por conta, por jogo. Votos antigos sem conta ficam guardados mas não contam.
+-- ============================================================
+alter table public.votos add column if not exists usuario uuid references auth.users(id) on delete cascade;
+create unique index if not exists votos_um_por_conta on public.votos (jogo_id, usuario) where usuario is not null;
+drop function if exists public.votar(uuid, text, int);
+create or replace function public.votar(p_jogo uuid, p_estrelas int) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_dono uuid; v_eu uuid := auth.uid();
+begin
+  if v_eu is null then raise exception 'Entre na sua conta para dar estrelas.'; end if;
+  if exists (select 1 from perfis where id = v_eu and bloqueado) then raise exception 'Sua conta está bloqueada. Fale com o professor.'; end if;
+  select dono into v_dono from jogos where id = p_jogo and situacao = 'publicado';
+  if v_dono is null then raise exception 'Jogo não encontrado.'; end if;
+  if v_dono = v_eu then raise exception 'Você não pode avaliar o próprio jogo.'; end if;
+  if p_estrelas not between 1 and 5 then raise exception 'Nota inválida.'; end if;
+  insert into votos (jogo_id, aparelho, usuario, estrelas, atualizado_em)
+  values (p_jogo, 'conta:' || v_eu::text, v_eu, p_estrelas, now())
+  on conflict (jogo_id, aparelho) do update set estrelas = excluded.estrelas, atualizado_em = now();
+end $$;
+revoke all on function public.votar(uuid, int) from public, anon;
+grant execute on function public.votar(uuid, int) to authenticated;
+create or replace function public.minha_nota(p_jogo uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select estrelas::int from votos where jogo_id = p_jogo and usuario = auth.uid();
+$$;
+revoke all on function public.minha_nota(uuid) from public, anon;
+grant execute on function public.minha_nota(uuid) to authenticated;
+-- estatisticas_jogos: a subconsulta de votos passou a ter "where usuario is not null"

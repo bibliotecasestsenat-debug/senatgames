@@ -131,6 +131,7 @@ label.aceite input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--
 .mini-capa img{width:100%;height:100%;object-fit:cover}
 .separador{display:flex;align-items:center;gap:10px;font-size:13px;color:#5A6475}.separador span{flex:1;height:1px;background:#C9D6EA}
 .link-simples{align-self:center;background:none;border:0;padding:6px;color:var(--azul);font-weight:700;text-decoration:underline;cursor:pointer;font-size:15px}
+.estrelas.trancadas span{font-size:34px;color:#C9D6EA;line-height:1}
 .codigo-input{font-size:30px!important;font-weight:900;letter-spacing:12px;text-align:center;color:var(--azul-escuro)}
 .vazio{padding:28px;text-align:center;background:#fff;border:2px dashed var(--linha);border-radius:4px}
 @media (max-width:600px){.hero .txt{padding:24px}.entrar .lado-azul,.entrar .lado-form{padding:24px}.caixa{padding:16px}}
@@ -471,9 +472,12 @@ function criarModoTeste() {
     },
     async votar(id, estrelas) {
       const j = pegaJogo(id); const u = eu();
-      if (u && j.dono === u.id) throw new Error('Você não pode avaliar o próprio jogo.');
-      db.votos[id] = db.votos[id] || {}; db.votos[id][aparelho()] = { e: estrelas, t: Date.now() }; salvar();
+      if (!u) throw new Error('Entre na sua conta para dar estrelas.');
+      if (u.bloqueado) throw new Error('Sua conta está bloqueada. Fale com o professor.');
+      if (j.dono === u.id) throw new Error('Você não pode avaliar o próprio jogo.');
+      db.votos[id] = db.votos[id] || {}; db.votos[id]['conta:' + u.id] = { e: estrelas, t: Date.now() }; salvar();
     },
+    async minhaNota(id) { const u = eu(); return u ? ((db.votos[id] || {})['conta:' + u.id] || {}).e || 0 : 0; },
     async reagir(id, frase) { db.reacoes[id] = db.reacoes[id] || {}; const ap = aparelho(); if (db.reacoes[id][ap] === frase) delete db.reacoes[id][ap]; else db.reacoes[id][ap] = frase; salvar(); },
     async comentar(id, texto) { const u = exigirLogin(); if (!u.nome_criador) throw new Error('Complete seu perfil antes de comentar.'); db.comentarios.push({ id: uid(), jogo_id: id, autor: u.id, texto, oculto: false, criado_em: Date.now() }); salvar(); },
     async denunciar(jogoId, comentarioId, motivo) {
@@ -581,7 +585,8 @@ async function criarModoSupabase(cfg) {
       if (j?.arquivo_path) await sb.storage.from(BUCKET).remove([j.arquivo_path]);
     },
     async verificar(id) { const r = await sb.functions.invoke('verificar-jogo', { body: { jogo_id: id } }); if (r.error) throw new Error('A verificação não respondeu. Tente de novo em instantes.'); return r.data; },
-    async votar(id, estrelas) { ok(await sb.rpc('votar', { p_jogo: id, p_aparelho: aparelho(), p_estrelas: estrelas })); },
+    async votar(id, estrelas) { exigirLogin(); ok(await sb.rpc('votar', { p_jogo: id, p_estrelas: estrelas })); },
+    async minhaNota(id) { if (!sessaoAtual) return 0; return ok(await sb.rpc('minha_nota', { p_jogo: id })) || 0; },
     async reagir(id, frase) { ok(await sb.rpc('reagir', { p_jogo: id, p_aparelho: aparelho(), p_frase: frase })); },
     async comentar(id, texto) { const u = exigirLogin(); ok(await sb.from('comentarios').insert({ jogo_id: id, autor: u.id, texto })); },
     async denunciar(jogoId, comentarioId, motivo) { ok(await sb.rpc('denunciar', { p_jogo: jogoId, p_comentario: comentarioId, p_motivo: motivo, p_aparelho: aparelho() })); },
@@ -615,9 +620,10 @@ function traduzErro(m) {
 // ================== estado da tela ==================
 let api, sessao = null;
 const estado = { genero: 'Todos', tela: 'Todos', busca: '', cronometro: null, cadastro: { passo: 'entrar', email: '' } };
-const minhaNota = (id) => (ler('sg_meus_votos', {})[id] || 0);
+// depois de entrar na conta, volta para o jogo que a pessoa queria avaliar
+const lembrarVolta = (hash) => guardar('sg_voltar', { hash, t: Date.now() });
+const pegarVolta = () => { const v = ler('sg_voltar', null); guardar('sg_voltar', null); return v && Date.now() - v.t < 30 * 60000 ? v.hash : ''; };
 const minhaReacao = (id) => (ler('sg_minhas_reacoes', {})[id] || '');
-const guardarVotoLocal = (id, n) => { const v = ler('sg_meus_votos', {}); v[id] = n; guardar('sg_meus_votos', v); };
 const guardarReacaoLocal = (id, f) => { const v = ler('sg_minhas_reacoes', {}); if (v[id] === f) delete v[id]; else v[id] = f; guardar('sg_minhas_reacoes', v); };
 const ehProfessor = () => sessao?.perfil?.papel === 'professor';
 const perfilCompleto = () => !!sessao?.perfil?.nome_criador;
@@ -670,7 +676,8 @@ async function telaJogo(id) {
   if (!j) { app.innerHTML = `<div class="vazio">Jogo não encontrado ou ainda em revisão. <a href="#/">Voltar aos jogos</a></div>`; return; }
   const meu = sessao && sessao.perfil && j.dono === sessao.perfil.id;
   const vertical = j.tela === 'Celular';
-  const nota = minhaNota(j.id), reac = minhaReacao(j.id);
+  let nota = 0; try { nota = sessao && !meu ? await api.minhaNota(j.id) : 0; } catch (e) { /* sem internet */ }
+  const reac = minhaReacao(j.id);
   const situacao = j.situacao && j.situacao !== 'publicado' ? `<p class="selo ${j.situacao === 'devolvido' ? 'dev' : 'rev'}" style="font-size:14px">Prévia: este jogo está "${nomeSituacao(j.situacao)}" e não aparece na vitrine.</p>` : '';
   app.innerHTML = `${situacao}<div class="jogo">
 <section class="palco">
@@ -687,9 +694,12 @@ async function telaJogo(id) {
 <div class="caixa" style="padding:16px;display:flex;flex-direction:column;gap:10px">
 <div id="placar">${htmlPlacar(j)}</div>
 ${j.situacao && j.situacao !== 'publicado' ? '<p class="muted" style="margin:0">A avaliação abre quando o jogo for publicado.</p>' : meu ? '<p class="muted" style="margin:0">Você não pode avaliar o próprio jogo.</p>' : `
-<h2 style="font-size:17px">Sua nota (não precisa de cadastro)</h2>
-<div class="estrelas" id="estrelas">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${n <= nota ? 'cheia' : ''}" data-acao="votar" data-valor="${n}" aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
-<p class="muted" style="margin:0" id="aviso-voto">${nota ? `Sua nota: ${nota} de 5. Pode mudar quando quiser.` : `Jogue um pouco: a avaliação libera em ${SEGUNDOS_PARA_AVALIAR} s.`}</p>
+<h2 style="font-size:17px">Sua nota</h2>
+${sessao ? `<div class="estrelas" id="estrelas">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${n <= nota ? 'cheia' : ''}" data-acao="votar" data-valor="${n}" aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
+<p class="muted" style="margin:0" id="aviso-voto">${nota ? `Sua nota: ${nota} de 5. Pode mudar quando quiser.` : `Jogue um pouco: a avaliação libera em ${SEGUNDOS_PARA_AVALIAR} s.`}</p>`
+  : `<div class="estrelas trancadas" aria-hidden="true">${'<span>★</span>'.repeat(5)}</div>
+<p class="muted" style="margin:0">Para dar estrelas, entre na sua conta. Assim cada pessoa vota uma vez só e o ranking fica justo.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn prim peq" href="#/entrar/entrar" data-acao="lembrar-volta">Entrar</a><a class="btn peq" href="#/entrar/criar" data-acao="lembrar-volta">Criar conta</a></div>`}
 <div style="display:flex;flex-wrap:wrap;gap:8px">${REACOES.map((f) => `<button type="button" class="btn peq${reac === f ? ' on' : ''}" aria-pressed="${reac === f}" data-acao="reagir" data-valor="${esc(f)}">${esc(f)} · ${(j.reacoes || {})[f] || 0}</button>`).join('')}</div>`}
 </div>
 <div style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:17px">Comentários</h2>
@@ -732,7 +742,7 @@ function telaEntrar() {
   const app = $('#app'); const c = estado.cadastro;
   if (c.passo === 'nova-senha' && sessao) return desenharEntrar(c);
   if (sessao && !perfilCompleto()) return telaPerfil();
-  if (sessao) { location.hash = '#/painel'; return; }
+  if (sessao) { location.hash = pegarVolta() || '#/painel'; return; }
   desenharEntrar(c);
 }
 function desenharEntrar(c) {
@@ -774,7 +784,7 @@ ${botaoGoogle('Entrar com o Google', 'Para quem criou a conta pelo botão do Goo
 <p style="margin:4px 0 0;padding-top:14px;border-top:1px solid #C9D6EA">Ainda não tem conta? <a href="#/entrar/criar"><b>Criar conta</b></a></p>
 ${api.modo === 'teste' ? `<div class="caixa" style="border-style:dashed;padding:14px;font-size:14px">Modo teste: <button class="btn peq" type="button" data-acao="prof-teste">Entrar como professor</button></div>` : ''}`;
   $('#app').innerHTML = `<div class="entrar"><div class="lado-azul">${c.passo === 'criar' || c.passo === 'confirmar'
-    ? `<h1>Publique o seu jogo</h1><p style="margin:0;font-size:18px">Crie sua conta de criador para enviar até ${LIMITE} jogos. Para jogar e dar estrelas, não precisa de conta.</p>`
+    ? `<h1>Publique o seu jogo</h1><p style="margin:0;font-size:18px">Crie sua conta para dar estrelas aos jogos e enviar até ${LIMITE} jogos seus. Para jogar, não precisa de conta.</p>`
     : `<h1>Bem-vindo de volta!</h1><p style="margin:0;font-size:18px">Entre para ver seus jogos, enviar novos e acompanhar as estrelas.</p>`}<p class="muted" style="color:#C9D6EA;margin:0">Programa Jovem Aprendiz · SEST SENAT</p></div>
 <div class="lado-form">${corpo}</div></div>`;
   if (c.passo === 'confirmar') { const r = $('#reenviar'); let s = 60; r.textContent = `Reenviar em ${s} s`; clearInterval(estado.cronometro); estado.cronometro = setInterval(() => { s--; if (!document.body.contains(r)) return clearInterval(estado.cronometro); if (s <= 0) { clearInterval(estado.cronometro); r.disabled = false; r.textContent = 'Reenviar e-mail'; } else r.textContent = `Reenviar em ${s} s`; }, 1000); }
@@ -917,7 +927,7 @@ function telaRegras() {
 <li><b>Nada de dados pessoais</b> dentro do jogo: telefone, endereço, fotos de pessoas.</li>
 <li><b>Viu algo errado?</b> Toque em Denunciar. Com 3 denúncias, o item sai do ar até o professor olhar.</li></ol>
 <h2 style="font-size:22px;margin-top:8px">Privacidade</h2>
-<p style="margin:0">Guardamos só o seu e-mail, o nome de criador e a turma. Na vitrine aparece apenas o nome de criador. Votos de quem não tem conta são anônimos. Para apagar sua conta e seus dados, fale com o professor.</p></div>`;
+<p style="margin:0">Guardamos só o seu e-mail, o nome de criador e a turma. Na vitrine aparece apenas o nome de criador. As estrelas ficam ligadas à sua conta (1 voto por jogo), mas ninguém vê quem deu cada nota. Para apagar sua conta e seus dados, fale com o professor.</p></div>`;
 }
 
 // ================== rotas ==================
@@ -981,9 +991,10 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'passo') { const em = ($('#app input[name=email]') || {}).value || estado.cadastro.email; estado.cadastro = { passo: v, email: em }; if ((v === 'entrar' || v === 'criar') && location.hash !== '#/entrar/' + v) history.replaceState(null, '', '#/entrar/' + v); await transicao(() => desenharEntrar(estado.cadastro)); }
     else if (acao === 'ver-senha') { const i = el.previousElementSibling; const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; el.textContent = ver ? 'Ocultar' : 'Ver'; el.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha'); }
     else if (acao === 'reenviar') { const r = await api.reenviarConfirmacao(estado.cadastro.email); estado.cadastro.codigoTeste = r.codigoTeste; avisar('Enviamos um novo e-mail.'); desenharEntrar(estado.cadastro); }
+    else if (acao === 'lembrar-volta') { lembrarVolta(location.hash); location.hash = el.getAttribute('href'); }
     else if (acao === 'votar') {
       const n = +v; const id = location.hash.split('/')[2];
-      await api.votar(id, n); guardarVotoLocal(id, n);
+      await api.votar(id, n);
       document.querySelectorAll('#estrelas button').forEach((b, i) => b.classList.toggle('cheia', i < n));
       $('#aviso-voto').textContent = `Valeu! Sua nota: ${n} de 5. Pode mudar quando quiser.`;
     }
@@ -1024,7 +1035,7 @@ document.addEventListener('submit', async (ev) => {
       if (f.senha2 && f.senha.value !== f.senha2.value) throw new Error('As duas senhas estão diferentes.');
     };
     const emailOk = () => { const e = f.email.value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) throw new Error('Digite um e-mail válido, por exemplo nome@gmail.com.'); return e; };
-    const depoisDeEntrar = async () => { estado.cadastro = { passo: 'entrar', email: '' }; await atualizarSessao(); if (perfilCompleto()) location.hash = '#/painel'; else { location.hash = '#/entrar'; telaPerfil(); } };
+    const depoisDeEntrar = async () => { estado.cadastro = { passo: 'entrar', email: '' }; await atualizarSessao(); if (perfilCompleto()) location.hash = pegarVolta() || '#/painel'; else { location.hash = '#/entrar'; telaPerfil(); } };
     if (f.id === 'form-entrar') {
       const email = emailOk(); if (!f.senha.value) throw new Error('Digite sua senha.');
       try { await api.entrarSenha(email, f.senha.value); }
@@ -1042,7 +1053,7 @@ document.addEventListener('submit', async (ev) => {
     else if (f.id === 'form-esqueci') { const email = emailOk(); const r = await api.esqueciSenha(email); estado.cadastro = { passo: 'recuperar', email, codigoTeste: r.codigoTeste }; await transicao(() => desenharEntrar(estado.cadastro)); }
     else if (f.id === 'form-recuperar') { await api.confirmarRecuperacao(estado.cadastro.email, f.codigo.value); await atualizarSessao(); estado.cadastro = { passo: 'nova-senha', email: estado.cadastro.email }; desenharEntrar(estado.cadastro); }
     else if (f.id === 'form-nova-senha') { senhaOk(); await api.novaSenha(f.senha.value); avisar('Senha salva! Da próxima vez, entre com e-mail e senha.'); await depoisDeEntrar(); }
-    else if (f.id === 'form-perfil') { await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value.trim().replace(/\s+/g, ' ').toUpperCase() }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = '#/painel'; }
+    else if (f.id === 'form-perfil') { await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value.trim().replace(/\s+/g, ' ').toUpperCase() }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/painel'; }
     else if (f.id === 'form-comentario') { const id = location.hash.split('/')[2]; await api.comentar(id, f.texto.value.trim()); avisar('Comentário publicado.'); await telaJogo(id); }
     else if (f.id === 'form-denuncia') { const id = location.hash.split('/')[2]; await api.denunciar(id, f.dataset.comentario || null, f.motivo.value); $('#denuncia').innerHTML = '<p class="muted">Denúncia enviada. Obrigado! O professor vai olhar.</p>'; }
     else if (f.classList.contains('form-excluir')) {
@@ -1201,6 +1212,7 @@ async function iniciar() {
     await atualizarSessao();
     if (evento === 'PASSWORD_RECOVERY') { estado.cadastro = { passo: 'nova-senha', email: sessao?.email || '' }; location.hash = '#/entrar'; desenharEntrar(estado.cadastro); return; }
     if (sessao && !perfilCompleto() && api.modo === 'supabase' && estado.cadastro.passo !== 'nova-senha') location.hash = '#/entrar';
+    else if (evento === 'SIGNED_IN' && sessao) { const v = pegarVolta(); if (v) location.hash = v; }   // entrou pelo Google: volta ao jogo
   });
   await atualizarSessao();
   if (sessao && !perfilCompleto()) location.hash = '#/entrar';
