@@ -423,7 +423,7 @@ function criarModoTeste() {
 // ================== MODO REAL (Supabase) ==================
 async function criarModoSupabase(cfg) {
   const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-  const sb = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true } });
+  const sb = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
   const BUCKET = 'senat';
   let perfilAtual = null, sessaoAtual = null;
   const ok = ({ data, error }) => { if (error) throw new Error(traduzErro(error.message)); return data; };
@@ -448,7 +448,7 @@ async function criarModoSupabase(cfg) {
     async sessao() { return sessaoAtual ? { email: sessaoAtual.user.email, perfil: perfilAtual || {} } : null; },
     async entrarGoogle() { ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } })); },
     async emailExiste(email) { return !!ok(await sb.rpc('email_cadastrado', { p_email: email })); },
-    async enviarCodigo(email) { ok(await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })); return {}; },
+    async enviarCodigo(email) { ok(await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } })); return {}; },
     async confirmarCodigo(email, codigo) { ok(await sb.auth.verifyOtp({ email, token: codigo.trim(), type: 'email' })); await carregarPerfil(); },
     async salvarPerfil(p) { const u = exigirLogin(); ok(await sb.from('perfis').update({ nome_criador: p.nome_criador.trim(), turma: p.turma }).eq('id', u.id)); await carregarPerfil(); },
     async sair() { await sb.auth.signOut(); sessaoAtual = null; perfilAtual = null; },
@@ -630,7 +630,7 @@ ${c.passo === 'email' ? `<h2 style="font-size:26px">Entrar ou cadastrar</h2>
 <form id="form-email" style="display:flex;flex-direction:column;gap:12px"><label class="campo">E-mail<input type="email" name="email" required autocomplete="email" placeholder="seuemail@exemplo.com" value="${esc(c.email)}"></label>
 <div id="msg-existe"></div><button class="btn prim" type="submit" style="min-height:52px">Enviar código</button></form>
 ${api.modo === 'teste' ? `<div class="caixa" style="border-style:dashed;padding:14px;font-size:14px">Modo teste: <button class="btn peq" type="button" data-acao="prof-teste">Entrar como professor</button></div>` : ''}` : `
-<h2 style="font-size:26px">Confira seu e-mail</h2><p style="margin:0">Enviamos um código de 6 dígitos para <b>${esc(c.email)}</b>.${api.modo === 'teste' ? ` <br><span class="selo dev" style="font-size:14px">Modo teste: o código é ${esc(c.codigoTeste)}</span>` : ' Olhe também a caixa de spam.'}</p>
+<h2 style="font-size:26px">Confira seu e-mail</h2>${api.modo === 'teste' ? `<p style="margin:0">Enviamos um código de 6 dígitos para <b>${esc(c.email)}</b>. <br><span class="selo dev" style="font-size:14px">Modo teste: o código é ${esc(c.codigoTeste)}</span></p>` : `<p style="margin:0">Enviamos um e-mail para <b>${esc(c.email)}</b>. Abra e toque no link <b>Sign in</b>: você entra direto no Senat Games. Não chegou? Olhe a caixa de spam.</p><p class="muted" style="margin:0">Se o e-mail trouxer um código de 6 dígitos, digite aqui:</p>`}
 <form id="form-codigo" style="display:flex;flex-direction:column;gap:12px"><label class="campo">Código<input class="codigo-input" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000"></label>
 <button class="btn prim" type="submit" style="min-height:52px">Confirmar</button></form>
 <p class="muted" style="margin:0"><button class="btn peq" type="button" data-acao="reenviar" id="reenviar" disabled>Reenviar código</button> <button class="btn peq" type="button" data-acao="trocar-email">Trocar e-mail</button></p>`}
