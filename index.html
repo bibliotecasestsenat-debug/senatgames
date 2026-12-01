@@ -241,6 +241,7 @@ main{padding:28px 0 56px}
 /* título de seção com fio laranja à esquerda e um contador discreto */
 .secao-topo{display:flex;align-items:baseline;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;padding-left:14px;border-left:5px solid var(--laranja)}
 .secao-topo .muted{font-size:14px}
+.barra-voto{height:6px;border-radius:99px;background:var(--gelo);overflow:hidden;margin:2px 0 4px}.barra-voto span{display:block;height:100%;width:0;background:var(--laranja);border-radius:99px;transition:width .9s linear}.barra-voto.ok span{background:var(--verde)}
 .chips.chave{padding:0;overflow:visible}.chips.chave .btn{min-height:34px;padding:0 14px;font-size:14px}
 .secao h2{font-size:24px}
 /* cards */
@@ -332,7 +333,7 @@ const PERGUNTAS_CLASSE = [
 const classeDasRespostas = (lista) => { const m = Math.max(0, ...lista.map((d) => PERGUNTAS_CLASSE.find((q) => q.d === d)?.i || 0)); return m ? String(m) : 'L'; };
 const idadeDe = (nasc) => { if (!nasc) return null; const n = new Date(nasc + 'T12:00:00'), h = new Date(); let a = h.getFullYear() - n.getFullYear(); if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) a--; return a; };
 const podeJogarLocal = (c, dono, u) => idadeMinima(c) <= LIVRE_SEM_CONTA || !!(u && (u.id === dono || u.papel === 'professor' || (idadeDe(u.nascimento) ?? -1) >= idadeMinima(c)));
-const LIMITE = 10, M_CONFIANCA = 5, SEGUNDOS_PARA_AVALIAR = 30, MAX_ARQUIVO = 5 * 1024 * 1024, MAX_CAPA = 15 * 1024 * 1024;
+const LIMITE = 10, M_CONFIANCA = 5, SEGUNDOS_PARA_AVALIAR = 60, MAX_ARQUIVO = 5 * 1024 * 1024, MAX_CAPA = 15 * 1024 * 1024;
 const MARCAS = /\b(mario|luigi|sonic|pok[eé]mon|pikachu|minecraft|roblox|subway ?surfers?|fortnite|free ?fire|among ?us|disney|marvel|barbie|nintendo|zelda|kirby|pac-?man|angry ?birds|fnaf|five nights|geometry dash|candy crush|tetris)\b/i;
 const PORTAIS = /(poki\.com|crazygames\.com|friv\.com|gamedistribution\.com|itch\.io|y8\.com|clickjogos\.com|kizi\.com|miniclip\.com|coolmathgames\.com)/i;
 const MOTIVOS_DENUNCIA = ['Conteúdo ofensivo', 'Copiado de outro jogo ou marca', 'Não funciona', 'Outro'];
@@ -588,9 +589,13 @@ function criarModoTeste() {
       if (!u) throw new Error('Entre na sua conta para dar estrelas.');
       if (u.bloqueado) throw new Error('Sua conta está bloqueada. Fale com o professor.');
       if (j.dono === u.id) throw new Error('Você não pode avaliar o próprio jogo.');
+      if (((db.tempo || {})[id + '|' + u.id] || {}).s < SEGUNDOS_PARA_AVALIAR || !((db.tempo || {})[id + '|' + u.id])) throw new Error('Jogue pelo menos 1 minuto antes de avaliar.');
       db.votos[id] = db.votos[id] || {}; db.votos[id]['conta:' + u.id] = { e: estrelas, t: Date.now() }; salvar();
     },
     async minhaNota(id) { const u = eu(); return u ? ((db.votos[id] || {})['conta:' + u.id] || {}).e || 0 : 0; },
+    // tempo jogado: só soma o tempo real entre dois pulsos (até 20 s)
+    async pulsoJogada(id) { const u = eu(); if (!u) return null; db.tempo = db.tempo || {}; const k = id + '|' + u.id, r = db.tempo[k] || (db.tempo[k] = { s: 0, t: Date.now() }); const d = (Date.now() - r.t) / 1000; if (d <= 20) r.s += Math.floor(d); r.t = Date.now(); salvar(); return r.s; },
+    async meuTempo(id) { const u = eu(); return u ? (((db.tempo || {})[id + '|' + u.id] || {}).s || 0) : 0; },
     async reagir(id, frase) { db.reacoes[id] = db.reacoes[id] || {}; const ap = aparelho(); if (db.reacoes[id][ap] === frase) delete db.reacoes[id][ap]; else db.reacoes[id][ap] = frase; salvar(); },
     async comentar(id, texto) { const u = exigirLogin(); if (!u.nome_criador) throw new Error('Complete seu perfil antes de comentar.'); db.comentarios.push({ id: uid(), jogo_id: id, autor: u.id, texto, oculto: false, criado_em: Date.now() }); salvar(); },
     async denunciar(jogoId, comentarioId, motivo) {
@@ -703,6 +708,8 @@ async function criarModoSupabase(cfg) {
     async verificar(id) { const r = await sb.functions.invoke('verificar-jogo', { body: { jogo_id: id } }); if (r.error) throw new Error('A verificação não respondeu. Tente de novo em instantes.'); return r.data; },
     async votar(id, estrelas) { exigirLogin(); ok(await sb.rpc('votar', { p_jogo: id, p_estrelas: estrelas })); },
     async minhaNota(id) { if (!sessaoAtual) return 0; return ok(await sb.rpc('minha_nota', { p_jogo: id })) || 0; },
+    async pulsoJogada(id) { if (!sessaoAtual) return null; return ok(await sb.rpc('pulso_jogada', { p_jogo: id })); },
+    async meuTempo(id) { if (!sessaoAtual) return 0; return ok(await sb.rpc('meu_tempo', { p_jogo: id })) || 0; },
     async registrarJogada(id) { return ok(await sb.rpc('registrar_jogada', { p_jogo: id, p_aparelho: aparelho() })); },
     async reagir(id, frase) { ok(await sb.rpc('reagir', { p_jogo: id, p_aparelho: aparelho(), p_frase: frase })); },
     async comentar(id, texto) { const u = exigirLogin(); ok(await sb.from('comentarios').insert({ jogo_id: id, autor: u.id, texto })); },
@@ -833,7 +840,8 @@ async function telaJogo(id) {
 ${j.situacao && j.situacao !== 'publicado' ? '<p class="muted" style="margin:0">A avaliação abre quando o jogo for publicado.</p>' : j.pode_jogar === false ? '<p class="muted" style="margin:0">A avaliação é só para quem pode jogar este jogo.</p>' : meu ? '<p class="muted" style="margin:0">Você não pode avaliar o próprio jogo.</p>' : `
 <h2 style="font-size:17px">Sua nota</h2>
 ${sessao ? `<div class="estrelas" id="estrelas">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${n <= nota ? 'cheia' : ''}" data-acao="votar" data-valor="${n}" aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
-<p class="muted" style="margin:0" id="aviso-voto">${nota ? `Sua nota: ${nota} de 5. Pode mudar quando quiser.` : `Jogue um pouco: a avaliação libera em ${SEGUNDOS_PARA_AVALIAR} s.`}</p>`
+<div class="barra-voto" aria-hidden="true"><span id="barra-voto"></span></div>
+<p class="muted" style="margin:0" id="aviso-voto">Para avaliar, jogue pelo menos 1 minuto.</p>`
   : `<div class="estrelas trancadas" aria-hidden="true">${'<span>★</span>'.repeat(5)}</div>
 <p class="muted" style="margin:0">Para dar estrelas, entre na sua conta. Assim cada pessoa vota uma vez só e o ranking fica justo.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn prim peq" href="#/entrar/entrar" data-acao="lembrar-volta">Entrar</a><a class="btn peq" href="#/entrar/criar" data-acao="lembrar-volta">Criar conta</a></div>`}
@@ -865,18 +873,40 @@ ${!sessao ? `<span>Entre com a sua conta para jogar. A conta precisa ter ${preci
   palco.innerHTML = '<button type="button" class="sair-cheia" data-acao="sair-tela-cheia" aria-label="Sair da tela cheia">✕<span class="txt"> Sair da tela cheia</span></button>'; palco.appendChild(fr);
   // conta a jogada (1 por aparelho a cada 30 min; o criador não conta) e atualiza o número na tela
   if (j.situacao === 'publicado' || !j.situacao) api.registrarJogada(j.id).then((n) => { const pl = $('#placar'); if (n != null && pl && location.hash.startsWith('#/jogo/' + j.id)) { const h = htmlPlacar({ ...j, jogadas: n }); if (pl.dataset.h !== h) { pl.innerHTML = h; pl.dataset.h = h; } } }).catch(() => {});
-  // libera as estrelas depois de 30 s jogando
+  // libera as estrelas só depois de 1 minuto jogando (o servidor confere o tempo)
   const estrelas = $('#estrelas');
-  if (estrelas && !nota) {
-    let falta = SEGUNDOS_PARA_AVALIAR; estrelas.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-    clearInterval(estado.cronometro);
-    estado.cronometro = setInterval(() => {
-      falta--; const av = $('#aviso-voto');
-      if (!av) { clearInterval(estado.cronometro); return; }
-      if (falta <= 0) { clearInterval(estado.cronometro); estrelas.querySelectorAll('button').forEach((b) => { b.disabled = false; }); av.textContent = 'Toque nas estrelas para dar sua nota.'; }
-      else av.textContent = `Jogue um pouco: a avaliação libera em ${falta} s.`;
-    }, 1000);
-  }
+  if (estrelas) iniciarTempoDeJogo(j.id, nota, estrelas);
+}
+function iniciarTempoDeJogo(id, nota, estrelas) {
+  const botoes = estrelas.querySelectorAll('button'); botoes.forEach((b) => { b.disabled = true; });
+  const aberto = () => location.hash.startsWith('#/jogo/' + id) && document.body.contains(estrelas);
+  let servidor = 0, local = 0, ultimoPulso = 0, liberado = false;
+  const mostrar = () => {
+    const av = $('#aviso-voto'), barra = $('#barra-voto'); if (!av) return;
+    const seg = Math.min(SEGUNDOS_PARA_AVALIAR, Math.max(servidor, local));
+    if (barra) barra.style.width = (seg / SEGUNDOS_PARA_AVALIAR * 100) + '%';
+    if (liberado) return;   // depois de liberar, o texto fica com a mensagem do voto
+    const falta = SEGUNDOS_PARA_AVALIAR - seg;
+    av.textContent = document.hidden ? 'Jogo pausado: o tempo só conta com o jogo aberto na tela.' : `Jogue mais ${falta} s para liberar a avaliação.`;
+  };
+  const pulso = async () => {
+    ultimoPulso = Date.now();
+    try { const s = await api.pulsoJogada(id); if (s != null) { servidor = s; local = Math.max(local, s); } } catch (e) { /* sem internet: tenta no próximo */ }
+    if (!liberado && servidor >= SEGUNDOS_PARA_AVALIAR) {
+      mostrar(); liberado = true; botoes.forEach((b) => { b.disabled = false; }); estrelas.parentElement?.querySelector('.barra-voto')?.classList.add('ok');
+      const av = $('#aviso-voto'); if (av) av.textContent = nota ? `Sua nota: ${nota} de 5. Pode mudar quando quiser.` : 'Pronto! Toque nas estrelas para dar sua nota.';
+    }
+    mostrar();
+  };
+  clearInterval(estado.cronometro);
+  api.meuTempo(id).then((s) => { servidor = local = s || 0; pulso(); }).catch(() => pulso());
+  estado.cronometro = setInterval(() => {
+    if (!aberto()) { clearInterval(estado.cronometro); return; }
+    if (document.hidden) { mostrar(); return; }          // aba escondida não conta
+    local++;
+    const precisa = !liberado && local >= SEGUNDOS_PARA_AVALIAR && Date.now() - ultimoPulso > 3000;
+    if (Date.now() - ultimoPulso >= 15000 || precisa) pulso(); else mostrar();
+  }, 1000);
 }
 const nomeSituacao = (s) => ({ revisao: 'Em revisão', publicado: 'Publicado', devolvido: 'Devolvido', oculto: 'Oculto' }[s] || s);
 const classeSituacao = (s) => ({ revisao: 'rev', publicado: 'ok', devolvido: 'dev', oculto: 'oc' }[s]);

@@ -452,3 +452,13 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- Função registrar_jogada(p_jogo, p_aparelho); trigger proteger_jogadas (aluno não altera o número);
 -- view jogos_publicos ganhou a coluna jogadas. Veja a migração "contador_de_jogadas".
 -- ============================================================
+
+-- ============================================================
+-- AVALIAÇÃO SÓ DEPOIS DE 1 MINUTO JOGANDO (dez/2026) — migração "voto_exige_1_minuto_jogado"
+-- tabela tempo_jogado (jogo_id, usuario, segundos, inicio, ultimo), só acessada pelas funções.
+-- pulso_jogada(p_jogo): o site chama a cada 15 s com o jogo aberto e visível; o servidor soma
+--   só o tempo real desde o último pulso (até 20 s). Pausas longas e abas escondidas não contam.
+-- meu_tempo(p_jogo): segundos jogados pela conta.
+-- votar(): agora recusa com "Jogue pelo menos 1 minuto antes de avaliar." se segundos < 60.
+-- Votos antigos continuam valendo; mudar a nota também exige o minuto jogado.
+-- ============================================================
