@@ -288,6 +288,31 @@ footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
 .barra-linha.on .trilho span{background:var(--laranja)}.barra-linha:disabled .trilho span{background:#AEB9CB}
 .tabela td.num,.tabela th.num{text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:640px){.barra-linha{grid-template-columns:1fr auto}.barra-linha .trilho{grid-column:1/-1;order:3}}
+
+/* ===== Celular: topo e destaque organizados ===== */
+.busca input{-webkit-appearance:none;appearance:none;background:transparent;flex:1;width:100%;min-width:0;font-size:16px}
+.busca input::-webkit-search-decoration{-webkit-appearance:none}
+.hero-desc{margin:0;font-size:18px;max-width:460px}
+.hero-meta{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 0}.hero-meta>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.hero-meta>span+span::before{content:'·';margin:0 8px;opacity:.6}.estrela-hero{color:var(--laranja);font-size:20px;line-height:1}
+.hero-btn{min-height:52px;font-size:18px}
+@media (max-width:640px){
+  header.topo .wrap{gap:10px;padding-top:10px;padding-bottom:12px}
+  .marca svg{width:52px;height:34px}.marca span{font-size:21px}
+  .contas{order:2;width:100%;margin:0;flex-wrap:nowrap;gap:8px}
+  .contas .btn{flex:1 1 auto;justify-content:center;min-height:42px;padding:0 12px;font-size:15px}
+  .busca{order:3;flex:1 1 100%;height:44px}
+  main{padding-top:16px}
+  .hero{flex-direction:column;border-radius:16px}
+  .hero .arte{order:-1;flex:none;width:100%;min-height:0;aspect-ratio:16/9;clip-path:none;border-bottom:5px solid var(--laranja)}
+  .hero .arte img,.hero .arte svg{clip-path:none}
+  .hero .txt{flex:none;padding:18px 18px 20px;gap:10px}
+  .hero h1{font-size:30px;line-height:1.1}
+  .hero-desc{font-size:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .hero-meta{font-size:15px;gap:6px 16px}.hero-meta>span+span::before{display:none}
+  .hero-btn{width:100%;justify-content:center;min-height:50px}
+  .hero .txt>div:last-child{width:100%}
+  .pilula-hero{font-size:13px;padding:4px 10px}
+}
 </style>
 </head>
 <body>
@@ -857,7 +882,7 @@ function cardJogo(j, i = 0) {
   return `<a class="card" style="--i:${i % 12}" href="#/jogo/${esc(j.id)}"><span class="capa-caixa"><img class="capa" src="${esc(capa(j))}" alt="">${seloClasse(j.classificacao, 'no-card')}${j.pode_jogar === false ? '<span class="tranca-card">🔒 ' + idadeMinima(j.classificacao) + '+</span>' : ''}</span><span class="info">
 <span style="display:flex;gap:6px;flex-wrap:wrap"><span class="selo">${esc(j.genero)}</span><span class="selo" style="background:#F4F6F9;color:#3A4250">${esc(j.tela)}</span></span>
 <b>${esc(j.nome)}</b><span class="muted">por ${esc(j.autor)}</span>
-<span class="card-rodape"><span>${j.votos ? `<span class="estrela">★</span> <b>${fmt(j.media)}</b> <span class="muted">(${j.votos})</span>` : '<span class="muted">Sem votos</span>'}</span><span class="jogadas">▶ ${fmtJogadas(j.jogadas)}</span></span></span></a>`;
+<span class="card-rodape"><span>${j.votos ? `<span class="estrela">★</span> <b>${fmt(j.media)}</b> <span class="muted">(${j.votos})</span>` : '<span class="muted">Sem votos</span>'}</span><span class="jogadas">▶︎ ${fmtJogadas(j.jogadas)}</span></span></span></a>`;
 }
 async function telaInicio(jaBuscados) {
   const app = $('#app');
@@ -876,9 +901,9 @@ async function telaInicio(jaBuscados) {
   const chip = (nome, ativo, acao) => `<button type="button" class="btn${ativo ? ' on' : ''}" aria-pressed="${ativo}" data-acao="${acao}" data-valor="${esc(nome)}">${esc(nome)}</button>`;
   app.innerHTML = `
 ${destaque ? `<section class="hero"><div class="txt"><span class="pilula-hero">${semana[0] ? '★ Nº 1 da semana' : '★ Mais bem avaliado'}</span>
-<h1 class="it">${esc(destaque.nome)}</h1><p style="margin:0;font-size:18px;max-width:460px">${esc(destaque.como_jogar)}</p>
-<p style="margin:0">${destaque.votos ? `<span style="color:#FF9852;font-size:20px">★</span> <b>${fmt(destaque.media)}</b> · ${destaque.votos} votos · ` : ''}${esc(destaque.genero)} · por ${esc(destaque.autor)} · ▶ ${fmtJogadas(destaque.jogadas)} · ${seloClasse(destaque.classificacao)}</p>
-<div><a class="btn lar" style="min-height:52px;font-size:18px" href="#/jogo/${esc(destaque.id)}">▶ Jogar agora</a></div></div>
+<h1 class="it">${esc(destaque.nome)}</h1><p class="hero-desc">${esc(destaque.como_jogar)}</p>
+<p class="hero-meta">${destaque.votos ? `<span><span class="estrela-hero">★</span> <b>${fmt(destaque.media)}</b> (${destaque.votos} votos)</span>` : ''}<span>${esc(destaque.genero)}</span><span>por ${esc(destaque.autor)}</span><span>▶︎ ${fmtJogadas(destaque.jogadas)}</span><span>${seloClasse(destaque.classificacao)}</span></p>
+<div><a class="btn lar hero-btn" href="#/jogo/${esc(destaque.id)}">▶︎ Jogar agora</a></div></div>
 <div class="arte"><img src="${esc(capa(destaque))}" alt="Capa de ${esc(destaque.nome)}"></div></section>` : ''}
 <section class="secao" aria-label="Filtros"><div class="chips">${['Todos', ...GENEROS].map((n) => chip(n, n === g, 'genero')).join('')}</div>
 <div class="chips" style="align-items:center"><span style="font-weight:700;font-size:14px;margin-right:4px">Tela:</span>${['Todos', 'Celular', 'Computador'].map((n) => chip(n, n === t, 'tela')).join('')}</div></section>
