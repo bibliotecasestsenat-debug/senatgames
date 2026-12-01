@@ -295,23 +295,30 @@ footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
 .hero-desc{margin:0;font-size:18px;max-width:460px}
 .hero-meta{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 0}.hero-meta>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.hero-meta>span+span::before{content:'·';margin:0 8px;opacity:.6}.estrela-hero{color:var(--laranja);font-size:20px;line-height:1}
 .hero-btn{min-height:52px;font-size:18px}
+.topo-ico{display:none;width:44px;height:44px;border-radius:10px;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.06);color:#fff;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.topo-ico[aria-expanded=true]{background:#fff;color:var(--azul)}
 @media (max-width:640px){
-  header.topo .wrap{gap:10px;padding-top:10px;padding-bottom:12px}
-  .marca svg{width:52px;height:34px}.marca span{font-size:21px}
-  .contas{order:2;width:100%;margin:0;flex-wrap:nowrap;gap:8px}
-  .contas .btn{flex:1 1 auto;justify-content:center;min-height:42px;padding:0 12px;font-size:15px}
-  .busca{order:3;flex:1 1 100%;height:44px}
+  /* topo: marca + lupa + menu numa linha; busca e conta abrem embaixo */
+  header.topo .wrap{flex-wrap:wrap;gap:8px;padding-top:10px;padding-bottom:10px;min-height:0}
+  .marca{flex:1;min-width:0}.marca svg{width:50px;height:32px}.marca span{font-size:20px}
+  .topo-ico{display:inline-flex}.topo-ico[hidden]{display:none}
+  .busca{order:5;flex:1 1 100%;height:44px;display:none}
+  header.topo.busca-aberta .busca:not([hidden]){display:flex}
+  .contas{order:6;flex:1 1 100%;margin:0;display:none;flex-direction:column;gap:8px;padding:6px 0 4px}
+  header.topo.menu-aberto .contas{display:flex}
+  .contas .btn{width:100%;justify-content:center;min-height:48px;font-size:16px}
   main{padding-top:16px}
-  .hero{flex-direction:column;border-radius:16px}
-  .hero .arte{order:-1;flex:none;width:100%;min-height:0;aspect-ratio:16/9;clip-path:none;border-bottom:5px solid var(--laranja)}
+  /* destaque: cartão simples, capa em cima, sem o texto longo */
+  .hero{flex-direction:column;border-radius:16px;background:#fff;color:var(--tinta);border:1px solid var(--borda);box-shadow:var(--sombra)}
+  .hero .arte{order:-1;flex:none;width:100%;min-height:0;aspect-ratio:16/9;clip-path:none;background:var(--azul-escuro)}
   .hero .arte img,.hero .arte svg{clip-path:none}
-  .hero .txt{flex:none;padding:18px 18px 20px;gap:10px}
-  .hero h1{font-size:30px;line-height:1.1}
-  .hero-desc{font-size:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  .hero-meta{font-size:15px;gap:6px 16px}.hero-meta>span+span::before{display:none}
-  .hero-btn{width:100%;justify-content:center;min-height:50px}
+  .hero .txt{flex:none;padding:14px 16px 16px;gap:8px}
+  .hero h1{font-size:24px;line-height:1.15;color:var(--azul-escuro)}
+  .hero-desc{display:none}
+  .hero-meta{font-size:14px;color:var(--texto);gap:4px 14px}.hero-meta>span+span::before{display:none}
+  .hero-btn{width:100%;justify-content:center;min-height:48px;font-size:17px}
   .hero .txt>div:last-child{width:100%}
-  .pilula-hero{font-size:13px;padding:4px 10px}
+  .pilula-hero{font-size:12px;padding:3px 10px;background:#FFF1E6;color:#A34A0F;border-color:#FFD2B0}
 }
 </style>
 </head>
@@ -323,6 +330,8 @@ footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
 <span>SENAT <span style="color:#FF9852">GAMES</span></span>
 </a>
 <label class="busca"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3A4250" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="busca" type="search" placeholder="Buscar jogo ou criador" aria-label="Buscar jogo ou criador"></label>
+<button type="button" class="topo-ico" id="btn-busca" data-acao="abrir-busca" aria-label="Buscar jogo" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+<button type="button" class="topo-ico" id="btn-menu" data-acao="abrir-menu" aria-label="Menu da conta" aria-controls="contas" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <nav class="contas" id="contas" aria-label="Conta"></nav>
 </div>
 </header>
@@ -1262,8 +1271,20 @@ function transicao(desenhar) {
   return Promise.resolve(desenhar()).then(() => { const app = $('#app'); app.classList.remove('entra'); void app.offsetWidth; app.classList.add('entra'); });
 }
 let rotaAtual = '';
+// celular: abre/fecha o menu ☰ e a busca do topo
+function alternarTopo(classe, botao) {
+  const topo = $('header.topo'); const abrir = !topo.classList.contains(classe);
+  fecharTopo(); if (abrir) { topo.classList.add(classe); botao.setAttribute('aria-expanded', 'true'); }
+  return abrir;
+}
+function fecharTopo() {
+  const topo = $('header.topo'); if (!topo) return;
+  topo.classList.remove('menu-aberto', 'busca-aberta');
+  topo.querySelectorAll('.topo-ico').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+}
 async function rota() {
   clearInterval(estado.cronometro);
+  if (!estado.busca) fecharTopo(); else $('header.topo')?.classList.remove('menu-aberto');
   const mesmaPagina = rotaAtual === (location.hash || '#/'); rotaAtual = location.hash || '#/';
   await transicao(() => desenharRota(mesmaPagina));
 }
@@ -1271,6 +1292,7 @@ async function desenharRota(mesmaPagina) {
   const [, pag, arg] = (location.hash || '#/').split('/');
   // a busca só aparece na vitrine (onde estão os jogos)
   const busca = $('.busca'); if (busca) busca.hidden = !!pag;
+  const lupa = $('#btn-busca'); if (lupa) lupa.hidden = !!pag;
   marcarAtivo();
   try {
     if (!pag) await telaInicio();
@@ -1340,6 +1362,8 @@ document.addEventListener('click', async (ev) => {
       $('#aviso-voto').textContent = `Valeu! Sua nota: ${n} de 5. Pode mudar quando quiser.`;
     }
     else if (acao === 'reagir') { const id = location.hash.split('/')[2]; await api.reagir(id, v); guardarReacaoLocal(id, v); await telaJogo(id); }
+    else if (acao === 'abrir-menu') { alternarTopo('menu-aberto', el); }
+    else if (acao === 'abrir-busca') { if (alternarTopo('busca-aberta', el)) setTimeout(() => $('#busca')?.focus(), 30); }
     else if (acao === 'tela-cheia') { telaCheia(); }
     else if (acao === 'sair-tela-cheia') { sairTelaCheia(); }
     else if (acao === 'abrir-denuncia' || acao === 'denunciar-comentario') {
