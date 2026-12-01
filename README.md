@@ -52,6 +52,8 @@ Tempo estimado: 40 minutos. Os nomes dos menus podem mudar um pouco no Supabase.
 2. No Supabase, **Authentication → Sign In / Providers → Google**: ligue e cole o *Client ID* e o *Client Secret*.
 3. **Authentication → URL Configuration**: em *Site URL* e em *Redirect URLs*, coloque o endereço do site no Vercel (ex.: `https://senat-games.vercel.app`).
 
+4. **Logo do Google no botão:** baixe o ícone "G" oficial nos *pre-approved brand icons* das [regras de marca do Google](https://developers.google.com/identity/branding-guidelines) e salve na raiz do repositório como `google-g.svg`. O botão já procura esse arquivo; sem ele, aparece só o texto.
+
 ### 2.4 Função de verificação
 
 **Edge Functions → Deploy a new function → Via Editor**, nome `verificar-jogo`, cole o arquivo `supabase/functions/verificar-jogo/index.ts` e clique em **Deploy**.

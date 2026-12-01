@@ -114,6 +114,10 @@ code.meta{display:block;background:var(--tinta);color:#FFD7B5;padding:12px 14px;
 .vazio{padding:28px;text-align:center;background:#fff;border:2px dashed var(--linha);border-radius:4px}
 @media (max-width:600px){.hero .txt{padding:24px}.entrar .lado-azul,.entrar .lado-form{padding:24px}.caixa{padding:16px}}
 
+/* botão do Google: segue as regras de marca do Google (fundo branco, logo "G" oficial no arquivo google-g.svg) */
+.btn-google{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 12px;border:1px solid #747775;border-radius:4px;background:#fff;color:#1F1F1F;font:500 16px Roboto,Arial,sans-serif;cursor:pointer;transition:background-color .18s ease,box-shadow .18s ease,transform .14s ease}
+.btn-google:hover{background:#F8FAFF;box-shadow:0 1px 3px rgba(60,64,67,.3)}.btn-google:active{transform:scale(.97)}
+.btn-google img{width:20px;height:20px;flex:0 0 20px}
 /* ===== Transições ===== */
 header.topo{view-transition-name:topo}footer.rodape{view-transition-name:rodape}
 .tela-jogo{view-transition-name:palco}
@@ -620,7 +624,8 @@ function telaEntrar() {
   app.innerHTML = `<div class="entrar"><div class="lado-azul"><h1>Publique o seu jogo</h1><p style="margin:0;font-size:18px">Crie sua conta de criador para enviar até ${LIMITE} jogos. Para jogar e dar estrelas, não precisa de conta.</p><p class="muted" style="color:#C9D6EA;margin:0">Programa Jovem Aprendiz · SEST SENAT</p></div>
 <div class="lado-form">
 ${c.passo === 'email' ? `<h2 style="font-size:26px">Entrar ou cadastrar</h2>
-<button class="btn" type="button" data-acao="google" style="min-height:52px">Continuar com Google${api.modo === 'teste' ? ' (simulado)' : ''}</button>
+<button class="btn-google" type="button" data-acao="google"><img src="google-g.svg" width="20" height="20" alt="" onerror="this.remove()"><span>Cadastrar ou entrar com o Google</span></button>
+<p class="muted" style="margin:-8px 0 0;text-align:center">Use sua conta do Gmail${api.modo === 'teste' ? ' · no modo teste o Google é simulado' : ''}.</p>
 <div style="display:flex;align-items:center;gap:10px;font-size:13px"><span style="flex:1;height:1px;background:#C9D6EA"></span>ou com outro e-mail<span style="flex:1;height:1px;background:#C9D6EA"></span></div>
 <form id="form-email" style="display:flex;flex-direction:column;gap:12px"><label class="campo">E-mail<input type="email" name="email" required autocomplete="email" placeholder="seuemail@exemplo.com" value="${esc(c.email)}"></label>
 <div id="msg-existe"></div><button class="btn prim" type="submit" style="min-height:52px">Enviar código</button></form>
