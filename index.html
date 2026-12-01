@@ -132,6 +132,18 @@ label.aceite input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--
 .separador{display:flex;align-items:center;gap:10px;font-size:13px;color:#5A6475}.separador span{flex:1;height:1px;background:#C9D6EA}
 .link-simples{align-self:center;background:none;border:0;padding:6px;color:var(--azul);font-weight:700;text-decoration:underline;cursor:pointer;font-size:15px}
 .estrelas.trancadas span{font-size:34px;color:#C9D6EA;line-height:1}
+.classe{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 4px;border-radius:4px;font:900 14px/1 system-ui,sans-serif;color:#fff;background:#0F9D58;vertical-align:middle;border:2px solid rgba(0,0,0,.25)}
+.classe.c10{background:#1E88E5}.classe.c12{background:#F2B705;color:#1a1a1a}.classe.c14{background:#EF6C00}.classe.c16{background:#D32F2F}.classe.c18{background:#111}
+.classe.grande{min-width:52px;height:52px;font-size:24px;border-radius:6px;flex:none}
+.capa-caixa{position:relative;display:block}.capa-caixa .no-card{position:absolute;top:8px;left:8px;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.tranca-card{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.75);color:#fff;font-weight:800;font-size:13px;padding:4px 8px;border-radius:4px}
+.classe-caixa{display:flex;gap:12px;align-items:center;padding:12px 14px}.classe-caixa>div,.classe-resultado>div{display:flex;flex-direction:column;gap:2px}.classe-caixa span,.classe-resultado span{font-size:14px}.classe-caixa small{color:#5A6475}
+.bloqueio{display:flex;flex-direction:column;align-items:center;gap:12px;color:#fff;text-align:center;padding:28px;max-width:420px}.bloqueio b{font-size:22px}.bloqueio a:not(.btn){color:#FFB27A}
+.perguntas-classe{display:flex;flex-direction:column;gap:6px}.perguntas-classe label{display:flex;gap:10px;align-items:center;background:var(--gelo);border-radius:4px;padding:8px 12px;cursor:pointer;font-size:15px}
+.perguntas-classe input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--azul)}.perguntas-classe span{flex:1}.perguntas-classe em{font-style:normal;font-weight:800;color:#5A6475;font-size:13px}
+.classe-resultado{display:flex;gap:12px;align-items:center;border:2px dashed #C9D6EA;border-radius:6px;padding:12px}
+.classe-prof{background:#F4F6F9;border-radius:4px;padding:10px 12px;font-size:15px;display:flex;flex-direction:column;gap:6px}
+.editor-classe{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}.editor-classe select,.editor-classe input{min-height:36px}.editor-classe input{min-width:200px}
 .codigo-input{font-size:30px!important;font-weight:900;letter-spacing:12px;text-align:center;color:var(--azul-escuro)}
 .vazio{padding:28px;text-align:center;background:#fff;border:2px dashed var(--linha);border-radius:4px}
 @media (max-width:600px){.hero .txt{padding:24px}.entrar .lado-azul,.entrar .lado-form{padding:24px}.caixa{padding:16px}}
@@ -230,6 +242,29 @@ const GENEROS = ['Ação', 'Aventura', 'Corrida', 'Plataforma', 'Quebra-cabeça'
 const TELAS = ['Celular', 'Computador', 'Os dois'];
 const TURMAS = ['JOVEM APRENDIZ - TURMA A', 'JOVEM APRENDIZ - TURMA B'];
 const REACOES = ['Muito divertido', 'Desafio na medida', 'Visual bonito', 'Quero mais fases'];
+// ---------- Classificação indicativa (padrão ClassInd: L, 10, 12, 14, 16, 18) ----------
+const CLASSES = ['L', '10', '12', '14', '16', '18'];
+const idadeMinima = (c) => (c === 'L' || !c ? 0 : +c);
+const LIVRE_SEM_CONTA = 12;   // visitante sem conta joga até 12 anos
+const textoClasse = (c) => (c === 'L' || !c ? 'Livre para todos os públicos' : `Não recomendado para menores de ${c} anos`);
+const seloClasse = (c, extra = '') => `<span class="classe c${c || 'L'} ${extra}" title="${textoClasse(c)}">${c || 'L'}</span>`;
+// perguntas para o aluno: cada "sim" sobe a idade indicada e entra na lista de conteúdos
+const PERGUNTAS_CLASSE = [
+  { d: 'Violência fantasiosa', i: 10, t: 'Personagens lutam, atiram ou se machucam de um jeito de desenho, sem sangue?' },
+  { d: 'Medo', i: 12, t: 'Tem cenas de terror ou que dão muito medo?' },
+  { d: 'Violência', i: 12, t: 'Tem armas (faca, espada, revólver) ou briga entre pessoas?' },
+  { d: 'Drogas lícitas', i: 12, t: 'Aparece cigarro ou bebida alcoólica?' },
+  { d: 'Sangue', i: 14, t: 'Aparece sangue ou corpo ferido?' },
+  { d: 'Linguagem imprópria', i: 14, t: 'Tem palavrões ou xingamentos?' },
+  { d: 'Armas de fogo', i: 14, t: 'Tem tiroteio com armas de fogo realistas?' },
+  { d: 'Mortes', i: 16, t: 'Pessoas morrem de forma realista ou ficam corpos no chão?' },
+  { d: 'Drogas', i: 16, t: 'Aparecem drogas ilegais?' },
+  { d: 'Violência extrema', i: 18, t: 'Tem tortura, crueldade ou violência muito pesada?' },
+  { d: 'Nudez ou sexo', i: 18, t: 'Tem nudez ou conteúdo sexual? (não é permitido na plataforma)' }
+];
+const classeDasRespostas = (lista) => { const m = Math.max(0, ...lista.map((d) => PERGUNTAS_CLASSE.find((q) => q.d === d)?.i || 0)); return m ? String(m) : 'L'; };
+const idadeDe = (nasc) => { if (!nasc) return null; const n = new Date(nasc + 'T12:00:00'), h = new Date(); let a = h.getFullYear() - n.getFullYear(); if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) a--; return a; };
+const podeJogarLocal = (c, dono, u) => idadeMinima(c) <= LIVRE_SEM_CONTA || !!(u && (u.id === dono || u.papel === 'professor' || (idadeDe(u.nascimento) ?? -1) >= idadeMinima(c)));
 const LIMITE = 10, M_CONFIANCA = 5, SEGUNDOS_PARA_AVALIAR = 30, MAX_ARQUIVO = 5 * 1024 * 1024, MAX_CAPA = 15 * 1024 * 1024;
 const MARCAS = /\b(mario|luigi|sonic|pok[eé]mon|pikachu|minecraft|roblox|subway ?surfers?|fortnite|free ?fire|among ?us|disney|marvel|barbie|nintendo|zelda|kirby|pac-?man|angry ?birds|fnaf|five nights|geometry dash|candy crush|tetris)\b/i;
 const PORTAIS = /(poki\.com|crazygames\.com|friv\.com|gamedistribution\.com|itch\.io|y8\.com|clickjogos\.com|kizi\.com|miniclip\.com|coolmathgames\.com)/i;
@@ -380,7 +415,9 @@ function criarModoTeste() {
     const media = vs.length ? vs.reduce((a, v) => a + v.e, 0) / vs.length : 0;
     const mediaS = semana.length ? semana.reduce((a, v) => a + v.e, 0) / semana.length : 0;
     const reac = {}; Object.values(db.reacoes[j.id] || {}).forEach((f) => { reac[f] = (reac[f] || 0) + 1; });
-    return { ...j, votos: vs.length, media, votos_semana: semana.length, media_semana: mediaS, reacoes: reac, autor: autorDe(j.dono)?.nome_criador || '—' };
+    const pode = podeJogarLocal(j.classificacao, j.dono, eu());
+    return { ...j, classificacao: j.classificacao || 'L', descritores: j.descritores || [], votos: vs.length, media, votos_semana: semana.length, media_semana: mediaS, reacoes: reac, autor: autorDe(j.dono)?.nome_criador || '—',
+      pode_jogar: pode, url: pode ? j.url : null, html: pode ? j.html : null };
   };
   const pegaJogo = (id) => db.jogos.find((j) => j.id === id);
   const exigirLogin = () => { const u = eu(); if (!u) throw new Error('Entre na sua conta primeiro.'); if (u.bloqueado) throw new Error('Sua conta está bloqueada. Fale com o professor.'); return u; };
@@ -429,6 +466,7 @@ function criarModoTeste() {
       const u = exigirLogin(); const nome = p.nome_criador.trim();
       if (nome.length < 2 || nome.length > 30) throw new Error('O nome de criador precisa ter de 2 a 30 letras.');
       if (db.usuarios.some((x) => x.id !== u.id && normal(x.nome_criador) === normal(nome))) throw new Error('Esse nome de criador já existe. Escolha outro.');
+      if (p.nascimento && !u.nascimento) { const i = idadeDe(p.nascimento); if (i === null || i < 5 || i > 95) throw new Error('Data de nascimento inválida.'); u.nascimento = p.nascimento; }
       u.nome_criador = nome; u.turma = (p.turma || '').toUpperCase(); salvar(); avisarSessao();
     },
     async sair() { db.sessao = null; salvar(); avisarSessao(); },
@@ -439,7 +477,7 @@ function criarModoTeste() {
       const comentarios = db.comentarios.filter((c) => c.jogo_id === id && (!c.oculto || ehProf())).sort((a, b) => b.criado_em - a.criado_em).map((c) => ({ ...c, autor_nome: autorDe(c.autor)?.nome_criador || '—' }));
       return { ...stats(j), comentarios };
     },
-    async conteudoArquivo(j) { return pegaJogo(j.id)?.html || ''; },
+    async conteudoArquivo(j) { const x = pegaJogo(j.id); return x && podeJogarLocal(x.classificacao, x.dono, eu()) ? x.html || '' : ''; },
     async meusJogos() { const u = exigirLogin(); return db.jogos.filter((j) => j.dono === u.id).sort((a, b) => a.criado_em - b.criado_em).map(stats); },
     async todosOsNomes() { return db.jogos.map((j) => ({ id: j.id, nome: j.nome, url: j.url, dono: j.dono })); },
     async salvarJogo(id, dados) {
@@ -448,7 +486,7 @@ function criarModoTeste() {
       if (db.jogos.some((j) => j.id !== id && normal(j.nome) === normal(dados.nome))) throw new Error('Já existe um jogo com esse nome. Escolha outro.');
       if (dados.url && db.jogos.some((j) => j.id !== id && j.url && j.url.replace(/\/$/, '') === dados.url.replace(/\/$/, ''))) throw new Error('Este link já foi cadastrado por outra conta.');
       if (dados.arquivo_hash && db.jogos.some((j) => j.id !== id && j.arquivo_hash === dados.arquivo_hash)) throw new Error('Um arquivo igual a este já foi enviado.');
-      const campos = { nome: dados.nome, genero: dados.genero, tela: dados.tela, como_jogar: dados.como_jogar, equipe: dados.equipe };
+      const campos = { nome: dados.nome, genero: dados.genero, tela: dados.tela, como_jogar: dados.como_jogar, equipe: dados.equipe, classificacao: dados.classificacao || 'L', descritores: dados.descritores || [], classificacao_ok: false };
       if (dados.capa_arquivo) campos.capa_url = await lerArquivo(dados.capa_arquivo, true);
       if (!id) {
         if (db.jogos.filter((j) => j.dono === u.id).length >= LIMITE) throw new Error('Limite de 10 jogos atingido. Exclua ou substitua um jogo.');
@@ -456,7 +494,7 @@ function criarModoTeste() {
         db.jogos.push(j); salvar(); return j;
       }
       const j = pegaJogo(id); if (!j || (j.dono !== u.id && u.papel !== 'professor')) throw new Error('Jogo não encontrado.');
-      const mudouJogo = (dados.tipo !== j.tipo) || (dados.url || null) !== j.url || (dados.html && dados.arquivo_hash !== j.arquivo_hash) || normal(dados.nome) !== normal(j.nome);
+      const mudouJogo = (dados.tipo !== j.tipo) || (dados.url || null) !== j.url || (dados.html && dados.arquivo_hash !== j.arquivo_hash) || normal(dados.nome) !== normal(j.nome) || (dados.classificacao || 'L') !== (j.classificacao || 'L') || (dados.descritores || []).join() !== (j.descritores || []).join();
       Object.assign(j, campos, { tipo: dados.tipo, url: dados.tipo === 'link' ? dados.url : null });
       if (dados.tipo === 'arquivo' && dados.html) { j.html = dados.html; j.arquivo_hash = dados.arquivo_hash; }
       if (mudouJogo) { j.situacao = 'revisao'; j.autoria_ok = j.tipo === 'arquivo'; j.alertas = []; j.motivo = null; }
@@ -492,7 +530,10 @@ function criarModoTeste() {
       salvar();
     },
     async fila() { if (!ehProf()) throw new Error('Só professor.'); return db.jogos.filter((j) => j.situacao !== 'publicado').map((j) => ({ ...stats(j), autor_email: autorDe(j.dono)?.email, turma: autorDe(j.dono)?.turma })); },
-    async decidir(id, situacao, motivo) { if (!ehProf()) throw new Error('Só professor.'); const j = pegaJogo(id); j.situacao = situacao; j.motivo = motivo || null; if (situacao === 'publicado') j.publicado_em = Date.now(); salvar(); },
+    async decidir(id, situacao, motivo, classe) { if (!ehProf()) throw new Error('Só professor.'); const j = pegaJogo(id); j.situacao = situacao; j.motivo = motivo || null; if (classe) Object.assign(j, classe, { classificacao_ok: true }); if (situacao === 'publicado') j.publicado_em = Date.now(); salvar(); },
+    async todosOsJogos() { if (!ehProf()) throw new Error('Só professor.'); return db.jogos.map((j) => ({ ...stats(j), situacao: j.situacao, classificacao_ok: !!j.classificacao_ok })); },
+    async classificar(id, classe) { if (!ehProf()) throw new Error('Só professor.'); Object.assign(pegaJogo(id), classe, { classificacao_ok: true }); salvar(); },
+    async definirNascimento(id, data) { if (!ehProf()) throw new Error('Só professor.'); const u = autorDe(id); if (u) u.nascimento = data || null; salvar(); },
     async denuncias() { if (!ehProf()) throw new Error('Só professor.'); return db.denuncias.filter((d) => !d.resolvida).map((d) => ({ ...d, jogo_nome: pegaJogo(d.jogo_id)?.nome || '(excluído)', comentario_texto: d.comentario_id ? db.comentarios.find((c) => c.id === d.comentario_id)?.texto : null })); },
     async resolverDenuncia(id) { const d = db.denuncias.find((x) => x.id === id); if (d) d.resolvida = true; salvar(); },
     async ocultarComentario(id, oculto) { if (!ehProf()) throw new Error('Só professor.'); const c = db.comentarios.find((x) => x.id === id); if (c) c.oculto = oculto; salvar(); },
@@ -552,7 +593,7 @@ async function criarModoSupabase(cfg) {
     async esqueciSenha(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); return {}; },
     async confirmarRecuperacao(email, codigo) { ok(await sb.auth.verifyOtp({ email, token: codigo.trim(), type: 'recovery' })); await carregarPerfil(); },
     async novaSenha(senha) { ok(await sb.auth.updateUser({ password: senha })); },
-    async salvarPerfil(p) { const u = exigirLogin(); ok(await sb.from('perfis').update({ nome_criador: p.nome_criador.trim(), turma: p.turma }).eq('id', u.id)); await carregarPerfil(); },
+    async salvarPerfil(p) { const u = exigirLogin(); const campos = { nome_criador: p.nome_criador.trim(), turma: p.turma }; if (p.nascimento) campos.nascimento = p.nascimento; ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
     async sair() { await sb.auth.signOut(); sessaoAtual = null; perfilAtual = null; },
     async listarJogos() { return ok(await sb.from('jogos_publicos').select('*')).map((j) => ({ ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} })); },
     async jogo(id) {
@@ -568,7 +609,7 @@ async function criarModoSupabase(cfg) {
     async todosOsNomes() { return ok(await sb.rpc('nomes_de_jogos')) || []; },
     async salvarJogo(id, dados) {
       const u = exigirLogin();
-      const campos = { nome: dados.nome, genero: dados.genero, tela: dados.tela, como_jogar: dados.como_jogar, equipe: dados.equipe || null, tipo: dados.tipo, url: dados.tipo === 'link' ? dados.url : null };
+      const campos = { nome: dados.nome, genero: dados.genero, tela: dados.tela, como_jogar: dados.como_jogar, equipe: dados.equipe || null, tipo: dados.tipo, url: dados.tipo === 'link' ? dados.url : null, classificacao: dados.classificacao || 'L', descritores: dados.descritores || [] };
       if (dados.tipo === 'arquivo' && dados.html) {
         campos.arquivo_path = `${u.id}/jogos/${uid()}.html`;
         campos.arquivo_hash = dados.arquivo_hash;
@@ -594,7 +635,10 @@ async function criarModoSupabase(cfg) {
       const r = ok(await sb.from('jogos').select('*, autor:perfis(nome_criador,email,turma)').neq('situacao', 'publicado').order('criado_em'));
       return comEstatisticas(r.map((j) => ({ ...j, autor: j.autor?.nome_criador, autor_email: j.autor?.email, turma: j.autor?.turma })));
     },
-    async decidir(id, situacao, motivo) { ok(await sb.from('jogos').update({ situacao, motivo: motivo || null }).eq('id', id)); },
+    async decidir(id, situacao, motivo, classe) { ok(await sb.from('jogos').update({ situacao, motivo: motivo || null, ...(classe ? { ...classe, classificacao_ok: true } : {}) }).eq('id', id)); },
+    async todosOsJogos() { const r = ok(await sb.from('jogos').select('id, nome, situacao, classificacao, descritores, classificacao_ok, capa_url, genero, autor:perfis(nome_criador)').order('nome')); return r.map((j) => ({ ...j, autor: j.autor?.nome_criador })); },
+    async classificar(id, classe) { ok(await sb.from('jogos').update({ ...classe, classificacao_ok: true }).eq('id', id)); },
+    async definirNascimento(id, data) { ok(await sb.from('perfis').update({ nascimento: data || null }).eq('id', id)); },
     async denuncias() { return ok(await sb.from('denuncias').select('*, jogo:jogos(nome), comentario:comentarios(texto)').eq('resolvida', false).order('criado_em')).map((d) => ({ ...d, jogo_nome: d.jogo?.nome || '(excluído)', comentario_texto: d.comentario?.texto })); },
     async resolverDenuncia(id) { ok(await sb.from('denuncias').update({ resolvida: true }).eq('id', id)); },
     async ocultarComentario(id, oculto) { ok(await sb.from('comentarios').update({ oculto }).eq('id', id)); },
@@ -603,6 +647,11 @@ async function criarModoSupabase(cfg) {
     async verificarTodos() { const r = await sb.functions.invoke('verificar-jogo', { body: { todos: true } }); if (r.error) throw new Error('A verificação não respondeu.'); return r.data?.verificados || 0; }
   };
 }
+// lê a idade e os conteúdos escolhidos pelo professor
+function lerEditorClasse(id) {
+  const e = document.querySelector(`.editor-classe[data-id="${CSS.escape(id)}"]`); if (!e) return null;
+  return { classificacao: e.querySelector('[data-campo=classe]').value, descritores: e.querySelector('[data-campo=descritores]').value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 8) };
+}
 function traduzErro(m) {
   if (/duplicate key.*nome_criador/i.test(m)) return 'Esse nome de criador já existe. Escolha outro.';
   if (/duplicate key.*nome/i.test(m)) return 'Já existe um jogo com esse nome. Escolha outro.';
@@ -610,6 +659,7 @@ function traduzErro(m) {
   if (/duplicate key.*hash/i.test(m)) return 'Um arquivo igual a este já foi enviado.';
   if (/Token has expired|invalid/i.test(m) && /otp|token/i.test(m)) return 'Código errado ou vencido. Confira e tente de novo.';
   if (/rate limit/i.test(m)) return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
+  if (/nascimento/i.test(m) && /check|invalid|inválid/i.test(m)) return 'Data de nascimento inválida.';
   if (/password should be at least/i.test(m)) return 'A senha precisa ter pelo menos 8 caracteres.';
   if (/same as the old|different from the old/i.test(m)) return 'A nova senha precisa ser diferente da anterior.';
   if (/weak|pwned|leaked/i.test(m)) return 'Essa senha é fácil de adivinhar. Escolha outra, misturando letras e números.';
@@ -626,7 +676,8 @@ const pegarVolta = () => { const v = ler('sg_voltar', null); guardar('sg_voltar'
 const minhaReacao = (id) => (ler('sg_minhas_reacoes', {})[id] || '');
 const guardarReacaoLocal = (id, f) => { const v = ler('sg_minhas_reacoes', {}); if (v[id] === f) delete v[id]; else v[id] = f; guardar('sg_minhas_reacoes', v); };
 const ehProfessor = () => sessao?.perfil?.papel === 'professor';
-const perfilCompleto = () => !!sessao?.perfil?.nome_criador;
+const perfilCompleto = () => !!sessao?.perfil?.nome_criador && (!!sessao.perfil.nascimento || sessao.perfil.papel === 'professor');
+const minhaIdade = () => idadeDe(sessao?.perfil?.nascimento);
 
 function desenharTopo() {
   const c = $('#contas');
@@ -637,7 +688,7 @@ function desenharTopo() {
 
 // ================== telas ==================
 function cardJogo(j, i = 0) {
-  return `<a class="card" style="--i:${i % 12}" href="#/jogo/${esc(j.id)}"><img class="capa" src="${esc(capa(j))}" alt=""><span class="info">
+  return `<a class="card" style="--i:${i % 12}" href="#/jogo/${esc(j.id)}"><span class="capa-caixa"><img class="capa" src="${esc(capa(j))}" alt="">${seloClasse(j.classificacao, 'no-card')}${j.pode_jogar === false ? '<span class="tranca-card">🔒 ' + idadeMinima(j.classificacao) + '+</span>' : ''}</span><span class="info">
 <span style="display:flex;gap:6px;flex-wrap:wrap"><span class="selo">${esc(j.genero)}</span><span class="selo" style="background:#F4F6F9;color:#3A4250">${esc(j.tela)}</span></span>
 <b>${esc(j.nome)}</b><span class="muted">por ${esc(j.autor)}</span>
 <span style="font-size:14px">${j.votos ? `<span class="estrela">★</span> <b style="font-size:14px">${fmt(j.media)}</b> · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></span></a>`;
@@ -657,7 +708,7 @@ async function telaInicio(jaBuscados) {
   app.innerHTML = `
 ${destaque ? `<section class="hero"><div class="txt"><p style="margin:0;font-size:14px;font-weight:700;letter-spacing:1.5px;color:#FF9852">${semana[0] ? 'Nº 1 DA SEMANA' : 'MAIS BEM AVALIADO'}</p>
 <h1 class="it">${esc(destaque.nome)}</h1><p style="margin:0;font-size:18px;max-width:460px">${esc(destaque.como_jogar)}</p>
-<p style="margin:0">${destaque.votos ? `<span style="color:#FF9852;font-size:20px">★</span> <b>${fmt(destaque.media)}</b> · ${destaque.votos} votos · ` : ''}${esc(destaque.genero)} · por ${esc(destaque.autor)}</p>
+<p style="margin:0">${destaque.votos ? `<span style="color:#FF9852;font-size:20px">★</span> <b>${fmt(destaque.media)}</b> · ${destaque.votos} votos · ` : ''}${esc(destaque.genero)} · por ${esc(destaque.autor)} · ${seloClasse(destaque.classificacao)}</p>
 <div><a class="btn lar" style="min-height:52px;font-size:18px" href="#/jogo/${esc(destaque.id)}">▶ Jogar agora</a></div></div>
 <div class="arte"><img src="${esc(capa(destaque))}" alt="Capa de ${esc(destaque.nome)}"></div></section>` : ''}
 <section class="secao" aria-label="Filtros"><div class="chips">${['Todos', ...GENEROS].map((n) => chip(n, n === g, 'genero')).join('')}</div>
@@ -683,17 +734,18 @@ async function telaJogo(id) {
 <section class="palco">
 <div class="tela-jogo ${vertical ? 'vertical' : 'horizontal'}" id="tela-jogo"><p style="color:#fff">Carregando o jogo…</p></div>
 <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center">
-<span class="muted">Tela: <b>${esc(j.tela)}</b>${j.tipo === 'link' ? ` · hospedado em <b>${esc(j.url.replace(/^https:\/\//, '').replace(/\/$/, ''))}</b>` : ''}${j.autoria_ok ? ' · <span style="color:#1E6B35;font-weight:700">✓ autoria verificada</span>' : ''}</span>
-<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-acao="tela-cheia">⛶ Tela cheia</button>${j.tipo === 'link' ? `<a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener">Abrir em outra aba</a>` : ''}</span>
+<span class="muted">Tela: <b>${esc(j.tela)}</b>${j.tipo === 'link' && j.url ? ` · hospedado em <b>${esc(j.url.replace(/^https:\/\//, '').replace(/\/$/, ''))}</b>` : ''}${j.autoria_ok ? ' · <span style="color:#1E6B35;font-weight:700">✓ autoria verificada</span>' : ''}</span>
+<span style="display:flex;gap:8px;flex-wrap:wrap">${j.pode_jogar === false ? "" : `<button class="btn" type="button" data-acao="tela-cheia">⛶ Tela cheia</button>`}${j.tipo === 'link' && j.url ? `<a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener">Abrir em outra aba</a>` : ''}</span>
 </div></section>
 <aside>
 <div style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="selo">${esc(j.genero)}</span></span>
 <h1 class="it" style="font-size:38px;line-height:1.1">${esc(j.nome)}</h1>
 <p style="margin:0" class="muted">por <b>${esc(j.autor)}</b>${j.equipe ? ` · equipe: ${esc(j.equipe)}` : ''}</p></div>
+<div class="caixa classe-caixa">${seloClasse(j.classificacao, 'grande')}<div><b>${textoClasse(j.classificacao)}</b>${(j.descritores || []).length ? `<span>Contém: ${(j.descritores || []).map(esc).join(', ')}</span>` : ''}${j.classificacao_ok ? '' : '<small>Indicada pelo criador; o professor ainda vai conferir.</small>'}</div></div>
 <div class="caixa" style="padding:16px"><h2 style="font-size:17px">Como jogar</h2><p style="margin:6px 0 0">${esc(j.como_jogar)}</p></div>
 <div class="caixa" style="padding:16px;display:flex;flex-direction:column;gap:10px">
 <div id="placar">${htmlPlacar(j)}</div>
-${j.situacao && j.situacao !== 'publicado' ? '<p class="muted" style="margin:0">A avaliação abre quando o jogo for publicado.</p>' : meu ? '<p class="muted" style="margin:0">Você não pode avaliar o próprio jogo.</p>' : `
+${j.situacao && j.situacao !== 'publicado' ? '<p class="muted" style="margin:0">A avaliação abre quando o jogo for publicado.</p>' : j.pode_jogar === false ? '<p class="muted" style="margin:0">A avaliação é só para quem pode jogar este jogo.</p>' : meu ? '<p class="muted" style="margin:0">Você não pode avaliar o próprio jogo.</p>' : `
 <h2 style="font-size:17px">Sua nota</h2>
 ${sessao ? `<div class="estrelas" id="estrelas">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${n <= nota ? 'cheia' : ''}" data-acao="votar" data-valor="${n}" aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
 <p class="muted" style="margin:0" id="aviso-voto">${nota ? `Sua nota: ${nota} de 5. Pode mudar quando quiser.` : `Jogue um pouco: a avaliação libera em ${SEGUNDOS_PARA_AVALIAR} s.`}</p>`
@@ -713,6 +765,14 @@ ${sessao && perfilCompleto() ? `<form id="form-comentario" style="display:flex;f
   if ($('#lista-comentarios')) $('#lista-comentarios').dataset.h = htmlComentarios(j);
   // carrega o jogo isolado
   const palco = $('#tela-jogo');
+  if (j.pode_jogar === false) {                    // classificação acima da idade: não carrega o jogo
+    const precisa = idadeMinima(j.classificacao), idade = minhaIdade();
+    palco.innerHTML = `<div class="bloqueio">${seloClasse(j.classificacao, 'grande')}<b>Jogo para maiores de ${precisa} anos</b>
+<span>${(j.descritores || []).length ? 'Contém: ' + (j.descritores || []).map(esc).join(', ') + '.' : ''}</span>
+${!sessao ? `<span>Entre com a sua conta para jogar. A conta precisa ter ${precisa} anos ou mais.</span><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><a class="btn lar" href="#/entrar/entrar" data-acao="lembrar-volta">Entrar</a><a class="btn" href="#/entrar/criar" data-acao="lembrar-volta">Criar conta</a></span>`
+      : `<span>Sua conta tem ${idade ?? '?'} anos. Escolha outro jogo na <a href="#/">vitrine</a>.</span>`}</div>`;
+    return;
+  }
   const fr = document.createElement('iframe');
   fr.title = 'Jogo ' + j.nome; fr.allow = 'fullscreen; autoplay; gamepad'; fr.setAttribute('allowfullscreen', '');
   if (j.tipo === 'link') { fr.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-popups'); fr.src = j.url; }
@@ -804,6 +864,7 @@ function telaPerfil() {
 <h2 style="font-size:28px">Seu perfil de criador</h2>
 <form id="form-perfil" style="display:flex;flex-direction:column;gap:16px">
 <label class="campo">Nome de criador<input name="nome_criador" required minlength="2" maxlength="30" autocomplete="nickname" value="${esc(p.nome_criador || '')}" placeholder="Ex.: Ana Clara"><span class="dica">Só o primeiro nome ou um apelido. Não use sobrenome.</span></label>
+${p.nascimento ? `<p class="dica" style="margin:0">Idade registrada: <b>${idadeDe(p.nascimento)} anos</b>. Para corrigir, fale com o professor.</p>` : `<label class="campo">Data de nascimento<input type="date" name="nascimento" required max="${new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10)}" min="1930-01-01"><span class="dica">Serve para liberar os jogos certos para a sua idade. Não aparece para ninguém, e só o professor pode mudar depois.</span></label>`}
 <label class="campo">Turma<input name="turma" class="maiusculo" required minlength="2" maxlength="40" value="${esc((p.turma || '').toUpperCase())}" placeholder="EX.: JOVEM APRENDIZ 2026 - TARDE"><span class="dica">Escreva como o professor passou. Fica salvo em letras maiúsculas.</span></label>
 <label class="aceite"><input type="checkbox" required><span>Li e aceito as <a href="#/regras" target="_blank">regras da comunidade</a></span></label>
 <button class="btn lar" type="submit" style="min-height:52px;font-size:17px">Salvar e ir ao painel →</button></form></div></div>`;
@@ -870,6 +931,11 @@ async function telaEnviar(id) {
 <label class="campo">Equipe (opcional)<input name="equipe" maxlength="120" placeholder="Nomes de criador dos colegas" value="${esc(j?.equipe || '')}"></label></div>
 <label class="campo">Como jogar (objetivo e controles)<textarea name="como_jogar" rows="2" required minlength="10" maxlength="200">${esc(j?.como_jogar || '')}</textarea></label>
 </section>
+<section class="caixa" style="display:flex;flex-direction:column;gap:12px" id="classe-envio"><h2 style="font-size:20px">Classificação indicativa</h2>
+<p style="margin:0;font-size:15px">Marque o que aparece no seu jogo. O site calcula a idade indicada (padrão do governo, ClassInd) e o professor confere ao aprovar. Jogos de 14 anos ou mais só abrem para contas com essa idade.</p>
+<div class="perguntas-classe">${PERGUNTAS_CLASSE.map((q) => `<label><input type="checkbox" name="descritor" value="${esc(q.d)}"${(j?.descritores || []).includes(q.d) ? ' checked' : ''}><span>${esc(q.t)}</span><em>${q.i}+</em></label>`).join('')}</div>
+<div class="classe-resultado" id="classe-resultado"></div>
+</section>
 <section class="caixa" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:20px">Capa do jogo ${j?.capa_url ? '' : '<span class="selo dev">obrigatória</span>'}</h2>
 <p style="margin:0;font-size:15px">É a imagem que aparece na vitrine. Tire um <b>print da tela do seu jogo</b> (no Windows: <b>Win + Shift + S</b>; no celular: botão de volume + ligar) e envie aqui.</p>
 <label class="capa-zona" id="capa-zona">
@@ -885,11 +951,13 @@ async function telaEnviar(id) {
 <button class="btn lar" type="submit" style="min-height:54px;font-size:17px" id="btn-enviar">${j ? 'Salvar e mandar para revisão' : 'Enviar para o professor revisar'}</button>
 <p class="muted" style="margin:0">Alertas não bloqueiam o envio: o professor vê cada um e decide.</p>
 </div></form>`;
+  atualizarClasseEnvio();
 }
 
 async function telaProfessor(aba = 'fila') {
   if (!ehProfessor()) { $('#app').innerHTML = '<div class="vazio">Área só para professores.</div>'; return; }
-  const abas = { fila: 'Fila de revisão', denuncias: 'Denúncias', contas: 'Contas' };
+  const abas = { fila: 'Fila de revisão', classificacao: 'Classificação', denuncias: 'Denúncias', contas: 'Contas' };
+  const editorClasse = (j) => `<span class="editor-classe" data-id="${esc(j.id)}"><select data-campo="classe" aria-label="Classificação de ${esc(j.nome)}">${CLASSES.map((c) => `<option value="${c}"${c === (j.classificacao || 'L') ? ' selected' : ''}>${c === 'L' ? 'Livre' : c + ' anos'}</option>`).join('')}</select><input data-campo="descritores" value="${esc((j.descritores || []).join(', '))}" placeholder="Conteúdos (ex.: Violência, Sangue)"></span>`;
   let corpo = '';
   if (aba === 'fila') {
     const fila = await api.fila();
@@ -902,15 +970,23 @@ ${fila.length ? fila.map((j) => `<div class="caixa" style="display:flex;flex-dir
 <div class="checks"><div><span class="i" style="color:${j.autoria_ok ? '#1E6B35' : '#A33A12'}">${j.autoria_ok ? '✓' : '!'}</span><span>${j.tipo === 'arquivo' ? 'Autoria: arquivo enviado pela própria conta' : api.modo === 'teste' ? 'Autoria: no modo teste o link não é conferido (no modo real o servidor abre o link e procura o código)' : j.autoria_ok ? 'Código de autoria encontrado no link' : 'Código de autoria NÃO encontrado no link'}</span></div>
 ${(j.alertas || []).map((a) => `<div><span class="i" style="color:#A33A12">!</span><span>${esc(a.texto)}</span></div>`).join('') || '<div><span class="i" style="color:#1E6B35">✓</span><span>Nenhum alerta de cópia</span></div>'}</div>
 ${j.motivo ? `<p class="muted" style="margin:0">Motivo registrado: ${esc(j.motivo)}</p>` : ''}
-<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn" href="#/jogo/${esc(j.id)}">Testar o jogo</a><button class="btn prim" type="button" data-acao="publicar" data-valor="${esc(j.id)}">Publicar</button>
+<div class="classe-prof"><b>Classificação indicada pelo aluno:</b> ${seloClasse(j.classificacao)} ${(j.descritores || []).map(esc).join(', ') || 'sem conteúdos marcados'}<br><span class="muted">Confira testando o jogo e ajuste antes de publicar:</span> ${editorClasse(j)}</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn" href="#/jogo/${esc(j.id)}">Testar o jogo</a><button class="btn prim" type="button" data-acao="publicar" data-valor="${esc(j.id)}">Publicar com esta classificação</button>
 <input id="motivo-${esc(j.id)}" placeholder="Motivo para devolver (o aluno vê)" style="flex:1 1 220px;min-height:44px"><button class="btn perigo" type="button" data-acao="devolver" data-valor="${esc(j.id)}">Devolver</button></div></div>`).join('') : '<div class="vazio">Nenhum jogo esperando revisão.</div>'}`;
+  } else if (aba === 'classificacao') {
+    const js = await api.todosOsJogos();
+    corpo = `<p style="margin:0">Confira a idade indicada de cada jogo. Jogos de <b>14 anos ou mais</b> só abrem para contas com essa idade; <b>Livre, 10 e 12</b> abrem para todos. ${js.filter((j) => !j.classificacao_ok).length ? `<span class="selo dev">${js.filter((j) => !j.classificacao_ok).length} esperando sua confirmação</span>` : ''}</p>
+<div class="rolar"><table class="tabela"><thead><tr><th>Jogo</th><th>Atual</th><th>Ajustar</th><th></th></tr></thead><tbody>${js.map((j) => `<tr><td><a href="#/jogo/${esc(j.id)}"><b>${esc(j.nome)}</b></a><br><span class="muted">${esc(j.autor || '')} · ${nomeSituacao(j.situacao)}</span></td>
+<td>${seloClasse(j.classificacao)} ${j.classificacao_ok ? '<span class="selo ok">conferida</span>' : '<span class="selo rev">a conferir</span>'}<br><span class="muted">${(j.descritores || []).map(esc).join(', ')}</span></td>
+<td>${editorClasse(j)}</td><td><button class="btn peq prim" type="button" data-acao="classificar" data-valor="${esc(j.id)}">Confirmar</button></td></tr>`).join('')}</tbody></table></div>`;
   } else if (aba === 'denuncias') {
     const ds = await api.denuncias();
     corpo = ds.length ? `<div class="rolar"><table class="tabela"><thead><tr><th>Jogo</th><th>O quê</th><th>Motivo</th><th>Ações</th></tr></thead><tbody>${ds.map((d) => `<tr><td><a href="#/jogo/${esc(d.jogo_id)}">${esc(d.jogo_nome)}</a></td><td>${d.comentario_id ? `Comentário: “${esc(d.comentario_texto || '')}”` : 'O jogo'}</td><td>${esc(d.motivo)}</td>
 <td><span style="display:flex;gap:6px;flex-wrap:wrap">${d.comentario_id ? `<button class="btn peq" type="button" data-acao="ocultar-comentario" data-valor="${esc(d.comentario_id)}" data-oculto="1">Esconder comentário</button>` : `<button class="btn peq" type="button" data-acao="ocultar-jogo" data-valor="${esc(d.jogo_id)}">Tirar jogo da vitrine</button>`}<button class="btn peq" type="button" data-acao="resolver" data-valor="${esc(d.id)}">Marcar como resolvida</button></span></td></tr>`).join('')}</tbody></table></div>` : '<div class="vazio">Nenhuma denúncia aberta.</div>';
   } else {
     const cs = await api.contas();
-    corpo = `<div class="rolar"><table class="tabela"><thead><tr><th>Criador</th><th>E-mail</th><th>Turma</th><th>Jogos</th><th>Ações</th></tr></thead><tbody>${cs.map((u) => `<tr><td><b>${esc(u.nome_criador || '(sem perfil)')}</b>${u.papel === 'professor' ? ' <span class="selo">professor</span>' : ''}</td><td>${esc(u.email)}</td><td>${esc(u.turma || '')}</td><td>${u.jogos}</td>
+    corpo = `<div class="rolar"><table class="tabela"><thead><tr><th>Criador</th><th>E-mail</th><th>Turma</th><th>Nascimento</th><th>Jogos</th><th>Ações</th></tr></thead><tbody>${cs.map((u) => `<tr><td><b>${esc(u.nome_criador || '(sem perfil)')}</b>${u.papel === 'professor' ? ' <span class="selo">professor</span>' : ''}</td><td>${esc(u.email)}</td><td>${esc(u.turma || '')}</td>
+<td><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" id="nasc-${esc(u.id)}" value="${esc(u.nascimento || '')}" style="min-height:36px;max-width:150px">${u.nascimento ? `<span class="muted">${idadeDe(u.nascimento)} anos</span>` : '<span class="selo dev">falta</span>'}<button class="btn peq" type="button" data-acao="salvar-nascimento" data-valor="${esc(u.id)}">Salvar</button></span></td><td>${u.jogos}</td>
 <td>${u.papel === 'professor' ? '' : `<button class="btn peq ${u.bloqueado ? '' : 'perigo'}" type="button" data-acao="bloquear" data-valor="${esc(u.id)}" data-bloq="${u.bloqueado ? '0' : '1'}">${u.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>`}</td></tr>`).join('')}</tbody></table></div>`;
   }
   $('#app').innerHTML = `<h1 class="it" style="font-size:34px">Painel do professor</h1>
@@ -923,11 +999,11 @@ function telaRegras() {
 <ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px"><li><b>Respeito sempre.</b> Nada de ofensas, apelidos maldosos ou palavrões nos jogos e comentários.</li>
 <li><b>O jogo é seu.</b> Só envie jogos feitos por você e sua equipe.</li>
 <li><b>Nada de marcas e personagens de outras empresas</b> (Mario, Sonic, Pokémon, Minecraft, Roblox…). Crie os seus!</li>
-<li><b>Sem violência pesada</b> e sem conteúdo impróprio para menores.</li>
+<li><b>Sem violência pesada</b> e sem conteúdo impróprio para menores. Todo jogo tem <b>classificação indicativa</b> (Livre, 10, 12, 14, 16 ou 18 anos): o criador indica e o professor confere. Jogos de 14 anos ou mais só abrem para contas com essa idade.</li>
 <li><b>Nada de dados pessoais</b> dentro do jogo: telefone, endereço, fotos de pessoas.</li>
 <li><b>Viu algo errado?</b> Toque em Denunciar. Com 3 denúncias, o item sai do ar até o professor olhar.</li></ol>
 <h2 style="font-size:22px;margin-top:8px">Privacidade</h2>
-<p style="margin:0">Guardamos só o seu e-mail, o nome de criador e a turma. Na vitrine aparece apenas o nome de criador. As estrelas ficam ligadas à sua conta (1 voto por jogo), mas ninguém vê quem deu cada nota. Para apagar sua conta e seus dados, fale com o professor.</p></div>`;
+<p style="margin:0">Guardamos só o seu e-mail, o nome de criador, a turma e a data de nascimento (que serve só para liberar os jogos da sua idade e não aparece para ninguém). Na vitrine aparece apenas o nome de criador. As estrelas ficam ligadas à sua conta (1 voto por jogo), mas ninguém vê quem deu cada nota. Para apagar sua conta e seus dados, fale com o professor.</p></div>`;
 }
 
 // ================== rotas ==================
@@ -1017,7 +1093,9 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'excluir') {
       $('#excluir-' + v).innerHTML = `<form class="form-excluir" data-id="${esc(v)}" data-nome="${esc(el.dataset.nome)}" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><label class="campo" style="font-weight:500">Digite <b>${esc(el.dataset.nome)}</b> para excluir<input name="conf" autocomplete="off"></label><button class="btn peq perigo" type="submit">Excluir de vez</button></form>`;
     }
-    else if (acao === 'publicar') { await api.decidir(v, 'publicado'); avisar('Jogo publicado na vitrine!'); telaProfessor('fila'); }
+    else if (acao === 'publicar') { await api.decidir(v, 'publicado', null, lerEditorClasse(v)); avisar('Jogo publicado na vitrine!'); telaProfessor('fila'); }
+    else if (acao === 'classificar') { await api.classificar(v, lerEditorClasse(v)); avisar('Classificação confirmada.'); telaProfessor('classificacao'); }
+    else if (acao === 'salvar-nascimento') { await api.definirNascimento(v, $('#nasc-' + v).value); avisar('Data de nascimento salva.'); telaProfessor('contas'); }
     else if (acao === 'devolver') { const m = $('#motivo-' + v).value.trim(); if (!m) { avisar('Escreva o motivo para o aluno.', true); return; } await api.decidir(v, 'devolvido', m); avisar('Jogo devolvido ao aluno.'); telaProfessor('fila'); }
     else if (acao === 'ocultar-jogo') { await api.decidir(v, 'oculto', 'Retirado pelo professor após denúncia'); avisar('Jogo tirado da vitrine.'); telaProfessor('denuncias'); }
     else if (acao === 'resolver') { await api.resolverDenuncia(v); telaProfessor('denuncias'); }
@@ -1053,7 +1131,7 @@ document.addEventListener('submit', async (ev) => {
     else if (f.id === 'form-esqueci') { const email = emailOk(); const r = await api.esqueciSenha(email); estado.cadastro = { passo: 'recuperar', email, codigoTeste: r.codigoTeste }; await transicao(() => desenharEntrar(estado.cadastro)); }
     else if (f.id === 'form-recuperar') { await api.confirmarRecuperacao(estado.cadastro.email, f.codigo.value); await atualizarSessao(); estado.cadastro = { passo: 'nova-senha', email: estado.cadastro.email }; desenharEntrar(estado.cadastro); }
     else if (f.id === 'form-nova-senha') { senhaOk(); await api.novaSenha(f.senha.value); avisar('Senha salva! Da próxima vez, entre com e-mail e senha.'); await depoisDeEntrar(); }
-    else if (f.id === 'form-perfil') { await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value.trim().replace(/\s+/g, ' ').toUpperCase() }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/painel'; }
+    else if (f.id === 'form-perfil') { if (f.nascimento) { const i = idadeDe(f.nascimento.value); if (i === null || i < 5 || i > 95) throw new Error('Confira a data de nascimento.'); } await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value.trim().replace(/\s+/g, ' ').toUpperCase(), nascimento: f.nascimento ? f.nascimento.value : null }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/painel'; }
     else if (f.id === 'form-comentario') { const id = location.hash.split('/')[2]; await api.comentar(id, f.texto.value.trim()); avisar('Comentário publicado.'); await telaJogo(id); }
     else if (f.id === 'form-denuncia') { const id = location.hash.split('/')[2]; await api.denunciar(id, f.dataset.comentario || null, f.motivo.value); $('#denuncia').innerHTML = '<p class="muted">Denúncia enviada. Obrigado! O professor vai olhar.</p>'; }
     else if (f.classList.contains('form-excluir')) {
@@ -1065,6 +1143,12 @@ document.addEventListener('submit', async (ev) => {
   if (botao && document.body.contains(botao)) botao.disabled = false;
 });
 
+function atualizarClasseEnvio() {
+  const r = $('#classe-resultado'); if (!r) return;
+  const ds = [...document.querySelectorAll('#classe-envio input[name=descritor]:checked')].map((x) => x.value), c = classeDasRespostas(ds);
+  r.innerHTML = `${seloClasse(c, 'grande')}<div><b>${textoClasse(c)}</b><span>${ds.length ? 'Contém: ' + ds.map(esc).join(', ') : 'Nenhum conteúdo marcado: jogo Livre.'}</span>${ds.includes('Nudez ou sexo') ? '<span style="color:#A33A12;font-weight:700">Nudez e conteúdo sexual não são aceitos na plataforma.</span>' : idadeMinima(c) > LIVRE_SEM_CONTA ? '<span>Só contas com ' + c + ' anos ou mais vão poder jogar.</span>' : ''}</div>`;
+}
+document.addEventListener('change', (ev) => { if (ev.target.name === 'descritor') atualizarClasseEnvio(); });
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'busca') { estado.busca = ev.target.value; if ((location.hash || '#/') === '#/' || location.hash === '') telaInicio(); else location.hash = '#/'; }
   if (ev.target.name === 'url') { const m = $('#msg-link'); const u = ev.target.value.trim(); if (!m) return; if (!u) { m.textContent = 'Aceita endereços .vercel.app e .github.io.'; m.style.color = ''; } else if (linkValido(u)) { m.textContent = '✓ Endereço válido'; m.style.color = '#1E6B35'; } else { m.textContent = 'Esse endereço não parece um link do Vercel. Ex.: https://meu-jogo.vercel.app'; m.style.color = '#A33A12'; } }
@@ -1074,7 +1158,7 @@ document.addEventListener('input', (ev) => {
 const htmlPlacar = (j) => `<div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:42px;font-weight:900;color:#002969">${j.votos ? fmt(j.media) : '–'}</span><span class="muted">${j.votos ? `de 5 · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></div>`;
 const htmlComentarios = (j) => (j.comentarios || []).map((c) => `<div class="comentario"${c.oculto ? ' style="opacity:.55"' : ''}><b>${esc(c.autor_nome)}</b> · ${esc(c.texto)} <button type="button" class="btn peq" style="min-height:30px;border:0;padding:0 4px;color:#5A6475;font-weight:500;text-decoration:underline" data-acao="denunciar-comentario" data-valor="${esc(c.id)}">Denunciar</button>${ehProfessor() ? ` <button type="button" class="btn peq" data-acao="ocultar-comentario" data-valor="${esc(c.id)}" data-oculto="${c.oculto ? '0' : '1'}">${c.oculto ? 'Mostrar' : 'Esconder'}</button>` : ''}</div>`).join('') || '<p class="muted" style="margin:0">Nenhum comentário ainda.</p>';
 // "impressão digital" da lista: só redesenha se algo mudou de verdade
-const assinaturaJogos = (lista) => JSON.stringify((lista || []).map((j) => [j.id, j.nome, j.votos, j.media, j.votos_semana, j.media_semana, j.capa_url, j.reacoes]));
+const assinaturaJogos = (lista) => JSON.stringify((lista || []).map((j) => [j.id, j.nome, j.votos, j.media, j.votos_semana, j.media_semana, j.capa_url, j.reacoes, j.classificacao, j.pode_jogar]));
 const AO_VIVO_MS = 30000; // a cada 30 segundos
 let ultimoMexer = Date.now();
 ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, () => { ultimoMexer = Date.now(); }, { passive: true, capture: true }));
@@ -1172,7 +1256,9 @@ document.addEventListener('change', async (e) => {
 });
 async function enviarJogo(f) {
   const id = f.dataset.id || null, tipo = f.dataset.tipo;
-  const dados = { tipo, nome: f.nome.value.trim(), genero: f.genero.value, tela: f.tela.value, como_jogar: f.como_jogar.value.trim(), equipe: f.equipe.value.trim() };
+  const descritores = [...f.querySelectorAll('input[name=descritor]:checked')].map((x) => x.value);
+  if (descritores.includes('Nudez ou sexo')) throw new Error('Jogos com nudez ou conteúdo sexual não são permitidos no Senat Games.');
+  const dados = { tipo, nome: f.nome.value.trim(), genero: f.genero.value, tela: f.tela.value, como_jogar: f.como_jogar.value.trim(), equipe: f.equipe.value.trim(), classificacao: classeDasRespostas(descritores), descritores };
   if (tipo === 'link') {
     dados.url = f.url.value.trim().replace(/\/$/, '');
     if (!linkValido(dados.url)) throw new Error('Cole um link que comece com https:// e termine em .vercel.app (ou .github.io).');

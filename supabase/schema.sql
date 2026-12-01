@@ -435,3 +435,13 @@ $$;
 revoke all on function public.minha_nota(uuid) from public, anon;
 grant execute on function public.minha_nota(uuid) to authenticated;
 -- estatisticas_jogos continua contando todos os votos (antigos sem conta + novos com conta)
+
+-- ============================================================
+-- CLASSIFICAÇÃO INDICATIVA (dez/2026) — padrão ClassInd: L, 10, 12, 14, 16, 18
+-- Aluno marca os conteúdos ao enviar; professor confere (aba Classificação / ao publicar).
+-- Livre, 10 e 12: todos jogam. 14+: só contas com a idade (data de nascimento no perfil).
+-- O link/arquivo do jogo some da vitrine (jogos_publicos) para quem não pode jogar.
+-- Veja a migração "classificacao_indicativa": colunas jogos.classificacao/descritores/classificacao_ok,
+-- perfis.nascimento, funções idade_minima/minha_idade/pode_jogar, proteger_perfil, regras_jogo,
+-- view jogos_publicos (url/arquivo_path condicionais + pode_jogar) e votar (checa a idade).
+-- ============================================================
