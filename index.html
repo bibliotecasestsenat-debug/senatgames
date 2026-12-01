@@ -239,6 +239,7 @@ main{padding:28px 0 56px}
 /* título de seção com fio laranja à esquerda e um contador discreto */
 .secao-topo{display:flex;align-items:baseline;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;padding-left:14px;border-left:5px solid var(--laranja)}
 .secao-topo .muted{font-size:14px}
+.chips.chave{padding:0;overflow:visible}.chips.chave .btn{min-height:34px;padding:0 14px;font-size:14px}
 .secao h2{font-size:24px}
 /* cards */
 .card{border:1px solid var(--borda);border-radius:14px;box-shadow:var(--sombra)}
@@ -742,7 +743,7 @@ function traduzErro(m) {
 
 // ================== estado da tela ==================
 let api, sessao = null;
-const estado = { genero: 'Todos', tela: 'Todos', busca: '', cronometro: null, cadastro: { passo: 'entrar', email: '' } };
+const estado = { genero: 'Todos', tela: 'Todos', ordem: 'Estrelas', busca: '', cronometro: null, cadastro: { passo: 'entrar', email: '' } };
 // depois de entrar na conta, volta para o jogo que a pessoa queria avaliar
 const lembrarVolta = (hash) => guardar('sg_voltar', { hash, t: Date.now() });
 const pegarVolta = () => { const v = ler('sg_voltar', null); guardar('sg_voltar', null); return v && Date.now() - v.t < 30 * 60000 ? v.hash : ''; };
@@ -783,7 +784,9 @@ async function telaInicio(jaBuscados) {
   const semana = [...todos].filter((j) => j.votos_semana > 0).sort((x, y) => y.nota_semana - x.nota_semana);
   const destaque = semana[0] || [...todos].sort(porNota)[0];
   const novos = [...filtrados].sort((x, y) => new Date(y.publicado_em) - new Date(x.publicado_em)).slice(0, 8);
-  const maisJogados = [...filtrados].filter((j) => j.jogadas > 0).sort((x, y) => y.jogadas - x.jogadas).slice(0, 5);
+  // um único ranking: por estrelas ou por número de jogadas
+  const porJogadas = estado.ordem === 'Mais jogados';
+  const top = porJogadas ? [...filtrados].sort((x, y) => (y.jogadas || 0) - (x.jogadas || 0) || porNota(x, y)) : ranking;
   const chip = (nome, ativo, acao) => `<button type="button" class="btn${ativo ? ' on' : ''}" aria-pressed="${ativo}" data-acao="${acao}" data-valor="${esc(nome)}">${esc(nome)}</button>`;
   app.innerHTML = `
 ${destaque ? `<section class="hero"><div class="txt"><span class="pilula-hero">${semana[0] ? '★ Nº 1 da semana' : '★ Mais bem avaliado'}</span>
@@ -794,10 +797,9 @@ ${destaque ? `<section class="hero"><div class="txt"><span class="pilula-hero">$
 <section class="secao" aria-label="Filtros"><div class="chips">${['Todos', ...GENEROS].map((n) => chip(n, n === g, 'genero')).join('')}</div>
 <div class="chips" style="align-items:center"><span style="font-weight:700;font-size:14px;margin-right:4px">Tela:</span>${['Todos', 'Celular', 'Computador'].map((n) => chip(n, n === t, 'tela')).join('')}</div></section>
 ${estado.busca ? `<p style="margin:0">Busca: <b>${esc(estado.busca)}</b> · ${filtrados.length} jogo(s)</p>` : ''}
-<section class="secao"><div class="secao-topo"><h2>Mais bem avaliados</h2><span class="muted">Pelas estrelas dos alunos</span></div>
-${ranking.length ? `<div class="fileira">${ranking.slice(0, 5).map((j, i) => `<a class="top" style="--i:${i}" href="#/jogo/${esc(j.id)}"><span class="num" aria-hidden="true">${i + 1}</span>${cardJogo(j).replace(/^<a class="card"[^>]*>/, '<span class="card">').replace(/<\/a>$/, '</span>')}</a>`).join('')}</div>` : `<div class="vazio">Nenhum jogo nesse filtro ainda.</div>`}
+<section class="secao"><div class="secao-topo"><h2>Ranking</h2><div class="chips chave" role="group" aria-label="Ordenar ranking">${['Estrelas', 'Mais jogados'].map((n) => chip(n, n === estado.ordem, 'ordem')).join('')}</div></div>
+${top.length ? `<div class="fileira">${top.slice(0, 5).map((j, i) => `<a class="top" style="--i:${i}" href="#/jogo/${esc(j.id)}"><span class="num" aria-hidden="true">${i + 1}</span>${cardJogo(j).replace(/^<a class="card"[^>]*>/, '<span class="card">').replace(/<\/a>$/, '</span>')}</a>`).join('')}</div>` : `<div class="vazio">Nenhum jogo nesse filtro ainda.</div>`}
 </section>
-${maisJogados.length > 1 ? `<section class="secao"><div class="secao-topo"><h2>Mais jogados</h2><span class="muted">Pelo número de jogadas</span></div><div class="fileira">${maisJogados.map((j, i) => `<a class="top" style="--i:${i}" href="#/jogo/${esc(j.id)}"><span class="num" aria-hidden="true">${i + 1}</span>${cardJogo(j).replace(/^<a class="card"[^>]*>/, '<span class="card">').replace(/<\/a>$/, '</span>')}</a>`).join('')}</div></section>` : ''}
 ${todos.length > 8 && novos.length > 1 ? `<section class="secao"><div class="secao-topo"><h2>Novos</h2><span class="muted">Publicados por último</span></div><div class="grade">${novos.map(cardJogo).join('')}</div></section>` : ''}
 <section class="secao"><div class="secao-topo"><h2>Todos os jogos</h2><span class="muted">${ranking.length} ${ranking.length === 1 ? 'jogo' : 'jogos'}</span></div>${ranking.length ? `<div class="grade">${ranking.map(cardJogo).join('')}</div>` : `<div class="vazio">Nenhum jogo encontrado. <a href="#/entrar/criar">Envie o primeiro!</a></div>`}</section>`;
 }
@@ -1143,6 +1145,7 @@ document.addEventListener('click', async (ev) => {
   const acao = el.dataset.acao, v = el.dataset.valor;
   try {
     if (acao === 'genero') { estado.genero = v; await transicao(telaInicio); }
+    if (acao === 'ordem') { estado.ordem = v; await transicao(telaInicio); }
     else if (acao === 'tela') { estado.tela = v; await transicao(telaInicio); }
     else if (acao === 'sair') { await sairDaConta(); }
     else if (acao === 'zerar') { if (api.zerar) { api.zerar(); guardar('sg_meus_votos', {}); guardar('sg_minhas_reacoes', {}); await atualizarSessao(); avisar('Dados de teste zerados.'); rota(); } }
