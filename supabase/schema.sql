@@ -333,6 +333,13 @@ drop policy if exists senat_apagar on storage.objects;
 create policy senat_apagar on storage.objects for delete to authenticated
   using (bucket_id = 'senat' and ((storage.foldername(name))[1] = auth.uid()::text or public.eh_professor()));
 
+-- ---------- AJUSTES DE SEGURANÇA ----------
+revoke execute on function public.criar_perfil(), public.proteger_perfil(), public.regras_jogo(), public.filtrar_comentario() from public, anon, authenticated;
+create or replace function public.rede_atual() returns text
+language sql stable set search_path = '' as $$
+  select nullif(trim(split_part(coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1)), '');
+$$;
+
 -- =====================================================================
 -- DEPOIS DE ENTRAR PELA PRIMEIRA VEZ NO SITE, torne sua conta professor:
 --   update public.perfis set papel = 'professor', nome_criador = 'Professor'
