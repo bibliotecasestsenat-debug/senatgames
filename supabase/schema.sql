@@ -375,3 +375,8 @@ begin
   end if;
   return new;
 end $function$;
+
+-- Capa obrigatória para o aluno (dentro de regras_jogo, antes do bloco de INSERT):
+--   if new.capa_url is null or btrim(new.capa_url) = '' then
+--     raise exception 'Envie a imagem da capa do jogo (um print da tela de início).';
+--   end if;

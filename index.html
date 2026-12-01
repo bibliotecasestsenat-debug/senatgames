@@ -43,6 +43,7 @@ header.topo .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;p
 .marca:hover{color:#fff}
 .marca span{font-size:23px;font-weight:900;font-style:italic;letter-spacing:.5px}
 .busca{flex:1 1 240px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:4px;padding:0 12px;height:44px}
+.busca[hidden]{display:none}
 .busca input{border:0;min-height:0;height:40px;padding:0;outline:0}
 .contas{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .contas .btn{border-color:#fff;background:transparent;color:#fff}
@@ -929,6 +930,8 @@ async function rota() {
 }
 async function desenharRota(mesmaPagina) {
   const [, pag, arg] = (location.hash || '#/').split('/');
+  // a busca só aparece na vitrine (onde estão os jogos)
+  const busca = $('.busca'); if (busca) busca.hidden = !!pag;
   try {
     if (!pag) await telaInicio();
     else if (pag === 'jogo') await telaJogo(arg);
