@@ -407,7 +407,7 @@ grant execute on function public.acordar(text) to anon, authenticated;
 
 -- ============================================================
 -- ESTRELAS SÓ COM CONTA (dez/2026)
--- 1 voto por conta, por jogo. Votos antigos sem conta ficam guardados mas não contam.
+-- 1 voto por conta, por jogo. Os votos feitos antes disso (sem conta) continuam valendo.
 -- ============================================================
 alter table public.votos add column if not exists usuario uuid references auth.users(id) on delete cascade;
 create unique index if not exists votos_um_por_conta on public.votos (jogo_id, usuario) where usuario is not null;
@@ -434,4 +434,4 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.minha_nota(uuid) from public, anon;
 grant execute on function public.minha_nota(uuid) to authenticated;
--- estatisticas_jogos: a subconsulta de votos passou a ter "where usuario is not null"
+-- estatisticas_jogos continua contando todos os votos (antigos sem conta + novos com conta)
