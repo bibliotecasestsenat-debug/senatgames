@@ -267,6 +267,27 @@ main{padding:28px 0 56px}
 footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
 @media (max-width:600px){.hero{border-radius:16px}.hero .txt{padding:26px 22px}header.topo{position:static}}
 @media (prefers-reduced-motion:reduce){.card:hover,.top:hover .card{transform:none}}
+
+/* cadastro: estado/cidade e pop-up */
+.local-grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}.local-grade .campo{min-width:0}.local-grade select,.cidade-caixa>*{width:100%}
+@media (max-width:520px){.local-grade{grid-template-columns:1fr}}
+.modal-fundo{position:fixed;inset:0;z-index:100;background:rgba(0,20,55,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.modal{background:#fff;border-radius:20px;max-width:520px;width:100%;padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 60px -20px rgba(0,20,60,.6);border-top:6px solid var(--laranja)}
+.modal h2{font-size:26px}
+/* relatório do professor */
+.rel-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--borda);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;box-shadow:var(--sombra)}
+.kpi b{font-size:30px;line-height:1.1;color:var(--azul-escuro);font-variant-numeric:tabular-nums}.kpi span{font-size:14px;color:var(--texto)}.kpi small{font-size:12px;color:#6A7383}
+.rel-bloco{display:flex;flex-direction:column;gap:14px}
+.barras{display:flex;flex-direction:column;gap:4px}
+.barra-linha{display:grid;grid-template-columns:minmax(120px,200px) 1fr auto;align-items:center;gap:12px;background:none;border:0;border-radius:10px;padding:8px 10px;font:inherit;text-align:left;cursor:pointer;color:var(--tinta)}
+.barra-linha:hover:not(:disabled),.barra-linha.on{background:var(--gelo)}.barra-linha:disabled{cursor:default;color:#6A7383}
+.barra-linha .rot small{color:#6A7383}.barra-linha .val{font-size:14px;color:var(--texto);font-variant-numeric:tabular-nums;white-space:nowrap}
+.barra-linha .trilho{height:12px;background:#EEF2F8;border-radius:99px;overflow:hidden}.barra-linha .trilho span{display:block;height:100%;background:var(--azul);border-radius:99px}
+.barra-linha.on .trilho span{background:var(--laranja)}.barra-linha:disabled .trilho span{background:#AEB9CB}
+.tabela td.num,.tabela th.num{text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.barra-linha{grid-template-columns:1fr auto}.barra-linha .trilho{grid-column:1/-1;order:3}}
 </style>
 </head>
 <body>
@@ -536,7 +557,24 @@ function criarModoTeste() {
       if (nome.length < 2 || nome.length > 30) throw new Error('O nome de criador precisa ter de 2 a 30 letras.');
       if (db.usuarios.some((x) => x.id !== u.id && normal(x.nome_criador) === normal(nome))) throw new Error('Esse nome de criador já existe. Escolha outro.');
       if (p.nascimento && !u.nascimento) { const i = idadeDe(p.nascimento); if (i === null || i < 5 || i > 95) throw new Error('Data de nascimento inválida.'); u.nascimento = p.nascimento; }
-      u.nome_criador = nome; u.turma = (p.turma || '').toUpperCase(); salvar(); avisarSessao();
+      u.nome_criador = nome; u.turma = (p.turma || '').toUpperCase();
+      if (p.estado) { if (!ESTADOS[p.estado]) throw new Error('Estado inválido.'); Object.assign(u, { estado: p.estado, cidade: maiusculas(p.cidade), instituicao: maiusculas(p.instituicao) }); }
+      salvar(); avisarSessao();
+    },
+    async salvarLocal(p) { const u = exigirLogin(); if (!ESTADOS[p.estado]) throw new Error('Estado inválido.'); Object.assign(u, { estado: p.estado, cidade: maiusculas(p.cidade), instituicao: maiusculas(p.instituicao) }); salvar(); avisarSessao(); },
+    async registrarAcesso() { const u = eu(); if (!u) return; db.acessos = db.acessos || {}; const d = new Date().toISOString().slice(0, 10); const l = db.acessos[u.id] = db.acessos[u.id] || []; if (!l.includes(d)) { l.push(d); salvar(); } },
+    async relatorio(dias) {
+      if (!ehProf()) throw new Error('Só o professor vê o relatório.');
+      const desde = new Date(Date.now() - (dias - 1) * 864e5).toISOString().slice(0, 10);
+      const base = db.usuarios.filter((u) => u.papel !== 'professor').map((u) => ({ estado: u.estado || '—', cidade: u.cidade || 'NÃO INFORMADA', instituicao: u.instituicao || 'NÃO INFORMADA',
+        acessos: ((db.acessos || {})[u.id] || []).filter((d) => d >= desde).length,
+        segundos: Object.entries(db.tempo || {}).filter(([k]) => k.endsWith('|' + u.id)).reduce((t, [, v]) => t + v.s, 0),
+        jogos: db.jogos.filter((j) => j.dono === u.id && j.situacao === 'publicado').length }));
+      const agrupar = (lista, chave) => Object.values(lista.reduce((m, b) => { const k = chave(b); const g = m[k] || (m[k] = { estado: b.estado, cidade: b.cidade, instituicao: b.instituicao, contas: 0, ativas: 0, acessos: 0, minutos: 0, jogos: 0, _s: 0 }); g.contas++; g.ativas += b.acessos > 0 ? 1 : 0; g.acessos += b.acessos; g._s += b.segundos; g.minutos = Math.round(g._s / 60); g.jogos += b.jogos; return m; }, {})).sort((x, y) => y.contas - x.contas);
+      const t = agrupar(base, () => 'todos')[0] || { contas: 0, ativas: 0, acessos: 0, minutos: 0, jogos: 0 };
+      const comLocal = base.filter((b) => b.estado !== '—');
+      return { desde, total: { ...t, sem_local: base.length - comLocal.length, estados: new Set(comLocal.map((b) => b.estado)).size, cidades: new Set(comLocal.map((b) => b.estado + b.cidade)).size },
+        estados: agrupar(base, (b) => b.estado), cidades: agrupar(comLocal, (b) => b.estado + '|' + b.cidade), instituicoes: agrupar(base.filter((b) => b.instituicao !== 'NÃO INFORMADA'), (b) => b.instituicao + '|' + b.estado + '|' + b.cidade) };
     },
     async sair() { db.sessao = null; salvar(); avisarSessao(); },
     async listarJogos() { return db.jogos.filter((j) => j.situacao === 'publicado' && !autorDe(j.dono)?.bloqueado).map(stats); },
@@ -673,7 +711,7 @@ async function criarModoSupabase(cfg) {
     async esqueciSenha(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); return {}; },
     async confirmarRecuperacao(email, codigo) { ok(await sb.auth.verifyOtp({ email, token: codigo.trim(), type: 'recovery' })); await carregarPerfil(); },
     async novaSenha(senha) { ok(await sb.auth.updateUser({ password: senha })); },
-    async salvarPerfil(p) { const u = exigirLogin(); const campos = { nome_criador: p.nome_criador.trim(), turma: p.turma }; if (p.nascimento) campos.nascimento = p.nascimento; ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
+    async salvarPerfil(p) { const u = exigirLogin(); const campos = { nome_criador: p.nome_criador.trim(), turma: p.turma }; if (p.nascimento) campos.nascimento = p.nascimento; if (p.estado) Object.assign(campos, { estado: p.estado, cidade: p.cidade, instituicao: p.instituicao }); ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
     async sair() { await sb.auth.signOut(); sessaoAtual = null; perfilAtual = null; },
     async listarJogos() { return ok(await sb.from('jogos_publicos').select('*')).map((j) => ({ ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} })); },
     async jogo(id) {
@@ -721,6 +759,9 @@ async function criarModoSupabase(cfg) {
     async decidir(id, situacao, motivo, classe) { ok(await sb.from('jogos').update({ situacao, motivo: motivo || null, ...(classe ? { ...classe, classificacao_ok: true } : {}) }).eq('id', id)); },
     async todosOsJogos() { const r = ok(await sb.from('jogos').select('id, nome, situacao, classificacao, descritores, classificacao_ok, capa_url, genero, autor:perfis(nome_criador)').order('nome')); return r.map((j) => ({ ...j, autor: j.autor?.nome_criador })); },
     async classificar(id, classe) { ok(await sb.from('jogos').update({ ...classe, classificacao_ok: true }).eq('id', id)); },
+    async salvarLocal(p) { const u = exigirLogin(); ok(await sb.from('perfis').update({ estado: p.estado, cidade: p.cidade, instituicao: p.instituicao }).eq('id', u.id)); await carregarPerfil(); },
+    async registrarAcesso() { if (sessaoAtual) ok(await sb.rpc('registrar_acesso')); },
+    async relatorio(dias) { return ok(await sb.rpc('relatorio_regioes', { p_dias: dias })); },
     async definirNascimento(id, data) { ok(await sb.from('perfis').update({ nascimento: data || null }).eq('id', id)); },
     async denuncias() { return ok(await sb.from('denuncias').select('*, jogo:jogos(nome), comentario:comentarios(texto)').eq('resolvida', false).order('criado_em')).map((d) => ({ ...d, jogo_nome: d.jogo?.nome || '(excluído)', comentario_texto: d.comentario?.texto })); },
     async resolverDenuncia(id) { ok(await sb.from('denuncias').update({ resolvida: true }).eq('id', id)); },
@@ -759,6 +800,42 @@ const pegarVolta = () => { const v = ler('sg_voltar', null); guardar('sg_voltar'
 const minhaReacao = (id) => (ler('sg_minhas_reacoes', {})[id] || '');
 const guardarReacaoLocal = (id, f) => { const v = ler('sg_minhas_reacoes', {}); if (v[id] === f) delete v[id]; else v[id] = f; guardar('sg_minhas_reacoes', v); };
 const ehProfessor = () => sessao?.perfil?.papel === 'professor';
+// ===== Onde estuda/trabalha: estado → cidade (lista oficial do IBGE) =====
+const ESTADOS = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
+const maiusculas = (x) => (x || '').trim().replace(/\s+/g, ' ').toUpperCase();
+// busca as cidades do estado no IBGE e guarda no aparelho (só baixa uma vez)
+async function cidadesDe(uf) {
+  const k = 'sg_cidades_' + uf;
+  try { const c = JSON.parse(localStorage.getItem(k) || 'null'); if (c && c.length) return c; } catch (e) { /* sem armazenamento */ }
+  const r = await fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios?orderBy=nome`);
+  if (!r.ok) throw new Error('IBGE fora do ar');
+  const lista = (await r.json()).map((m) => maiusculas(m.nome));
+  try { localStorage.setItem(k, JSON.stringify(lista)); } catch (e) { /* cheio: tudo bem */ }
+  return lista;
+}
+// campos Estado → Cidade → Instituição (usados no cadastro e no pop-up)
+const camposLocal = (p = {}) => `<div class="local-grade">
+<label class="campo">Estado<select name="estado" required><option value="">Escolha o estado</option>${Object.entries(ESTADOS).map(([uf, n]) => `<option value="${uf}"${uf === p.estado ? ' selected' : ''}>${n} (${uf})</option>`).join('')}</select></label>
+<label class="campo">Cidade<span class="cidade-caixa"><select name="cidade" required disabled><option value="">${p.estado ? 'Carregando…' : 'Escolha antes o estado'}</option></select></span></label></div>
+<label class="campo">Instituição onde estuda ou trabalha<input name="instituicao" class="maiusculo" required minlength="3" maxlength="120" value="${esc(p.instituicao || '')}" placeholder="EX.: SEST SENAT SERRA"><span class="dica">Escola, unidade do SEST SENAT ou empresa. Fica salvo em letras maiúsculas.</span></label>`;
+function ligarCamposLocal(form, cidadeAtual) {
+  const uf = form.estado;
+  const carregar = async (escolhida) => {
+    const caixa = form.querySelector('.cidade-caixa');
+    if (!uf.value) { caixa.innerHTML = '<select name="cidade" required disabled><option value="">Escolha antes o estado</option></select>'; return; }
+    caixa.innerHTML = '<select name="cidade" required disabled><option value="">Carregando cidades…</option></select>';
+    try {
+      const lista = await cidadesDe(uf.value);
+      caixa.innerHTML = `<select name="cidade" required><option value="">Escolha a cidade</option>${lista.map((c) => `<option${c === escolhida ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
+    } catch (e) {   // sem conexão com o IBGE: deixa digitar
+      caixa.innerHTML = `<input name="cidade" class="maiusculo" required minlength="2" maxlength="60" value="${esc(escolhida || '')}" placeholder="DIGITE A CIDADE">`;
+    }
+  };
+  uf.addEventListener('change', () => carregar(''));
+  if (uf.value) carregar(cidadeAtual || '');
+}
+const lerCamposLocal = (f) => ({ estado: f.estado.value, cidade: maiusculas(f.cidade.value), instituicao: maiusculas(f.instituicao.value) });
+const localCompleto = () => !sessao || sessao.perfil?.papel === 'professor' || (!!sessao.perfil?.estado && !!sessao.perfil?.cidade && !!sessao.perfil?.instituicao);
 const perfilCompleto = () => !!sessao?.perfil?.nome_criador && (!!sessao.perfil.nascimento || sessao.perfil.papel === 'professor');
 const minhaIdade = () => idadeDe(sessao?.perfil?.nascimento);
 
@@ -983,10 +1060,12 @@ function telaPerfil() {
 <label class="campo">Nome de criador<input name="nome_criador" required minlength="2" maxlength="30" autocomplete="nickname" value="${esc(p.nome_criador || '')}" placeholder="Ex.: Ana Clara"><span class="dica">Só o primeiro nome ou um apelido. Não use sobrenome.</span></label>
 ${p.nascimento ? `<p class="dica" style="margin:0">Idade registrada: <b>${idadeDe(p.nascimento)} anos</b>. Para corrigir, fale com o professor.</p>` : `<label class="campo">Data de nascimento<input type="date" name="nascimento" required max="${new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10)}" min="1930-01-01"><span class="dica">Serve para liberar os jogos certos para a sua idade. Não aparece para ninguém, e só o professor pode mudar depois.</span></label>`}
 <label class="campo">Turma<input name="turma" class="maiusculo" required minlength="2" maxlength="40" value="${esc((p.turma || '').toUpperCase())}" placeholder="EX.: JOVEM APRENDIZ 2026 - TARDE"><span class="dica">Escreva como o professor passou. Fica salvo em letras maiúsculas.</span></label>
+${p.papel === 'professor' ? '' : camposLocal(p)}
 <label class="aceite"><input type="checkbox" required><span>Li e aceito as <a href="#/regras" target="_blank">regras da comunidade</a></span></label>
 <button class="btn lar" type="submit" style="min-height:52px;font-size:17px">Salvar e ir ao painel →</button></form></div></div>`;
   // Prévia ao vivo enquanto digita
   const f = $('#form-perfil');
+  if (f.estado) ligarCamposLocal(f, p.cidade);
   f.addEventListener('input', () => {
     const n = f.nome_criador.value.trim(), t = f.turma.value.trim().toUpperCase();
     $('#pv-nome').textContent = n || 'Seu nome de criador';
@@ -1073,7 +1152,7 @@ async function telaEnviar(id) {
 
 async function telaProfessor(aba = 'fila') {
   if (!ehProfessor()) { $('#app').innerHTML = '<div class="vazio">Área só para professores.</div>'; return; }
-  const abas = { fila: 'Fila de revisão', classificacao: 'Classificação', denuncias: 'Denúncias', contas: 'Contas' };
+  const abas = { fila: 'Fila de revisão', classificacao: 'Classificação', denuncias: 'Denúncias', contas: 'Contas', relatorio: 'Relatório' };
   const editorClasse = (j) => `<span class="editor-classe" data-id="${esc(j.id)}"><select data-campo="classe" aria-label="Classificação de ${esc(j.nome)}">${CLASSES.map((c) => `<option value="${c}"${c === (j.classificacao || 'L') ? ' selected' : ''}>${c === 'L' ? 'Livre' : c + ' anos'}</option>`).join('')}</select><input data-campo="descritores" value="${esc((j.descritores || []).join(', '))}" placeholder="Conteúdos (ex.: Violência, Sangue)"></span>`;
   let corpo = '';
   if (aba === 'fila') {
@@ -1096,18 +1175,41 @@ ${j.motivo ? `<p class="muted" style="margin:0">Motivo registrado: ${esc(j.motiv
 <div class="rolar"><table class="tabela"><thead><tr><th>Jogo</th><th>Atual</th><th>Ajustar</th><th></th></tr></thead><tbody>${js.map((j) => `<tr><td><a href="#/jogo/${esc(j.id)}"><b>${esc(j.nome)}</b></a><br><span class="muted">${esc(j.autor || '')} · ${nomeSituacao(j.situacao)}</span></td>
 <td>${seloClasse(j.classificacao)} ${j.classificacao_ok ? '<span class="selo ok">conferida</span>' : '<span class="selo rev">a conferir</span>'}<br><span class="muted">${(j.descritores || []).map(esc).join(', ')}</span></td>
 <td>${editorClasse(j)}</td><td><button class="btn peq prim" type="button" data-acao="classificar" data-valor="${esc(j.id)}">Confirmar</button></td></tr>`).join('')}</tbody></table></div>`;
+  } else if (aba === 'relatorio') {
+    corpo = await htmlRelatorio();
   } else if (aba === 'denuncias') {
     const ds = await api.denuncias();
     corpo = ds.length ? `<div class="rolar"><table class="tabela"><thead><tr><th>Jogo</th><th>O quê</th><th>Motivo</th><th>Ações</th></tr></thead><tbody>${ds.map((d) => `<tr><td><a href="#/jogo/${esc(d.jogo_id)}">${esc(d.jogo_nome)}</a></td><td>${d.comentario_id ? `Comentário: “${esc(d.comentario_texto || '')}”` : 'O jogo'}</td><td>${esc(d.motivo)}</td>
 <td><span style="display:flex;gap:6px;flex-wrap:wrap">${d.comentario_id ? `<button class="btn peq" type="button" data-acao="ocultar-comentario" data-valor="${esc(d.comentario_id)}" data-oculto="1">Esconder comentário</button>` : `<button class="btn peq" type="button" data-acao="ocultar-jogo" data-valor="${esc(d.jogo_id)}">Tirar jogo da vitrine</button>`}<button class="btn peq" type="button" data-acao="resolver" data-valor="${esc(d.id)}">Marcar como resolvida</button></span></td></tr>`).join('')}</tbody></table></div>` : '<div class="vazio">Nenhuma denúncia aberta.</div>';
   } else {
     const cs = await api.contas();
-    corpo = `<div class="rolar"><table class="tabela"><thead><tr><th>Criador</th><th>E-mail</th><th>Turma</th><th>Nascimento</th><th>Jogos</th><th>Ações</th></tr></thead><tbody>${cs.map((u) => `<tr><td><b>${esc(u.nome_criador || '(sem perfil)')}</b>${u.papel === 'professor' ? ' <span class="selo">professor</span>' : ''}</td><td>${esc(u.email)}</td><td>${esc(u.turma || '')}</td>
+    corpo = `<div class="rolar"><table class="tabela"><thead><tr><th>Criador</th><th>E-mail</th><th>Turma</th><th>Local</th><th>Nascimento</th><th>Jogos</th><th>Ações</th></tr></thead><tbody>${cs.map((u) => `<tr><td><b>${esc(u.nome_criador || '(sem perfil)')}</b>${u.papel === 'professor' ? ' <span class="selo">professor</span>' : ''}</td><td>${esc(u.email)}</td><td>${esc(u.turma || '')}</td><td>${u.estado ? `${esc(u.cidade || '')} – ${esc(u.estado)}<br><span class="muted">${esc(u.instituicao || '')}</span>` : (u.papel === 'professor' ? '' : '<span class="selo dev">falta</span>')}</td>
 <td><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" id="nasc-${esc(u.id)}" value="${esc(u.nascimento || '')}" style="min-height:36px;max-width:150px">${u.nascimento ? `<span class="muted">${idadeDe(u.nascimento)} anos</span>` : '<span class="selo dev">falta</span>'}<button class="btn peq" type="button" data-acao="salvar-nascimento" data-valor="${esc(u.id)}">Salvar</button></span></td><td>${u.jogos}</td>
 <td>${u.papel === 'professor' ? '' : `<button class="btn peq ${u.bloqueado ? '' : 'perigo'}" type="button" data-acao="bloquear" data-valor="${esc(u.id)}" data-bloq="${u.bloqueado ? '0' : '1'}">${u.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>`}</td></tr>`).join('')}</tbody></table></div>`;
   }
   $('#app').innerHTML = `<h1 class="it" style="font-size:34px">Painel do professor</h1>
 <div class="chips">${Object.entries(abas).map(([k, v]) => `<a class="btn${k === aba ? ' on' : ''}" href="#/professor/${k}">${v}</a>`).join('')}</div>${corpo}`;
+}
+
+// Relatório por estado, cidade e instituição (só professor)
+async function htmlRelatorio() {
+  const dias = estado.relDias || 30, uf = estado.relUF || '';
+  const r = await api.relatorio(dias); const t = r.total || {};
+  const n = (x) => (+x || 0).toLocaleString('pt-BR');
+  const estados = [...(r.estados || [])].sort((x, y) => (x.estado === '—') - (y.estado === '—') || y.contas - x.contas), cidades = (r.cidades || []).filter((c) => !uf || c.estado === uf), insts = (r.instituicoes || []).filter((c) => !uf || c.estado === uf);
+  const maxE = Math.max(1, ...estados.map((e) => +e.contas));
+  const tile = (v, rot, dica) => `<div class="kpi"><b>${n(v)}</b><span>${rot}</span>${dica ? `<small>${dica}</small>` : ''}</div>`;
+  const tabela = (lista, cols) => lista.length ? `<div class="rolar"><table class="tabela"><thead><tr>${cols.map((c) => `<th${c[2] ? ' class="num"' : ''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${lista.map((x) => `<tr>${cols.map((c) => `<td${c[2] ? ' class="num"' : ''}>${c[1](x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="muted" style="margin:0">Ainda não há contas com esses dados.</p>';
+  const numeros = [['Contas', (x) => n(x.contas), 1], [`Ativas (${dias} dias)`, (x) => n(x.ativas), 1], ['Acessos', (x) => n(x.acessos), 1], ['Minutos jogados', (x) => n(x.minutos), 1], ['Jogos publicados', (x) => n(x.jogos), 1]];
+  return `<div class="rel-topo"><p class="muted" style="margin:0">Acessos = dias em que cada conta entrou na plataforma. A conta do professor não entra nos números.</p>
+<div class="chips chave" role="group" aria-label="Período">${[7, 30, 90, 365].map((d) => `<button class="btn${d === dias ? ' on' : ''}" type="button" data-acao="rel-dias" data-valor="${d}" aria-pressed="${d === dias}">${d === 365 ? '1 ano' : d + ' dias'}</button>`).join('')}</div></div>
+<div class="kpis">${tile(t.contas, 'contas de alunos')}${tile(t.ativas, `entraram nos últimos ${dias} dias`)}${tile(t.acessos, 'acessos no período')}${tile(t.minutos, 'minutos jogados')}${tile(t.estados, 'estados')}${tile(t.cidades, 'cidades')}${tile(t.sem_local, 'sem local informado', 'o pop-up pede no próximo acesso')}</div>
+<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por estado</h2><span class="muted">Toque num estado para ver as cidades</span></div>
+<div class="barras">${estados.map((e) => `<button type="button" class="barra-linha${e.estado === uf ? ' on' : ''}" data-acao="rel-uf" data-valor="${e.estado === uf || e.estado === '—' ? '' : esc(e.estado)}"${e.estado === '—' ? ' disabled' : ''}><span class="rot">${e.estado === '—' ? 'Sem local' : `${esc(ESTADOS[e.estado] || e.estado)} <small>${esc(e.estado)}</small>`}</span><span class="trilho"><span style="width:${Math.max(2, e.contas / maxE * 100)}%"></span></span><span class="val">${n(e.contas)} ${+e.contas === 1 ? 'conta' : 'contas'} · ${n(e.acessos)} acessos</span></button>`).join('') || '<p class="muted">Sem dados ainda.</p>'}</div></section>
+<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por cidade${uf ? ` – ${esc(ESTADOS[uf])}` : ''}</h2>${uf ? '<button class="btn peq" type="button" data-acao="rel-uf" data-valor="">Ver todos os estados</button>' : ''}</div>
+${tabela(cidades, [['Cidade', (x) => `<b>${esc(x.cidade)}</b>`], ['UF', (x) => esc(x.estado)], ...numeros])}</section>
+<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por instituição${uf ? ` – ${esc(ESTADOS[uf])}` : ''}</h2></div>
+${tabela(insts, [['Instituição', (x) => `<b>${esc(x.instituicao)}</b>`], ['Cidade', (x) => `${esc(x.cidade)} – ${esc(x.estado)}`], ...numeros])}</section>`;
 }
 
 function telaRegras() {
@@ -1161,7 +1263,26 @@ async function desenharRota(mesmaPagina) {
   } catch (e) { console.error(e); $('#app').innerHTML = `<div class="vazio">Algo deu errado: ${esc(e.message)} <a href="#/">Voltar</a></div>`; }
   if (!mesmaPagina) window.scrollTo(0, 0);
 }
-async function atualizarSessao() { sessao = await api.sessao(); desenharTopo(); }
+async function atualizarSessao() {
+  sessao = await api.sessao(); desenharTopo();
+  if (!sessao) { fecharPedidoLocal(); return; }
+  api.registrarAcesso().catch(() => {});
+  if (perfilCompleto() && !localCompleto()) abrirPedidoLocal();
+}
+// Pop-up: contas antigas precisam informar estado, cidade e instituição
+function abrirPedidoLocal() {
+  if ($('#pedido-local')) return;
+  const p = sessao.perfil || {};
+  const fundo = document.createElement('div'); fundo.id = 'pedido-local'; fundo.className = 'modal-fundo';
+  fundo.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="pl-titulo">
+<h2 id="pl-titulo">Complete seu cadastro</h2>
+<p class="muted" style="margin:0">Olá, ${esc(p.nome_criador || 'criador')}! Conte onde você estuda ou trabalha. Leva 10 segundos e ajuda o professor a acompanhar a plataforma.</p>
+<form id="form-local" style="display:flex;flex-direction:column;gap:14px">${camposLocal(p)}<button class="btn lar" type="submit" style="min-height:50px">Salvar e continuar</button></form></div>`;
+  document.body.appendChild(fundo);
+  ligarCamposLocal($('#form-local'), p.cidade);
+  setTimeout(() => $('#form-local [name=estado]')?.focus(), 50);
+}
+function fecharPedidoLocal() { $('#pedido-local')?.remove(); }
 
 // ================== ações (cliques e formulários) ==================
 // a capa clicada "vira" a tela do jogo
@@ -1217,6 +1338,8 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'salvar-nascimento') { await api.definirNascimento(v, $('#nasc-' + v).value); avisar('Data de nascimento salva.'); telaProfessor('contas'); }
     else if (acao === 'devolver') { const m = $('#motivo-' + v).value.trim(); if (!m) { avisar('Escreva o motivo para o aluno.', true); return; } await api.decidir(v, 'devolvido', m); avisar('Jogo devolvido ao aluno.'); telaProfessor('fila'); }
     else if (acao === 'ocultar-jogo') { await api.decidir(v, 'oculto', 'Retirado pelo professor após denúncia'); avisar('Jogo tirado da vitrine.'); telaProfessor('denuncias'); }
+    else if (acao === 'rel-dias') { estado.relDias = +v; telaProfessor('relatorio'); }
+    else if (acao === 'rel-uf') { estado.relUF = v; telaProfessor('relatorio'); }
     else if (acao === 'resolver') { await api.resolverDenuncia(v); telaProfessor('denuncias'); }
     else if (acao === 'bloquear') { await api.bloquear(v, el.dataset.bloq === '1'); telaProfessor('contas'); }
     else if (acao === 'verificar-todos') { el.disabled = true; el.textContent = 'Verificando…'; const n = await api.verificarTodos(); avisar(`${n} link(s) verificado(s).`); telaProfessor('fila'); }
@@ -1250,7 +1373,8 @@ document.addEventListener('submit', async (ev) => {
     else if (f.id === 'form-esqueci') { const email = emailOk(); const r = await api.esqueciSenha(email); estado.cadastro = { passo: 'recuperar', email, codigoTeste: r.codigoTeste }; await transicao(() => desenharEntrar(estado.cadastro)); }
     else if (f.id === 'form-recuperar') { await api.confirmarRecuperacao(estado.cadastro.email, f.codigo.value); await atualizarSessao(); estado.cadastro = { passo: 'nova-senha', email: estado.cadastro.email }; desenharEntrar(estado.cadastro); }
     else if (f.id === 'form-nova-senha') { senhaOk(); await api.novaSenha(f.senha.value); avisar('Senha salva! Da próxima vez, entre com e-mail e senha.'); await depoisDeEntrar(); }
-    else if (f.id === 'form-perfil') { if (f.nascimento) { const i = idadeDe(f.nascimento.value); if (i === null || i < 5 || i > 95) throw new Error('Confira a data de nascimento.'); } await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value.trim().replace(/\s+/g, ' ').toUpperCase(), nascimento: f.nascimento ? f.nascimento.value : null }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/painel'; }
+    else if (f.id === 'form-local') { await api.salvarLocal(lerCamposLocal(f)); await atualizarSessao(); fecharPedidoLocal(); avisar('Obrigado! Dados salvos.'); }
+    else if (f.id === 'form-perfil') { if (f.nascimento) { const i = idadeDe(f.nascimento.value); if (i === null || i < 5 || i > 95) throw new Error('Confira a data de nascimento.'); } await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value.trim().replace(/\s+/g, ' ').toUpperCase(), nascimento: f.nascimento ? f.nascimento.value : null, ...(f.estado ? lerCamposLocal(f) : {}) }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/painel'; }
     else if (f.id === 'form-comentario') { const id = location.hash.split('/')[2]; await api.comentar(id, f.texto.value.trim()); avisar('Comentário publicado.'); await telaJogo(id); }
     else if (f.id === 'form-denuncia') { const id = location.hash.split('/')[2]; await api.denunciar(id, f.dataset.comentario || null, f.motivo.value); $('#denuncia').innerHTML = '<p class="muted">Denúncia enviada. Obrigado! O professor vai olhar.</p>'; }
     else if (f.classList.contains('form-excluir')) {
@@ -1348,6 +1472,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#tela
 window.addEventListener('hashchange', () => document.body.classList.remove('sem-rolar'));
 // Sair com uma tela de carregamento curta (fica menos "seco")
 async function sairDaConta() {
+  fecharPedidoLocal();
   const nome = sessao?.perfil?.nome_criador;
   const tela = document.createElement('div');
   tela.className = 'saindo'; tela.setAttribute('role', 'status');

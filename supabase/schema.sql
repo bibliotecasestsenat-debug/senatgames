@@ -462,3 +462,13 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- votar(): agora recusa com "Jogue pelo menos 1 minuto antes de avaliar." se segundos < 60.
 -- Votos antigos continuam valendo; mudar a nota também exige o minuto jogado.
 -- ============================================================
+
+-- ============================================================
+-- LOCAL DO ALUNO E RELATÓRIO (dez/2026) — migrações "perfil_local_e_relatorio" e "relatorio_minutos_inteiros"
+-- perfis: estado (UF), cidade, instituicao. Gatilho perfil_maiusculas (substitui turma_maiuscula):
+--   turma, cidade e instituição em CAIXA ALTA; estado conferido contra as 27 UFs.
+-- acessos_dia (usuario, dia): 1 linha por conta por dia em que entrou. registrar_acesso() é chamado ao entrar.
+-- relatorio_regioes(p_dias): só professor. Totais e listas por estado, cidade e instituição
+--   (contas, ativas no período, acessos, minutos jogados, jogos publicados). Professor não entra na conta.
+-- O site busca a lista de cidades no IBGE (servicodados.ibge.gov.br) e guarda no aparelho.
+-- ============================================================
