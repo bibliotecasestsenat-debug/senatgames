@@ -119,6 +119,15 @@ code.meta{display:block;background:var(--tinta);color:#FFD7B5;padding:12px 14px;
 input.maiusculo{text-transform:uppercase}input.maiusculo::placeholder{text-transform:none}
 label.aceite{display:flex;gap:10px;align-items:center;font-size:15px;background:var(--gelo);padding:12px 14px;border-radius:4px;cursor:pointer}
 label.aceite input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--azul)}
+.capa-zona{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;max-width:480px;width:100%;border:3px dashed var(--linha);border-radius:6px;background:var(--gelo);cursor:pointer;overflow:hidden}
+.capa-zona:hover,.capa-zona:focus-within{border-color:var(--azul)}
+.capa-zona input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.capa-zona img{width:100%;height:100%;object-fit:cover;display:block}
+.capa-zona [hidden]{display:none!important}
+.capa-vazia{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:16px;color:var(--azul)}
+.capa-vazia b{font-size:18px}.capa-vazia small{color:#5A6475}
+.mini-capa{float:left;width:64px;aspect-ratio:16/10;margin-right:10px;border-radius:3px;overflow:hidden;background:var(--gelo);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.mini-capa img{width:100%;height:100%;object-fit:cover}
 .codigo-input{font-size:30px!important;font-weight:900;letter-spacing:12px;text-align:center;color:var(--azul-escuro)}
 .vazio{padding:28px;text-align:center;background:#fff;border:2px dashed var(--linha);border-radius:4px}
 @media (max-width:600px){.hero .txt{padding:24px}.entrar .lado-azul,.entrar .lado-form{padding:24px}.caixa{padding:16px}}
@@ -133,6 +142,17 @@ header.topo{view-transition-name:topo}footer.rodape{view-transition-name:rodape}
 ::view-transition-old(root){animation:sg-sair .16s ease-in both}
 ::view-transition-new(root){animation:sg-entrar .32s cubic-bezier(.2,.8,.2,1) both}
 ::view-transition-group(palco),::view-transition-old(palco),::view-transition-new(palco){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+/* tela de "saindo da conta" */
+.saindo{position:fixed;inset:0;z-index:999;background:var(--azul-escuro);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;animation:sg-fundo .25s ease both}
+.saindo svg{width:130px;height:auto;animation:sg-controle .9s ease-in-out infinite}
+.saindo b{font-size:22px;font-style:italic;font-weight:900}.saindo b span{color:var(--laranja)}
+.saindo .barrinha{width:220px;height:8px;background:rgba(255,255,255,.18);border-radius:4px;overflow:hidden}
+.saindo .barrinha i{display:block;height:100%;width:0;background:var(--laranja);animation:sg-carregar 1.2s ease-in-out forwards}
+.saindo.fora{animation:sg-sumir .35s ease forwards}
+@keyframes sg-fundo{from{opacity:0}}
+@keyframes sg-controle{50%{transform:translateY(-8px) rotate(-5deg)}}
+@keyframes sg-carregar{to{width:100%}}
+@keyframes sg-sumir{to{opacity:0;visibility:hidden}}
 @keyframes sg-sair{to{opacity:0;transform:translateY(-10px)}}
 @keyframes sg-entrar{from{opacity:0;transform:translateY(16px)}}
 @keyframes sg-surgir{from{opacity:0;transform:translateY(18px) scale(.97)}}
@@ -191,7 +211,7 @@ const GENEROS = ['Ação', 'Aventura', 'Corrida', 'Plataforma', 'Quebra-cabeça'
 const TELAS = ['Celular', 'Computador', 'Os dois'];
 const TURMAS = ['JOVEM APRENDIZ - TURMA A', 'JOVEM APRENDIZ - TURMA B'];
 const REACOES = ['Muito divertido', 'Desafio na medida', 'Visual bonito', 'Quero mais fases'];
-const LIMITE = 10, M_CONFIANCA = 5, SEGUNDOS_PARA_AVALIAR = 30, MAX_ARQUIVO = 5 * 1024 * 1024, MAX_CAPA = 500 * 1024;
+const LIMITE = 10, M_CONFIANCA = 5, SEGUNDOS_PARA_AVALIAR = 30, MAX_ARQUIVO = 5 * 1024 * 1024, MAX_CAPA = 15 * 1024 * 1024;
 const MARCAS = /\b(mario|luigi|sonic|pok[eé]mon|pikachu|minecraft|roblox|subway ?surfers?|fortnite|free ?fire|among ?us|disney|marvel|barbie|nintendo|zelda|kirby|pac-?man|angry ?birds|fnaf|five nights|geometry dash|candy crush|tetris)\b/i;
 const PORTAIS = /(poki\.com|crazygames\.com|friv\.com|gamedistribution\.com|itch\.io|y8\.com|clickjogos\.com|kizi\.com|miniclip\.com|coolmathgames\.com)/i;
 const MOTIVOS_DENUNCIA = ['Conteúdo ofensivo', 'Copiado de outro jogo ou marca', 'Não funciona', 'Outro'];
@@ -221,6 +241,20 @@ async function sha256(texto) {
   if (!crypto.subtle) return String(texto.length) + ':' + texto.slice(0, 64);
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+// Capa: recorta no formato da vitrine (16:10) e reduz para 800x500
+async function prepararCapa(arq) {
+  const url = URL.createObjectURL(arq);
+  try {
+    const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error('Não deu para abrir essa imagem. Tente um PNG ou JPG.')); i.src = url; });
+    const W = 800, H = 500, alvo = W / H, prop = img.width / img.height;
+    let sw = img.width, sh = img.height, sx = 0, sy = 0;
+    if (prop > alvo) { sw = img.height * alvo; sx = (img.width - sw) / 2; } else { sh = img.width / alvo; sy = (img.height - sh) / 2; }
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+    return new File([blob], 'capa.jpg', { type: 'image/jpeg' });
+  } finally { URL.revokeObjectURL(url); }
 }
 function lerArquivo(f, comoUrl) {
   return new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = falha; comoUrl ? r.readAsDataURL(f) : r.readAsText(f); });
@@ -761,7 +795,7 @@ ${total < LIMITE ? `<a class="btn lar" style="min-height:52px;font-size:17px" hr
 <p style="margin:0;font-size:15px">Cole esta linha dentro do <b>&lt;head&gt;</b> do index.html de cada jogo publicado no Vercel e publique de novo:</p>
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><code class="meta" style="flex:1 1 320px">${esc(linhaMeta)}</code><button class="btn" type="button" data-acao="copiar" data-valor="${esc(linhaMeta)}">Copiar</button></div></div>
 ${total ? `<div class="rolar"><table class="tabela"><thead><tr><th>Jogo</th><th>Situação</th><th>Nota</th><th>Ações</th></tr></thead><tbody>
-${jogos.map((j) => `<tr><td><b style="color:#002969">${esc(j.nome)}</b><br><span class="muted">${esc(j.genero)} · ${esc(j.tela)} · ${j.tipo === 'link' ? 'link' : 'arquivo'}</span></td>
+${jogos.map((j) => `<tr><td><span class="mini-capa">${j.capa_url ? `<img src="${esc(j.capa_url)}" alt="">` : `<a href="#/enviar/${esc(j.id)}">+ capa</a>`}</span><b style="color:#002969">${esc(j.nome)}</b>${j.capa_url ? '' : ' <span class="selo dev">sem capa</span>'}<br><span class="muted">${esc(j.genero)} · ${esc(j.tela)} · ${j.tipo === 'link' ? 'link' : 'arquivo'}</span></td>
 <td><span class="selo ${classeSituacao(j.situacao)}">${nomeSituacao(j.situacao)}</span>${j.motivo ? `<br><span class="muted">${esc(j.motivo)}</span>` : ''}${j.tipo === 'link' ? `<br><span class="muted">${api.modo === 'teste' ? 'autoria: conferida só no modo real' : j.autoria_ok ? '✓ autoria verificada' : '✗ autoria não verificada'}</span>` : ''}${(j.alertas || []).length ? `<br><span class="muted">${j.alertas.length} alerta(s) para o professor</span>` : ''}</td>
 <td>${j.votos ? `${fmt(j.media)} ★ · ${j.votos} votos` : '—'}</td>
 <td><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn peq" href="#/jogo/${esc(j.id)}">Ver</a><a class="btn peq" href="#/enviar/${esc(j.id)}">Editar ou substituir</a>${j.tipo === 'link' ? `<button class="btn peq" type="button" data-acao="verificar" data-valor="${esc(j.id)}">Verificar</button>` : ''}<button class="btn peq perigo" type="button" data-acao="excluir" data-valor="${esc(j.id)}" data-nome="${esc(j.nome)}">Excluir</button></span>
@@ -779,7 +813,7 @@ async function telaEnviar(id) {
   const tipo = j?.tipo || 'link';
   const linhaMeta = `<meta name="senat-games" content="${sessao.perfil.codigo_autoria}">`;
   $('#app').innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between"><h1 class="it" style="font-size:34px">${j ? 'Editar ou substituir jogo' : 'Enviar novo jogo'}</h1><a href="#/painel">← Meus jogos</a></div>
-<form id="form-jogo" class="colunas" data-id="${esc(id || '')}" data-tipo="${tipo}" data-tipo-original="${esc(j?.tipo || '')}">
+<form id="form-jogo" class="colunas" data-id="${esc(id || '')}" data-tipo="${tipo}" data-tipo-original="${esc(j?.tipo || '')}" data-tem-capa="${j?.capa_url ? '1' : ''}">
 <div class="princ">
 <section class="caixa" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:20px">1. Como o jogo vai chegar?</h2>
 <div class="opcoes"><button type="button" class="opcao${tipo === 'link' ? ' on' : ''}" data-acao="tipo" data-valor="link" aria-pressed="${tipo === 'link'}"><b>Colar o link do Vercel</b>Para quem já publicou (ex.: meu-jogo.vercel.app)</button>
@@ -797,7 +831,15 @@ async function telaEnviar(id) {
 <label class="campo">Tela<select name="tela">${TELAS.map((x) => `<option value="${x}"${x === j?.tela ? ' selected' : ''}>${x === 'Celular' ? 'Celular (vertical)' : x === 'Computador' ? 'Computador (horizontal)' : 'Os dois'}</option>`).join('')}</select></label>
 <label class="campo">Equipe (opcional)<input name="equipe" maxlength="120" placeholder="Nomes de criador dos colegas" value="${esc(j?.equipe || '')}"></label></div>
 <label class="campo">Como jogar (objetivo e controles)<textarea name="como_jogar" rows="2" required minlength="10" maxlength="200">${esc(j?.como_jogar || '')}</textarea></label>
-<label class="campo">Capa quadrada (opcional, PNG ou JPG até 500 KB)<input type="file" name="capa" accept="image/png,image/jpeg,image/webp"></label>
+</section>
+<section class="caixa" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:20px">Capa do jogo ${j?.capa_url ? '' : '<span class="selo dev">obrigatória</span>'}</h2>
+<p style="margin:0;font-size:15px">É a imagem que aparece na vitrine. Tire um <b>print da tela do seu jogo</b> (no Windows: <b>Win + Shift + S</b>; no celular: botão de volume + ligar) e envie aqui.</p>
+<label class="capa-zona" id="capa-zona">
+<input type="file" name="capa" accept="image/*" ${j?.capa_url ? '' : 'required'}>
+<img id="capa-previa" alt="Prévia da capa" ${j?.capa_url ? `src="${esc(j.capa_url)}"` : 'hidden'}>
+<span class="capa-vazia" ${j?.capa_url ? 'hidden' : ''}><b>+ Escolher imagem da capa</b><small>Toque aqui ou arraste a imagem. PNG ou JPG.</small></span>
+</label>
+<p class="muted" id="capa-msg" style="margin:0">${j?.capa_url ? 'Para trocar a capa, toque na imagem e escolha outra.' : 'A imagem é cortada no formato da vitrine (retângulo deitado) e reduzida sozinha.'}</p>
 </section></div>
 <div class="lado">
 <section class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">Checagem automática</h2><div class="checks" id="checks"><p class="muted" style="margin:0">Depois de enviar, o sistema confere autoria e cópia. Os alertas vão para o professor.</p></div></section>
@@ -817,7 +859,8 @@ async function telaProfessor(aba = 'fila') {
 ${fila.length ? fila.map((j) => `<div class="caixa" style="display:flex;flex-direction:column;gap:10px">
 <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:baseline"><h2 style="font-size:22px">${esc(j.nome)}</h2><span class="selo ${classeSituacao(j.situacao)}">${nomeSituacao(j.situacao)}</span></div>
 <p class="muted" style="margin:0">por <b>${esc(j.autor)}</b> (${esc(j.autor_email || '')}, ${esc(j.turma || '')}) · ${esc(j.genero)} · ${esc(j.tela)} · ${j.tipo === 'link' ? `link: <a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.url)}</a>` : 'arquivo enviado'}</p>
-<p style="margin:0"><b>Como jogar:</b> ${esc(j.como_jogar)}</p>
+<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start"><img src="${esc(capa(j))}" alt="Capa" style="width:200px;aspect-ratio:16/10;object-fit:cover;border:2px solid var(--tinta);border-radius:4px">
+<p style="margin:0;flex:1 1 240px"><b>Como jogar:</b> ${esc(j.como_jogar)}${j.capa_url ? '' : '<br><span class="selo dev">Aluno não enviou capa</span>'}</p></div>
 <div class="checks"><div><span class="i" style="color:${j.autoria_ok ? '#1E6B35' : '#A33A12'}">${j.autoria_ok ? '✓' : '!'}</span><span>${j.tipo === 'arquivo' ? 'Autoria: arquivo enviado pela própria conta' : api.modo === 'teste' ? 'Autoria: no modo teste o link não é conferido (no modo real o servidor abre o link e procura o código)' : j.autoria_ok ? 'Código de autoria encontrado no link' : 'Código de autoria NÃO encontrado no link'}</span></div>
 ${(j.alertas || []).map((a) => `<div><span class="i" style="color:#A33A12">!</span><span>${esc(a.texto)}</span></div>`).join('') || '<div><span class="i" style="color:#1E6B35">✓</span><span>Nenhum alerta de cópia</span></div>'}</div>
 ${j.motivo ? `<p class="muted" style="margin:0">Motivo registrado: ${esc(j.motivo)}</p>` : ''}
@@ -897,7 +940,7 @@ document.addEventListener('click', async (ev) => {
   try {
     if (acao === 'genero') { estado.genero = v; await transicao(telaInicio); }
     else if (acao === 'tela') { estado.tela = v; await transicao(telaInicio); }
-    else if (acao === 'sair') { await api.sair(); await atualizarSessao(); location.hash = '#/'; }
+    else if (acao === 'sair') { await sairDaConta(); }
     else if (acao === 'zerar') { if (api.zerar) { api.zerar(); guardar('sg_meus_votos', {}); guardar('sg_minhas_reacoes', {}); await atualizarSessao(); avisar('Dados de teste zerados.'); rota(); } }
     else if (acao === 'google') { await api.entrarGoogle(); if (api.modo === 'teste') { await atualizarSessao(); rota(); } }
     else if (acao === 'prof-teste') { await api.entrarProfessorTeste(); await atualizarSessao(); location.hash = '#/professor'; }
@@ -981,6 +1024,33 @@ document.addEventListener('input', (ev) => {
   if (ev.target.name === 'url') { const m = $('#msg-link'); const u = ev.target.value.trim(); if (!m) return; if (!u) { m.textContent = 'Aceita endereços .vercel.app e .github.io.'; m.style.color = ''; } else if (linkValido(u)) { m.textContent = '✓ Endereço válido'; m.style.color = '#1E6B35'; } else { m.textContent = 'Esse endereço não parece um link do Vercel. Ex.: https://meu-jogo.vercel.app'; m.style.color = '#A33A12'; } }
 });
 
+// Sair com uma tela de carregamento curta (fica menos "seco")
+async function sairDaConta() {
+  const nome = sessao?.perfil?.nome_criador;
+  const tela = document.createElement('div');
+  tela.className = 'saindo'; tela.setAttribute('role', 'status');
+  tela.innerHTML = `${document.querySelector('header svg')?.outerHTML || ''}<b>Saindo da sua conta<span>…</span></b><div class="barrinha"><i></i></div><p class="muted" style="color:#C9D6EA;margin:0">${nome ? `Até a próxima, ${esc(nome)}!` : 'Até a próxima!'}</p>`;
+  document.body.appendChild(tela);
+  const espera = new Promise((ok) => setTimeout(ok, semMovimento() ? 300 : 1300));
+  try { await api.sair(); } catch (e) { /* mesmo com erro de rede, limpa a tela */ }
+  await espera;
+  await atualizarSessao();
+  location.hash = '#/';
+  tela.classList.add('fora');
+  setTimeout(() => tela.remove(), 400);
+  avisar('Você saiu da sua conta.');
+}
+// prévia da capa no formulário de envio
+document.addEventListener('change', async (e) => {
+  if (e.target.name !== 'capa' || !e.target.closest('#form-jogo')) return;
+  const arq = e.target.files[0], pv = $('#capa-previa'), vazio = $('.capa-vazia'), msg = $('#capa-msg');
+  if (!arq) return;
+  try {
+    const capaPronta = await prepararCapa(arq);
+    pv.src = URL.createObjectURL(capaPronta); pv.hidden = false; vazio.hidden = true;
+    msg.textContent = 'Assim vai aparecer na vitrine. Para trocar, toque na imagem.';
+  } catch (err) { avisar(err.message, true); e.target.value = ''; }
+});
 async function enviarJogo(f) {
   const id = f.dataset.id || null, tipo = f.dataset.tipo;
   const dados = { tipo, nome: f.nome.value.trim(), genero: f.genero.value, tela: f.tela.value, como_jogar: f.como_jogar.value.trim(), equipe: f.equipe.value.trim() };
@@ -996,7 +1066,11 @@ async function enviarJogo(f) {
     } else if (!id || f.dataset.tipoOriginal !== 'arquivo') throw new Error('Escolha o arquivo index.html do jogo.');
   }
   const capaArq = f.capa.files[0];
-  if (capaArq) { if (capaArq.size > MAX_CAPA) throw new Error('A capa passa de 500 KB.'); dados.capa_arquivo = capaArq; }
+  if (capaArq) {
+    if (!/^image\//.test(capaArq.type)) throw new Error('A capa precisa ser uma imagem (PNG ou JPG).');
+    if (capaArq.size > MAX_CAPA) throw new Error('A imagem da capa é grande demais. Use um print da tela.');
+    dados.capa_arquivo = await prepararCapa(capaArq);
+  } else if (!id || !f.dataset.temCapa) throw new Error('Escolha a imagem da capa do jogo.');
   // checagem rápida antes de enviar (o servidor repete)
   const outros = (await api.todosOsNomes()).filter((o) => o.id !== id);
   const alertas = checarCopia({ ...dados, html: dados.html }, outros);
