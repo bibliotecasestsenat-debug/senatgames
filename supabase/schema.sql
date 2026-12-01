@@ -347,3 +347,31 @@ $$;
 -- Para liberar a internet da escola nos votos (troque pelo IP da escola):
 --   insert into public.redes_liberadas (ip, descricao) values ('200.0.0.1', 'Escola');
 -- =====================================================================
+
+-- ============================================================
+-- AJUSTES DEZ/2026
+-- ============================================================
+-- Turma é texto livre e fica sempre em MAIÚSCULAS
+create or replace function public.turma_maiuscula()
+returns trigger language plpgsql set search_path to 'public' as $$
+begin
+  if new.turma is not null then new.turma := upper(regexp_replace(trim(new.turma), '\s+', ' ', 'g')); end if;
+  return new;
+end $$;
+drop trigger if exists turma_maiuscula on public.perfis;
+create trigger turma_maiuscula before insert or update of turma on public.perfis
+for each row execute function public.turma_maiuscula();
+
+-- A conta oficial ssigepsestsenat@gmail.com já nasce como professor
+create or replace function public.criar_perfil()
+returns trigger language plpgsql security definer set search_path to 'public' as $function$
+begin
+  if lower(new.email) = 'ssigepsestsenat@gmail.com' then
+    insert into public.perfis (id, email, papel, nome_criador)
+    values (new.id, lower(new.email), 'professor', 'Professor')
+    on conflict (id) do update set papel = 'professor';
+  else
+    insert into public.perfis (id, email) values (new.id, lower(new.email)) on conflict (id) do nothing;
+  end if;
+  return new;
+end $function$;

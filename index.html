@@ -110,6 +110,15 @@ code.meta{display:block;background:var(--tinta);color:#FFD7B5;padding:12px 14px;
 .entrar .lado-azul{flex:1 1 360px;background:var(--azul-escuro);color:#fff;padding:40px;display:flex;flex-direction:column;justify-content:center;gap:14px}
 .entrar .lado-azul h1{color:var(--laranja);font-size:40px;font-style:italic;font-weight:900;line-height:1.1}
 .entrar .lado-form{flex:1 1 380px;background:#fff;padding:36px;display:flex;flex-direction:column;gap:16px;justify-content:center}
+.passo-selo{align-self:flex-start;background:var(--laranja);color:var(--azul-escuro);font-weight:900;font-size:13px;padding:4px 10px;border-radius:2px;text-transform:uppercase;letter-spacing:1px}
+.previa-criador{display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:6px;padding:16px}
+.previa-criador .avatar{width:56px;height:56px;flex:none;border-radius:50%;background:var(--laranja);color:var(--azul-escuro);font-size:28px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.previa-criador b{display:block;color:#fff;font-size:22px;line-height:1.2}
+.previa-criador small{display:block;color:var(--laranja);font-weight:700;letter-spacing:1px;font-size:13px}
+.dica{font-weight:400;font-size:13px;color:#5A6475}
+input.maiusculo{text-transform:uppercase}input.maiusculo::placeholder{text-transform:none}
+label.aceite{display:flex;gap:10px;align-items:center;font-size:15px;background:var(--gelo);padding:12px 14px;border-radius:4px;cursor:pointer}
+label.aceite input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--azul)}
 .codigo-input{font-size:30px!important;font-weight:900;letter-spacing:12px;text-align:center;color:var(--azul-escuro)}
 .vazio{padding:28px;text-align:center;background:#fff;border:2px dashed var(--linha);border-radius:4px}
 @media (max-width:600px){.hero .txt{padding:24px}.entrar .lado-azul,.entrar .lado-form{padding:24px}.caixa{padding:16px}}
@@ -180,7 +189,7 @@ window.SENAT_CONFIG = {
 // ================== listas fixas ==================
 const GENEROS = ['Ação', 'Aventura', 'Corrida', 'Plataforma', 'Quebra-cabeça', 'Quiz', 'Esporte', 'Logística', 'Matemática'];
 const TELAS = ['Celular', 'Computador', 'Os dois'];
-const TURMAS = ['Jovem Aprendiz — Turma A', 'Jovem Aprendiz — Turma B', 'Jovem Aprendiz — Turma C', 'Outra turma'];
+const TURMAS = ['JOVEM APRENDIZ - TURMA A', 'JOVEM APRENDIZ - TURMA B'];
 const REACOES = ['Muito divertido', 'Desafio na medida', 'Visual bonito', 'Quero mais fases'];
 const LIMITE = 10, M_CONFIANCA = 5, SEGUNDOS_PARA_AVALIAR = 30, MAX_ARQUIVO = 5 * 1024 * 1024, MAX_CAPA = 500 * 1024;
 const MARCAS = /\b(mario|luigi|sonic|pok[eé]mon|pikachu|minecraft|roblox|subway ?surfers?|fortnite|free ?fire|among ?us|disney|marvel|barbie|nintendo|zelda|kirby|pac-?man|angry ?birds|fnaf|five nights|geometry dash|candy crush|tetris)\b/i;
@@ -367,7 +376,7 @@ function criarModoTeste() {
       const u = exigirLogin(); const nome = p.nome_criador.trim();
       if (nome.length < 2 || nome.length > 30) throw new Error('O nome de criador precisa ter de 2 a 30 letras.');
       if (db.usuarios.some((x) => x.id !== u.id && normal(x.nome_criador) === normal(nome))) throw new Error('Esse nome de criador já existe. Escolha outro.');
-      u.nome_criador = nome; u.turma = p.turma; salvar(); avisarSessao();
+      u.nome_criador = nome; u.turma = (p.turma || '').toUpperCase(); salvar(); avisarSessao();
     },
     async sair() { db.sessao = null; salvar(); avisarSessao(); },
     async listarJogos() { return db.jogos.filter((j) => j.situacao === 'publicado' && !autorDe(j.dono)?.bloqueado).map(stats); },
@@ -710,13 +719,30 @@ ${api.modo === 'teste' ? `<div class="caixa" style="border-style:dashed;padding:
 }
 function telaPerfil() {
   const p = sessao.perfil || {};
-  $('#app').innerHTML = `<div class="caixa" style="max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
-<p style="margin:0;color:#1E6B35;font-weight:700">✓ Conta confirmada: ${esc(sessao.email)}</p><h1 style="font-size:28px">Seu perfil de criador</h1>
-<form id="form-perfil" style="display:flex;flex-direction:column;gap:14px">
-<label class="campo">Nome de criador (aparece nos jogos; não use sobrenome)<input name="nome_criador" required minlength="2" maxlength="30" value="${esc(p.nome_criador || '')}" placeholder="Ex.: Ana Clara"></label>
-<label class="campo">Turma<select name="turma">${TURMAS.map((t) => `<option${t === p.turma ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px"><input type="checkbox" required style="width:20px;height:20px;margin:2px 0 0"> Li e aceito as <a href="#/regras" target="_blank">regras da comunidade</a></label>
-<button class="btn lar" type="submit" style="min-height:52px">Salvar e ir ao painel</button></form></div>`;
+  // Mesma moldura da tela de entrar: lado azul + formulário
+  $('#app').innerHTML = `<div class="entrar"><div class="lado-azul">
+<span class="passo-selo">Passo 2 de 2</span>
+<h1>Quase lá, criador!</h1>
+<p style="margin:0;font-size:18px">Escolha como o seu nome vai aparecer nos jogos que você publicar.</p>
+<div class="previa-criador" aria-live="polite"><div class="avatar" id="pv-letra">${esc((p.nome_criador || '?').trim().charAt(0).toUpperCase() || '?')}</div>
+<div><span class="muted" style="color:#C9D6EA">Assim aparece na vitrine</span><b id="pv-nome">${esc(p.nome_criador || 'Seu nome de criador')}</b><small id="pv-turma">${esc((p.turma || 'SUA TURMA').toUpperCase())}</small></div></div>
+<p class="muted" style="color:#C9D6EA;margin:0">Programa Jovem Aprendiz · SEST SENAT</p></div>
+<div class="lado-form">
+<span class="selo ok" style="align-self:flex-start">✓ E-mail confirmado · ${esc(sessao.email)}</span>
+<h2 style="font-size:28px">Seu perfil de criador</h2>
+<form id="form-perfil" style="display:flex;flex-direction:column;gap:16px">
+<label class="campo">Nome de criador<input name="nome_criador" required minlength="2" maxlength="30" autocomplete="nickname" value="${esc(p.nome_criador || '')}" placeholder="Ex.: Ana Clara"><span class="dica">Só o primeiro nome ou um apelido. Não use sobrenome.</span></label>
+<label class="campo">Turma<input name="turma" class="maiusculo" required minlength="2" maxlength="40" value="${esc((p.turma || '').toUpperCase())}" placeholder="EX.: JOVEM APRENDIZ 2026 - TARDE"><span class="dica">Escreva como o professor passou. Fica salvo em letras maiúsculas.</span></label>
+<label class="aceite"><input type="checkbox" required><span>Li e aceito as <a href="#/regras" target="_blank">regras da comunidade</a></span></label>
+<button class="btn lar" type="submit" style="min-height:52px;font-size:17px">Salvar e ir ao painel →</button></form></div></div>`;
+  // Prévia ao vivo enquanto digita
+  const f = $('#form-perfil');
+  f.addEventListener('input', () => {
+    const n = f.nome_criador.value.trim(), t = f.turma.value.trim().toUpperCase();
+    $('#pv-nome').textContent = n || 'Seu nome de criador';
+    $('#pv-letra').textContent = n ? n.charAt(0).toUpperCase() : '?';
+    $('#pv-turma').textContent = t || 'SUA TURMA';
+  });
 }
 
 async function telaPainel() {
@@ -938,7 +964,7 @@ document.addEventListener('submit', async (ev) => {
     else if (f.id === 'form-esqueci') { const email = emailOk(); const r = await api.esqueciSenha(email); estado.cadastro = { passo: 'recuperar', email, codigoTeste: r.codigoTeste }; await transicao(() => desenharEntrar(estado.cadastro)); }
     else if (f.id === 'form-recuperar') { await api.confirmarRecuperacao(estado.cadastro.email, f.codigo.value); await atualizarSessao(); estado.cadastro = { passo: 'nova-senha', email: estado.cadastro.email }; desenharEntrar(estado.cadastro); }
     else if (f.id === 'form-nova-senha') { senhaOk(); await api.novaSenha(f.senha.value); avisar('Senha salva! Da próxima vez, entre com e-mail e senha.'); await depoisDeEntrar(); }
-    else if (f.id === 'form-perfil') { await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = '#/painel'; }
+    else if (f.id === 'form-perfil') { await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value.trim().replace(/\s+/g, ' ').toUpperCase() }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = '#/painel'; }
     else if (f.id === 'form-comentario') { const id = location.hash.split('/')[2]; await api.comentar(id, f.texto.value.trim()); avisar('Comentário publicado.'); await telaJogo(id); }
     else if (f.id === 'form-denuncia') { const id = location.hash.split('/')[2]; await api.denunciar(id, f.dataset.comentario || null, f.motivo.value); $('#denuncia').innerHTML = '<p class="muted">Denúncia enviada. Obrigado! O professor vai olhar.</p>'; }
     else if (f.classList.contains('form-excluir')) {
