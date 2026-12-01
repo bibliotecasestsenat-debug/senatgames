@@ -153,6 +153,15 @@ header.topo{view-transition-name:topo}footer.rodape{view-transition-name:rodape}
 @keyframes sg-controle{50%{transform:translateY(-8px) rotate(-5deg)}}
 @keyframes sg-carregar{to{width:100%}}
 @keyframes sg-sumir{to{opacity:0;visibility:hidden}}
+/* tela cheia: real (Fullscreen API) ou "falsa" (celular sem suporte, ex.: iPhone) */
+.tela-jogo:fullscreen,.tela-jogo.cheia{position:fixed;inset:0;z-index:950;border-radius:0;padding:0;background:#000;display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;height:100dvh}
+.tela-jogo:fullscreen iframe,.tela-jogo.cheia iframe{max-width:none;width:auto;height:auto;aspect-ratio:auto}
+.tela-jogo.horizontal:fullscreen iframe,.tela-jogo.horizontal.cheia iframe{width:100%;height:100%}
+.tela-jogo.vertical:fullscreen iframe,.tela-jogo.vertical.cheia iframe{height:100%;width:min(100%,calc(100dvh * 9 / 16))}
+.sair-cheia{display:none}
+.tela-jogo:fullscreen .sair-cheia,.tela-jogo.cheia .sair-cheia{display:flex;position:absolute;top:12px;right:12px;z-index:2;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid #fff;border-radius:4px;background:rgba(0,0,0,.6);color:#fff;font-weight:700;cursor:pointer}
+body.sem-rolar{overflow:hidden}
+@media (max-width:600px){.tela-jogo:fullscreen .sair-cheia,.tela-jogo.cheia .sair-cheia{top:8px;right:8px;width:40px;min-height:40px;padding:0;justify-content:center;border-radius:50%;opacity:.75}.sair-cheia .txt{display:none}}
 @keyframes sg-sair{to{opacity:0;transform:translateY(-10px)}}
 @keyframes sg-entrar{from{opacity:0;transform:translateY(16px)}}
 @keyframes sg-surgir{from{opacity:0;transform:translateY(18px) scale(.97)}}
@@ -684,7 +693,7 @@ ${sessao && perfilCompleto() ? `<form id="form-comentario" style="display:flex;f
   fr.title = 'Jogo ' + j.nome; fr.allow = 'fullscreen; autoplay; gamepad'; fr.setAttribute('allowfullscreen', '');
   if (j.tipo === 'link') { fr.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-popups'); fr.src = j.url; }
   else { fr.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); try { fr.srcdoc = comShim(await api.conteudoArquivo(j)); } catch (e) { palco.innerHTML = `<p style="color:#fff">${esc(e.message)}</p>`; return; } }
-  palco.innerHTML = ''; palco.appendChild(fr);
+  palco.innerHTML = '<button type="button" class="sair-cheia" data-acao="sair-tela-cheia" aria-label="Sair da tela cheia">✕<span class="txt"> Sair da tela cheia</span></button>'; palco.appendChild(fr);
   // libera as estrelas depois de 30 s jogando
   const estrelas = $('#estrelas');
   if (estrelas && !nota) {
@@ -954,7 +963,8 @@ document.addEventListener('click', async (ev) => {
       $('#aviso-voto').textContent = `Valeu! Sua nota: ${n} de 5. Pode mudar quando quiser.`;
     }
     else if (acao === 'reagir') { const id = location.hash.split('/')[2]; await api.reagir(id, v); guardarReacaoLocal(id, v); await telaJogo(id); }
-    else if (acao === 'tela-cheia') { const f = $('#tela-jogo iframe'); if (f?.requestFullscreen) f.requestFullscreen(); }
+    else if (acao === 'tela-cheia') { telaCheia(); }
+    else if (acao === 'sair-tela-cheia') { sairTelaCheia(); }
     else if (acao === 'abrir-denuncia' || acao === 'denunciar-comentario') {
       const alvo = acao === 'denunciar-comentario' ? v : '';
       $('#denuncia').innerHTML = `<form id="form-denuncia" data-comentario="${esc(alvo)}" class="caixa" style="padding:14px;display:flex;flex-direction:column;gap:10px"><b>${alvo ? 'Denunciar comentário' : 'Denunciar este jogo'}</b><select name="motivo">${MOTIVOS_DENUNCIA.map((m) => `<option>${m}</option>`).join('')}</select><button class="btn perigo" type="submit">Enviar denúncia</button></form>`;
@@ -1024,6 +1034,27 @@ document.addEventListener('input', (ev) => {
   if (ev.target.name === 'url') { const m = $('#msg-link'); const u = ev.target.value.trim(); if (!m) return; if (!u) { m.textContent = 'Aceita endereços .vercel.app e .github.io.'; m.style.color = ''; } else if (linkValido(u)) { m.textContent = '✓ Endereço válido'; m.style.color = '#1E6B35'; } else { m.textContent = 'Esse endereço não parece um link do Vercel. Ex.: https://meu-jogo.vercel.app'; m.style.color = '#A33A12'; } }
 });
 
+// Tela cheia do jogo: tenta a tela cheia do navegador; se o aparelho não deixar (iPhone, por exemplo), ocupa a janela toda
+function telaCheia() {
+  const palco = $('#tela-jogo'); if (!palco) return;
+  const pedir = palco.requestFullscreen || palco.webkitRequestFullscreen;
+  const modoJanela = () => { palco.classList.add('cheia'); document.body.classList.add('sem-rolar'); };
+  if (pedir) {
+    try {
+      const r = pedir.call(palco, { navigationUI: 'hide' });
+      if (r && r.then) r.then(() => { if (palco.classList.contains('horizontal')) screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(modoJanela);
+    } catch (e) { modoJanela(); }
+  } else modoJanela();
+  palco.querySelector('iframe')?.focus();
+}
+function sairTelaCheia() {
+  const palco = $('#tela-jogo');
+  if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  palco?.classList.remove('cheia'); document.body.classList.remove('sem-rolar');
+  try { screen.orientation?.unlock?.(); } catch (e) { /* sem suporte */ }
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#tela-jogo.cheia')) sairTelaCheia(); });
+window.addEventListener('hashchange', () => document.body.classList.remove('sem-rolar'));
 // Sair com uma tela de carregamento curta (fica menos "seco")
 async function sairDaConta() {
   const nome = sessao?.perfil?.nome_criador;
