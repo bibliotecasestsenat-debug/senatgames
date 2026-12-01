@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senat Games — jogos dos Jovens Aprendizes</title>
+<meta name="description" content="Vitrine dos jogos criados pelos alunos do Programa Jovem Aprendiz do SEST SENAT.">
+<meta name="theme-color" content="#0042A3">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;0,900;1,900&display=swap">
+<style>
+/* ===== Cores do modelo Jovem Aprendiz (SEST SENAT) ===== */
+:root{--azul:#0042A3;--azul-escuro:#002969;--laranja:#FF9852;--tinta:#1B2333;--texto:#3A4250;--fundo:#F4F6F9;--linha:#C9D6EA;--gelo:#E9F0FB;--verde:#1E6B35;--vermelho:#A33A12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.45 Roboto,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--azul)}a:hover{color:var(--azul-escuro)}
+h1,h2,h3{color:var(--azul-escuro);margin:0}
+.it{font-style:italic;font-weight:900}
+.wrap{width:100%;max-width:1280px;margin:0 auto;padding:0 20px}
+button,input,select,textarea{font:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:4px;border:2px solid var(--linha);background:#fff;color:var(--azul);font-weight:700;text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--azul)}
+.btn.prim{background:var(--azul);border-color:var(--azul);color:#fff}
+.btn.lar{background:var(--laranja);border-color:var(--laranja);color:var(--azul-escuro);font-weight:900}
+.btn.perigo{color:var(--vermelho);border-color:#E8B4A0}
+.btn.peq{min-height:38px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.on{background:var(--azul);border-color:var(--azul);color:#fff}
+input[type=text],input[type=email],input[type=url],input:not([type]),select,textarea{width:100%;min-height:46px;padding:8px 12px;border:2px solid var(--linha);border-radius:4px;background:#fff;color:var(--texto)}
+input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:3px solid var(--laranja);outline-offset:1px}
+label.campo{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+.caixa{background:#fff;border:2px solid var(--tinta);border-radius:4px;padding:20px}
+.selo{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:2px;background:var(--gelo);color:var(--azul)}
+.selo.ok{background:#E3F4E8;color:var(--verde)}.selo.rev{background:var(--gelo);color:var(--azul)}.selo.dev{background:#FFE4D1;color:#8A3300}.selo.oc{background:#EEE;color:#555}
+.muted{font-size:14px;color:#5A6475}
+/* topo */
+header.topo{background:var(--azul);color:#fff}
+header.topo .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-top:12px;padding-bottom:12px}
+.marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}
+.marca:hover{color:#fff}
+.marca span{font-size:23px;font-weight:900;font-style:italic;letter-spacing:.5px}
+.busca{flex:1 1 240px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:4px;padding:0 12px;height:44px}
+.busca input{border:0;min-height:0;height:40px;padding:0;outline:0}
+.contas{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.contas .btn{border-color:#fff;background:transparent;color:#fff}
+.contas .btn.lar{background:var(--laranja);border-color:var(--laranja);color:var(--azul-escuro)}
+main{flex:1;padding:24px 0 48px}
+main>.wrap{display:flex;flex-direction:column;gap:30px}
+footer.rodape{background:var(--azul);color:#fff;font-size:14px}
+footer.rodape .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+footer.rodape a{color:#fff}
+.faixa-teste{background:#FFE4D1;color:var(--azul-escuro);font-size:14px;text-align:center;padding:8px 12px}
+.faixa-teste button{background:none;border:0;color:var(--azul);text-decoration:underline;cursor:pointer;font-weight:700}
+/* vitrine */
+.hero{display:flex;flex-wrap:wrap;background:var(--azul-escuro);color:#fff;border-radius:4px;overflow:hidden}
+.hero .txt{flex:1 1 380px;padding:32px 36px;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.hero h1{color:#fff;font-size:clamp(32px,5vw,48px);line-height:1.08}
+.hero .arte{flex:1 1 320px;min-height:240px;background:var(--laranja);clip-path:polygon(14% 0,100% 0,100% 100%,0 100%);display:flex;align-items:center;justify-content:center;padding:24px}
+.hero .arte img,.hero .arte svg{width:100%;max-width:380px;border:3px solid var(--tinta);border-radius:4px;background:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chips .btn{flex:0 0 auto}
+.secao{display:flex;flex-direction:column;gap:14px}
+.secao h2{font-size:26px;font-style:italic;font-weight:900}
+.fileira{display:flex;gap:18px;overflow-x:auto;padding-bottom:8px}
+.fileira{align-items:stretch}.top{flex:0 0 232px;display:flex;align-items:stretch;text-decoration:none;color:var(--texto)}.top .num{align-self:flex-end}
+.top .num{font-size:112px;line-height:92px;font-weight:900;font-style:italic;color:var(--laranja);-webkit-text-stroke:3px var(--azul-escuro);margin-right:-16px;position:relative;z-index:1}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,44%),1fr));gap:16px}
+.card{background:#fff;border:2px solid var(--tinta);border-radius:4px;overflow:hidden;text-decoration:none;color:var(--texto);display:flex;flex-direction:column;transition:transform .15s;flex:1}
+.card:hover{transform:translateY(-3px);color:var(--texto)}
+.card .capa{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--gelo)}
+.card .info{padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+.card b{color:var(--azul-escuro);font-size:16px}
+.estrela{color:#C2560E}
+/* página do jogo */
+.jogo{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+.jogo .palco{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.tela-jogo{background:var(--tinta);border-radius:4px;padding:16px;display:flex;justify-content:center}
+.tela-jogo iframe{display:block;width:100%;border:0;background:#fff}
+.tela-jogo.vertical iframe{max-width:380px;aspect-ratio:9/16}
+.tela-jogo.horizontal iframe{aspect-ratio:16/9}
+.jogo aside{flex:1 1 330px;display:flex;flex-direction:column;gap:18px}
+.estrelas{display:flex;gap:2px}
+.estrelas button{width:48px;height:48px;border:0;background:none;font-size:40px;line-height:1;color:var(--linha);cursor:pointer;padding:0}
+.estrelas button.cheia{color:var(--laranja)}
+.estrelas button:disabled{cursor:not-allowed}
+.comentario{background:#fff;border-radius:4px;padding:10px 12px;font-size:15px}
+/* painel */
+.tabela{width:100%;border-collapse:collapse;font-size:15px;min-width:720px}
+.tabela th{background:var(--gelo);color:var(--azul-escuro);text-align:left;padding:10px 14px}
+.tabela td{padding:10px 14px;border-top:1px solid #DDE4EF;vertical-align:top}
+.rolar{overflow-x:auto;background:#fff;border:2px solid var(--tinta);border-radius:4px}
+.barra{height:12px;background:#DDE4EF;border-radius:2px;max-width:420px}.barra div{height:12px;background:var(--laranja);border-radius:2px}
+code.meta{display:block;background:var(--tinta);color:#FFD7B5;padding:12px 14px;border-radius:4px;font:14px ui-monospace,Consolas,monospace;overflow-x:auto;white-space:nowrap}
+.opcoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.opcao{text-align:left;padding:14px 16px;border:2px solid var(--linha);background:#fff;border-radius:4px;cursor:pointer;color:var(--texto)}
+.opcao.on{border:3px solid var(--azul);background:var(--gelo)}
+.opcao b{display:block;color:var(--azul-escuro);font-size:17px}
+.checks{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.checks div{display:flex;gap:8px}.checks .i{flex:0 0 18px;font-weight:900}
+.colunas{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.colunas>.princ{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.colunas>.lado{flex:1 1 320px;display:flex;flex-direction:column;gap:14px}
+.form-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.aviso{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:12px 18px;border-radius:4px;max-width:min(92vw,560px);z-index:50;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.aviso.erro{background:var(--vermelho)}
+.entrar{display:flex;flex-wrap:wrap;min-height:70vh;border-radius:4px;overflow:hidden;border:2px solid var(--tinta)}
+.entrar .lado-azul{flex:1 1 360px;background:var(--azul-escuro);color:#fff;padding:40px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.entrar .lado-azul h1{color:var(--laranja);font-size:40px;font-style:italic;font-weight:900;line-height:1.1}
+.entrar .lado-form{flex:1 1 380px;background:#fff;padding:36px;display:flex;flex-direction:column;gap:16px;justify-content:center}
+.codigo-input{font-size:30px!important;font-weight:900;letter-spacing:12px;text-align:center;color:var(--azul-escuro)}
+.vazio{padding:28px;text-align:center;background:#fff;border:2px dashed var(--linha);border-radius:4px}
+@media (max-width:600px){.hero .txt{padding:24px}.entrar .lado-azul,.entrar .lado-form{padding:24px}.caixa{padding:16px}}
+
+/* ===== Transições ===== */
+header.topo{view-transition-name:topo}footer.rodape{view-transition-name:rodape}
+.tela-jogo{view-transition-name:palco}
+::view-transition-old(root){animation:sg-sair .16s ease-in both}
+::view-transition-new(root){animation:sg-entrar .32s cubic-bezier(.2,.8,.2,1) both}
+::view-transition-group(palco),::view-transition-old(palco),::view-transition-new(palco){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+@keyframes sg-sair{to{opacity:0;transform:translateY(-10px)}}
+@keyframes sg-entrar{from{opacity:0;transform:translateY(16px)}}
+@keyframes sg-surgir{from{opacity:0;transform:translateY(18px) scale(.97)}}
+@keyframes sg-aviso{from{opacity:0;transform:translate(-50%,16px)}}
+@keyframes sg-pulo{50%{transform:scale(1.3)}}
+.entra>*{animation:sg-entrar .32s cubic-bezier(.2,.8,.2,1) backwards}
+.grade>.card,.fileira>.top{animation:sg-surgir .38s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*45ms)}
+.btn,.opcao,.card,.top .card{transition:transform .14s ease,background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
+.btn:active,.opcao:active{transform:scale(.96)}
+.card:hover,.top:hover .card{transform:translateY(-3px);box-shadow:0 8px 0 -2px var(--tinta)}
+.card:active,.top:active .card{transform:scale(.98)}
+.top .num{transition:transform .2s ease}.top:hover .num{transform:translateX(-4px) rotate(-4deg)}
+.estrelas button{transition:transform .15s ease,color .15s ease}.estrelas button:not(:disabled):hover{transform:scale(1.18)}
+.estrelas button.cheia{animation:sg-pulo .3s ease}
+.aviso:not([hidden]){animation:sg-aviso .25s cubic-bezier(.2,.8,.2,1)}
+#denuncia>form{animation:sg-entrar .25s ease both}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topo">
+<div class="wrap">
+<a class="marca" href="#/" aria-label="Senat Games, início">
+<svg width="66" height="42" viewBox="-10 0 220 140" aria-hidden="true"><path d="M30 20H170C190 20 200 40 200 60L205 100C208 120 190 130 175 118L150 95H50L25 118C10 130 -8 120 -5 100L0 60C0 40 10 20 30 20Z" fill="#fff" stroke="#1B2333" stroke-width="4"/><rect x="22" y="52" width="30" height="10" fill="#FF9852"/><rect x="32" y="42" width="10" height="30" fill="#FF9852"/><circle cx="168" cy="48" r="7" fill="#FF9852"/><circle cx="182" cy="62" r="7" fill="#FF9852"/><text x="100" y="78" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-weight="900" font-style="italic" font-size="46" fill="#0042A3">SS</text></svg>
+<span>SENAT <span style="color:#FF9852">GAMES</span></span>
+</a>
+<label class="busca"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3A4250" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="busca" type="search" placeholder="Buscar jogo ou criador" aria-label="Buscar jogo ou criador"></label>
+<nav class="contas" id="contas" aria-label="Conta"></nav>
+</div>
+</header>
+<div id="faixa"></div>
+<main><div class="wrap" id="app"><p>Carregando…</p></div></main>
+<footer class="rodape">
+<div class="wrap">
+<span>Jogos criados pelos alunos do Programa Jovem Aprendiz · <a href="#/regras">Regras da comunidade</a> · <a href="#/regras">Privacidade</a></span>
+<span>Uma iniciativa SEST SENAT</span>
+</div>
+</footer>
+<div id="aviso" class="aviso" role="status" hidden></div>
+
+<script>
+/* ===================================================================
+   CONFIGURAÇÃO — deixe vazio para o MODO TESTE (dados só neste navegador).
+   Para o modo real, cole aqui a URL e a chave "anon public" do Supabase
+   (Supabase > Project Settings > API). Veja o LEIA-ME.
+   =================================================================== */
+window.SENAT_CONFIG = {
+  SUPABASE_URL: '',
+  SUPABASE_ANON_KEY: ''
+};
+</script>
+
+<script type="module">
+// ================== listas fixas ==================
+const GENEROS = ['Ação', 'Aventura', 'Corrida', 'Plataforma', 'Quebra-cabeça', 'Quiz', 'Esporte', 'Logística', 'Matemática'];
+const TELAS = ['Celular', 'Computador', 'Os dois'];
+const TURMAS = ['Jovem Aprendiz — Turma A', 'Jovem Aprendiz — Turma B', 'Jovem Aprendiz — Turma C', 'Outra turma'];
+const REACOES = ['Muito divertido', 'Desafio na medida', 'Visual bonito', 'Quero mais fases'];
+const LIMITE = 10, M_CONFIANCA = 5, SEGUNDOS_PARA_AVALIAR = 30, MAX_ARQUIVO = 5 * 1024 * 1024, MAX_CAPA = 500 * 1024;
+const MARCAS = /\b(mario|luigi|sonic|pok[eé]mon|pikachu|minecraft|roblox|subway ?surfers?|fortnite|free ?fire|among ?us|disney|marvel|barbie|nintendo|zelda|kirby|pac-?man|angry ?birds|fnaf|five nights|geometry dash|candy crush|tetris)\b/i;
+const PORTAIS = /(poki\.com|crazygames\.com|friv\.com|gamedistribution\.com|itch\.io|y8\.com|clickjogos\.com|kizi\.com|miniclip\.com|coolmathgames\.com)/i;
+const MOTIVOS_DENUNCIA = ['Conteúdo ofensivo', 'Copiado de outro jogo ou marca', 'Não funciona', 'Outro'];
+
+// ================== utilidades ==================
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (x) => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
+const normal = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* navegador sem armazenamento */ } }
+function ler(k, padrao) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; } }
+const memoria = {}; // reserva quando o navegador bloqueia o armazenamento
+function aparelho() { let a = ler('sg_aparelho', null) || memoria.ap; if (!a) { a = uid(); memoria.ap = a; guardar('sg_aparelho', a); } return a; }
+function avisar(msg, erro = false) {
+  const el = $('#aviso'); el.textContent = msg; el.className = 'aviso' + (erro ? ' erro' : ''); el.hidden = false;
+  clearTimeout(avisar.t); avisar.t = setTimeout(() => { el.hidden = true; }, erro ? 6000 : 4000);
+}
+function distancia(a, b) { // quantas letras mudam de um nome para outro
+  const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n);
+  const d = Array.from({ length: m + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[m][n];
+}
+async function sha256(texto) {
+  if (!crypto.subtle) return String(texto.length) + ':' + texto.slice(0, 64);
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+function lerArquivo(f, comoUrl) {
+  return new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = falha; comoUrl ? r.readAsDataURL(f) : r.readAsText(f); });
+}
+function linkValido(u) {
+  return /^https:\/\/[a-z0-9-]+\.vercel\.app\/?$/i.test(u.trim()) || /^https:\/\/[a-z0-9-]+\.github\.io(\/[a-z0-9._-]+)*\/?$/i.test(u.trim());
+}
+function capaGerada(nome) { // capa desenhada quando o aluno não envia imagem
+  let h = 0; for (const c of nome) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const ceus = ['#FFD7B5', '#BFE3F5', '#CFE8C6', '#E7DDF7', '#FFE9A8', '#C9D6EA', '#D9F2EE'];
+  const chaos = ['#3A4250', '#5B6577', '#3E8E41', '#0042A3', '#8A5A2B', '#2B3A55'];
+  const c1 = ceus[h % ceus.length], c2 = chaos[(h >> 3) % chaos.length];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100"><rect width="160" height="100" fill="${c1}"/><circle cx="128" cy="24" r="12" fill="#FF9852" stroke="#1B2333" stroke-width="2"/><rect y="74" width="160" height="26" fill="${c2}" stroke="#1B2333" stroke-width="2"/><rect x="64" y="46" width="22" height="28" fill="#FF9852" stroke="#1B2333" stroke-width="2"/><rect x="68" y="34" width="14" height="13" fill="#F2C29B" stroke="#1B2333" stroke-width="2"/><rect x="${20 + (h % 30)}" y="20" width="18" height="16" fill="#C98A4B" stroke="#1B2333" stroke-width="2"/></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+const capa = (j) => j.capa_url || capaGerada(j.nome);
+
+// Nota do ranking (média bayesiana): (v·R + m·C) / (v + m)
+function comNotas(lista) {
+  let soma = 0, total = 0;
+  lista.forEach((j) => { soma += (j.media || 0) * (j.votos || 0); total += j.votos || 0; });
+  const C = total ? soma / total : 3;
+  let somaS = 0, totalS = 0;
+  lista.forEach((j) => { somaS += (j.media_semana || 0) * (j.votos_semana || 0); totalS += j.votos_semana || 0; });
+  const CS = totalS ? somaS / totalS : C;
+  return lista.map((j) => ({ ...j,
+    nota: ((j.votos || 0) * (j.media || 0) + M_CONFIANCA * C) / ((j.votos || 0) + M_CONFIANCA),
+    nota_semana: ((j.votos_semana || 0) * (j.media_semana || 0) + M_CONFIANCA * CS) / ((j.votos_semana || 0) + M_CONFIANCA),
+    pos_reacoes: Object.values(j.reacoes || {}).reduce((a, b) => a + b, 0) }));
+}
+const porNota = (a, b) => ((b.votos > 0) - (a.votos > 0)) || (b.nota - a.nota) || (b.pos_reacoes - a.pos_reacoes); // sem votos vai para o fim
+
+// Checagem de cópia feita no navegador (o servidor repete no modo real)
+function checarCopia({ nome, como_jogar, html, url }, outros) {
+  const alertas = [];
+  const titulo = (html && (html.match(/<title[^>]*>([^<]*)/i) || [])[1]) || '';
+  const texto = [nome, como_jogar, titulo].join(' ');
+  const marca = texto.match(MARCAS);
+  if (marca) alertas.push({ tipo: 'marca', texto: `Cita "${marca[0]}", marca ou personagem de outra empresa` });
+  const portal = html && html.match(new RegExp('(src|href)\\s*=\\s*["\']?[^"\'>]*' + PORTAIS.source, 'i'));
+  if (portal) alertas.push({ tipo: 'portal', texto: 'O jogo carrega conteúdo de outro portal de jogos' });
+  const n = normal(nome);
+  const parecido = outros.find((o) => { const m = normal(o.nome); return m && n && m !== n && (distancia(m, n) <= 2 || (n.length > 4 && (m.includes(n) || n.includes(m)))); });
+  if (parecido) alertas.push({ tipo: 'nome', texto: `Nome parecido com "${parecido.nome}" — o professor vai comparar` });
+  if (url && outros.some((o) => o.url && o.url.replace(/\/$/, '') === url.replace(/\/$/, ''))) alertas.push({ tipo: 'repetido', texto: 'Este link já está cadastrado' });
+  return alertas;
+}
+// Deixa o jogo de arquivo rodar isolado: troca o localStorage bloqueado por um em memória
+const SHIM = '<script>(function(){try{window.localStorage.getItem("x")}catch(e){var d={};var s={getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}};try{Object.defineProperty(window,"localStorage",{value:s,configurable:true})}catch(x){}try{Object.defineProperty(window,"sessionStorage",{value:s,configurable:true})}catch(y){}}})();<\/script>';
+const comShim = (html) => (/<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + SHIM) : SHIM + html);
+
+// ================== MODO TESTE (dados no navegador) ==================
+function miniJogo(titulo, cor, fundo) { // joguinho de exemplo: pegar caixas
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titulo}</title><style>html,body{margin:0;height:100%;background:${fundo};font-family:Arial,sans-serif;overflow:hidden;touch-action:none}canvas{display:block;width:100%;height:100%}</style></head><body><canvas id="c"></canvas><script>
+var c=document.getElementById('c'),x=c.getContext('2d'),W,H,p,cx,cxs,pts,vid,rec,fim,t0;
+function tam(){W=c.width=innerWidth;H=c.height=innerHeight}addEventListener('resize',tam);tam();
+try{rec=+localStorage.getItem('rec')||0}catch(e){rec=0}
+function ini(){p=W/2;cxs=[];pts=0;vid=3;fim=false;t0=0}ini();
+addEventListener('keydown',function(e){if(e.key=='ArrowLeft'||e.key=='a')p-=40;if(e.key=='ArrowRight'||e.key=='d')p+=40;if(fim&&e.key==' ')ini()});
+c.addEventListener('pointermove',function(e){p=e.clientX});c.addEventListener('pointerdown',function(e){p=e.clientX;if(fim)ini()});
+function laco(){t0++;x.fillStyle='${fundo}';x.fillRect(0,0,W,H);x.fillStyle='#3A4250';x.fillRect(0,H-30,W,30);
+if(!fim){if(t0%Math.max(25,70-pts)==0)cxs.push({x:20+Math.random()*(W-60),y:-30,v:2+pts/15});
+cxs.forEach(function(b){b.y+=b.v});cxs=cxs.filter(function(b){if(b.y>H-70&&b.y<H-40&&Math.abs(b.x+15-p)<55){pts++;return false}if(b.y>H-30){vid--;return false}return true});
+if(vid<=0){fim=true;if(pts>rec){rec=pts;try{localStorage.setItem('rec',rec)}catch(e){}}}}
+cxs.forEach(function(b){x.fillStyle='#C98A4B';x.strokeStyle='#1B2333';x.lineWidth=3;x.fillRect(b.x,b.y,30,26);x.strokeRect(b.x,b.y,30,26)});
+x.fillStyle='${cor}';x.fillRect(p-45,H-60,90,22);x.strokeRect(p-45,H-60,90,22);
+x.fillStyle='#1B2333';x.font='bold 18px Arial';x.fillText('${titulo}  Pontos: '+pts+'  Vidas: '+vid+'  Recorde: '+rec,12,26);
+if(fim){x.font='bold 28px Arial';x.textAlign='center';x.fillText('Fim! Toque ou espaço',W/2,H/2);x.textAlign='left'}requestAnimationFrame(laco)}laco();
+<\/script></body></html>`;
+}
+function dadosIniciais() {
+  const agora = Date.now(), dia = 864e5;
+  const autores = [
+    { id: 'ex-a', email: 'turma.a@exemplo.com', nome_criador: 'Exemplo Turma A', turma: TURMAS[0], papel: 'aluno', bloqueado: false, codigo_autoria: 'SG-EXA001' },
+    { id: 'ex-b', email: 'turma.b@exemplo.com', nome_criador: 'Exemplo Turma B', turma: TURMAS[1], papel: 'aluno', bloqueado: false, codigo_autoria: 'SG-EXB002' }
+  ];
+  const base = [
+    ['Pega Caixa (exemplo)', 'Logística', 'Celular', '#0042A3', '#FFD7B5', 'ex-a', [5, 5, 5, 4, 5, 5, 4, 5, 5, 5, 4, 5]],
+    ['Doca Veloz (exemplo)', 'Corrida', 'Os dois', '#FF9852', '#BFE3F5', 'ex-b', [4, 5, 4, 4, 5, 4, 3, 5]],
+    ['Estoque Maluco (exemplo)', 'Quebra-cabeça', 'Celular', '#3E8E41', '#FFE9A8', 'ex-a', [4, 4, 3, 5]],
+    ['Frota Feliz (exemplo)', 'Ação', 'Computador', '#A33A12', '#E7DDF7', 'ex-b', [5]]
+  ];
+  const jogos = [], votos = {}, reacoes = {};
+  base.forEach((b, i) => {
+    const id = 'exemplo-' + (i + 1);
+    jogos.push({ id, dono: b[5], nome: b[0], genero: b[1], tela: b[2], como_jogar: 'Pegue as caixas que caem sem deixar nenhuma tocar o chão. Setas ou A/D no computador; arraste o dedo no celular.', equipe: '', tipo: 'arquivo', url: null, html: miniJogo(b[0].replace(' (exemplo)', ''), b[3], b[4]), arquivo_hash: 'exemplo' + i, capa_url: null, situacao: 'publicado', motivo: null, autoria_ok: true, alertas: [], criado_em: agora - (20 - i * 5) * dia, publicado_em: agora - (20 - i * 5) * dia });
+    votos[id] = {}; b[6].forEach((e, k) => { votos[id]['seed' + k] = { e, t: agora - k * dia }; });
+    reacoes[id] = {}; b[6].slice(0, 4).forEach((_, k) => { reacoes[id]['seed' + k] = REACOES[k % 4]; });
+  });
+  return { usuarios: autores, jogos, votos, reacoes, comentarios: [{ id: 'c1', jogo_id: 'exemplo-1', autor: 'ex-b', texto: 'A fase rápida ficou difícil na medida!', oculto: false, criado_em: agora - dia }], denuncias: [], sessao: null };
+}
+function criarModoTeste() {
+  const CHAVE = 'sg_teste_v1';
+  let db = ler(CHAVE, null) || memoria.db || dadosIniciais();
+  const salvar = () => { memoria.db = db; guardar(CHAVE, db); };
+  salvar();
+  const ouvintes = [];
+  const avisarSessao = () => ouvintes.forEach((f) => f());
+  const eu = () => db.usuarios.find((u) => u.id === db.sessao) || null;
+  const ehProf = () => eu()?.papel === 'professor';
+  const autorDe = (id) => db.usuarios.find((u) => u.id === id);
+  const stats = (j) => {
+    const vs = Object.values(db.votos[j.id] || {}), semana = vs.filter((v) => v.t > Date.now() - 7 * 864e5);
+    const media = vs.length ? vs.reduce((a, v) => a + v.e, 0) / vs.length : 0;
+    const mediaS = semana.length ? semana.reduce((a, v) => a + v.e, 0) / semana.length : 0;
+    const reac = {}; Object.values(db.reacoes[j.id] || {}).forEach((f) => { reac[f] = (reac[f] || 0) + 1; });
+    return { ...j, votos: vs.length, media, votos_semana: semana.length, media_semana: mediaS, reacoes: reac, autor: autorDe(j.dono)?.nome_criador || '—' };
+  };
+  const pegaJogo = (id) => db.jogos.find((j) => j.id === id);
+  const exigirLogin = () => { const u = eu(); if (!u) throw new Error('Entre na sua conta primeiro.'); if (u.bloqueado) throw new Error('Sua conta está bloqueada. Fale com o professor.'); return u; };
+  return {
+    modo: 'teste',
+    async iniciar() {},
+    aoMudarSessao(f) { ouvintes.push(f); },
+    async sessao() { const u = eu(); return u ? { email: u.email, perfil: u } : null; },
+    async entrarGoogle() { // no modo teste o Google é simulado
+      let u = db.usuarios.find((x) => x.email === 'aluno.google@exemplo.com');
+      if (!u) { u = { id: uid(), email: 'aluno.google@exemplo.com', nome_criador: null, turma: null, papel: 'aluno', bloqueado: false, codigo_autoria: 'SG-' + Math.random().toString(36).slice(2, 8).toUpperCase() }; db.usuarios.push(u); }
+      db.sessao = u.id; salvar(); avisarSessao();
+    },
+    async emailExiste(email) { return db.usuarios.some((u) => u.email === email.toLowerCase()); },
+    async enviarCodigo(email) { const codigo = String(Math.floor(100000 + Math.random() * 900000)); memoria.codigo = { email: email.toLowerCase(), codigo }; return { codigoTeste: codigo }; },
+    async confirmarCodigo(email, codigo) {
+      const c = memoria.codigo; if (!c || c.email !== email.toLowerCase() || c.codigo !== codigo.trim()) throw new Error('Código errado ou vencido. Confira e tente de novo.');
+      let u = db.usuarios.find((x) => x.email === c.email);
+      if (!u) { u = { id: uid(), email: c.email, nome_criador: null, turma: null, papel: 'aluno', bloqueado: false, codigo_autoria: 'SG-' + Math.random().toString(36).slice(2, 8).toUpperCase() }; db.usuarios.push(u); }
+      db.sessao = u.id; salvar(); avisarSessao();
+    },
+    async entrarProfessorTeste() {
+      let u = db.usuarios.find((x) => x.email === 'professor@exemplo.com');
+      if (!u) { u = { id: uid(), email: 'professor@exemplo.com', nome_criador: 'Professor', turma: 'Professor', papel: 'professor', bloqueado: false, codigo_autoria: 'SG-PROF00' }; db.usuarios.push(u); }
+      db.sessao = u.id; salvar(); avisarSessao();
+    },
+    async salvarPerfil(p) {
+      const u = exigirLogin(); const nome = p.nome_criador.trim();
+      if (nome.length < 2 || nome.length > 30) throw new Error('O nome de criador precisa ter de 2 a 30 letras.');
+      if (db.usuarios.some((x) => x.id !== u.id && normal(x.nome_criador) === normal(nome))) throw new Error('Esse nome de criador já existe. Escolha outro.');
+      u.nome_criador = nome; u.turma = p.turma; salvar(); avisarSessao();
+    },
+    async sair() { db.sessao = null; salvar(); avisarSessao(); },
+    async listarJogos() { return db.jogos.filter((j) => j.situacao === 'publicado' && !autorDe(j.dono)?.bloqueado).map(stats); },
+    async jogo(id) {
+      const j = pegaJogo(id); if (!j) return null; const u = eu();
+      if (j.situacao !== 'publicado' && !(u && (u.id === j.dono || u.papel === 'professor'))) return null;
+      const comentarios = db.comentarios.filter((c) => c.jogo_id === id && (!c.oculto || ehProf())).sort((a, b) => b.criado_em - a.criado_em).map((c) => ({ ...c, autor_nome: autorDe(c.autor)?.nome_criador || '—' }));
+      return { ...stats(j), comentarios };
+    },
+    async conteudoArquivo(j) { return pegaJogo(j.id)?.html || ''; },
+    async meusJogos() { const u = exigirLogin(); return db.jogos.filter((j) => j.dono === u.id).sort((a, b) => a.criado_em - b.criado_em).map(stats); },
+    async todosOsNomes() { return db.jogos.map((j) => ({ id: j.id, nome: j.nome, url: j.url, dono: j.dono })); },
+    async salvarJogo(id, dados) {
+      const u = exigirLogin();
+      if (!u.nome_criador) throw new Error('Complete seu perfil de criador antes de enviar.');
+      if (db.jogos.some((j) => j.id !== id && normal(j.nome) === normal(dados.nome))) throw new Error('Já existe um jogo com esse nome. Escolha outro.');
+      if (dados.url && db.jogos.some((j) => j.id !== id && j.url && j.url.replace(/\/$/, '') === dados.url.replace(/\/$/, ''))) throw new Error('Este link já foi cadastrado por outra conta.');
+      if (dados.arquivo_hash && db.jogos.some((j) => j.id !== id && j.arquivo_hash === dados.arquivo_hash)) throw new Error('Um arquivo igual a este já foi enviado.');
+      const campos = { nome: dados.nome, genero: dados.genero, tela: dados.tela, como_jogar: dados.como_jogar, equipe: dados.equipe };
+      if (dados.capa_arquivo) campos.capa_url = await lerArquivo(dados.capa_arquivo, true);
+      if (!id) {
+        if (db.jogos.filter((j) => j.dono === u.id).length >= LIMITE) throw new Error('Limite de 10 jogos atingido. Exclua ou substitua um jogo.');
+        const j = { id: uid(), dono: u.id, ...campos, capa_url: campos.capa_url || null, tipo: dados.tipo, url: dados.url || null, html: dados.html || null, arquivo_hash: dados.arquivo_hash || null, situacao: 'revisao', motivo: null, autoria_ok: dados.tipo === 'arquivo', alertas: [], criado_em: Date.now(), publicado_em: null };
+        db.jogos.push(j); salvar(); return j;
+      }
+      const j = pegaJogo(id); if (!j || (j.dono !== u.id && u.papel !== 'professor')) throw new Error('Jogo não encontrado.');
+      const mudouJogo = (dados.tipo !== j.tipo) || (dados.url || null) !== j.url || (dados.html && dados.arquivo_hash !== j.arquivo_hash) || normal(dados.nome) !== normal(j.nome);
+      Object.assign(j, campos, { tipo: dados.tipo, url: dados.tipo === 'link' ? dados.url : null });
+      if (dados.tipo === 'arquivo' && dados.html) { j.html = dados.html; j.arquivo_hash = dados.arquivo_hash; }
+      if (mudouJogo) { j.situacao = 'revisao'; j.autoria_ok = j.tipo === 'arquivo'; j.alertas = []; j.motivo = null; }
+      salvar(); return j;
+    },
+    async excluirJogo(id) { const u = exigirLogin(); const j = pegaJogo(id); if (!j || (j.dono !== u.id && u.papel !== 'professor')) throw new Error('Jogo não encontrado.'); db.jogos = db.jogos.filter((x) => x.id !== id); delete db.votos[id]; delete db.reacoes[id]; db.comentarios = db.comentarios.filter((c) => c.jogo_id !== id); salvar(); },
+    async verificar(id) { // no modo teste não dá para abrir o link de outro site
+      const j = pegaJogo(id); if (!j) throw new Error('Jogo não encontrado.');
+      const outros = db.jogos.filter((x) => x.id !== id);
+      const alertas = checarCopia({ nome: j.nome, como_jogar: j.como_jogar, html: j.html, url: j.url }, outros);
+      j.alertas = alertas; j.verificado_em = Date.now(); salvar();
+      return { autoria_ok: j.autoria_ok, alertas };
+    },
+    async votar(id, estrelas) {
+      const j = pegaJogo(id); const u = eu();
+      if (u && j.dono === u.id) throw new Error('Você não pode avaliar o próprio jogo.');
+      db.votos[id] = db.votos[id] || {}; db.votos[id][aparelho()] = { e: estrelas, t: Date.now() }; salvar();
+    },
+    async reagir(id, frase) { db.reacoes[id] = db.reacoes[id] || {}; const ap = aparelho(); if (db.reacoes[id][ap] === frase) delete db.reacoes[id][ap]; else db.reacoes[id][ap] = frase; salvar(); },
+    async comentar(id, texto) { const u = exigirLogin(); if (!u.nome_criador) throw new Error('Complete seu perfil antes de comentar.'); db.comentarios.push({ id: uid(), jogo_id: id, autor: u.id, texto, oculto: false, criado_em: Date.now() }); salvar(); },
+    async denunciar(jogoId, comentarioId, motivo) {
+      const ap = aparelho();
+      if (db.denuncias.some((d) => d.aparelho === ap && d.jogo_id === jogoId && d.comentario_id === comentarioId)) throw new Error('Você já denunciou isso. O professor vai olhar.');
+      db.denuncias.push({ id: uid(), jogo_id: jogoId, comentario_id: comentarioId, motivo, aparelho: ap, resolvida: false, criado_em: Date.now() });
+      const iguais = db.denuncias.filter((d) => !d.resolvida && d.jogo_id === jogoId && d.comentario_id === comentarioId);
+      if (iguais.length >= 3) {
+        if (comentarioId) { const c = db.comentarios.find((x) => x.id === comentarioId); if (c) c.oculto = true; }
+        else { const j = pegaJogo(jogoId); if (j) { j.situacao = 'oculto'; j.motivo = '3 denúncias: aguardando o professor'; } }
+      }
+      salvar();
+    },
+    async fila() { if (!ehProf()) throw new Error('Só professor.'); return db.jogos.filter((j) => j.situacao !== 'publicado').map((j) => ({ ...stats(j), autor_email: autorDe(j.dono)?.email, turma: autorDe(j.dono)?.turma })); },
+    async decidir(id, situacao, motivo) { if (!ehProf()) throw new Error('Só professor.'); const j = pegaJogo(id); j.situacao = situacao; j.motivo = motivo || null; if (situacao === 'publicado') j.publicado_em = Date.now(); salvar(); },
+    async denuncias() { if (!ehProf()) throw new Error('Só professor.'); return db.denuncias.filter((d) => !d.resolvida).map((d) => ({ ...d, jogo_nome: pegaJogo(d.jogo_id)?.nome || '(excluído)', comentario_texto: d.comentario_id ? db.comentarios.find((c) => c.id === d.comentario_id)?.texto : null })); },
+    async resolverDenuncia(id) { const d = db.denuncias.find((x) => x.id === id); if (d) d.resolvida = true; salvar(); },
+    async ocultarComentario(id, oculto) { if (!ehProf()) throw new Error('Só professor.'); const c = db.comentarios.find((x) => x.id === id); if (c) c.oculto = oculto; salvar(); },
+    async contas() { if (!ehProf()) throw new Error('Só professor.'); return db.usuarios.map((u) => ({ ...u, jogos: db.jogos.filter((j) => j.dono === u.id).length })); },
+    async bloquear(id, bloqueado) { if (!ehProf()) throw new Error('Só professor.'); const u = autorDe(id); if (u) u.bloqueado = bloqueado; salvar(); },
+    async verificarTodos() { for (const j of db.jogos.filter((x) => x.tipo === 'link')) await this.verificar(j.id); return db.jogos.filter((x) => x.tipo === 'link').length; },
+    zerar() { db = dadosIniciais(); salvar(); avisarSessao(); }
+  };
+}
+
+// ================== MODO REAL (Supabase) ==================
+async function criarModoSupabase(cfg) {
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  const sb = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true } });
+  const BUCKET = 'senat';
+  let perfilAtual = null, sessaoAtual = null;
+  const ok = ({ data, error }) => { if (error) throw new Error(traduzErro(error.message)); return data; };
+  async function carregarPerfil() {
+    const { data } = await sb.auth.getSession(); sessaoAtual = data.session;
+    perfilAtual = sessaoAtual ? ok(await sb.from('perfis').select('*').eq('id', sessaoAtual.user.id).maybeSingle()) : null;
+  }
+  const exigirLogin = () => { if (!sessaoAtual) throw new Error('Entre na sua conta primeiro.'); if (perfilAtual?.bloqueado) throw new Error('Sua conta está bloqueada. Fale com o professor.'); return sessaoAtual.user; };
+  async function comEstatisticas(jogos) {
+    if (!jogos.length) return [];
+    const est = ok(await sb.from('estatisticas_jogos').select('*').in('jogo_id', jogos.map((j) => j.id)));
+    return jogos.map((j) => { const e = est.find((x) => x.jogo_id === j.id) || {}; return { ...j, votos: e.votos || 0, media: +e.media || 0, votos_semana: e.votos_semana || 0, media_semana: +e.media_semana || 0, reacoes: e.reacoes || {} }; });
+  }
+  async function subir(caminho, conteudo, tipo) {
+    ok(await sb.storage.from(BUCKET).upload(caminho, conteudo, { contentType: tipo, upsert: true }));
+    return sb.storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl;
+  }
+  return {
+    modo: 'supabase',
+    async iniciar() { await carregarPerfil(); },
+    aoMudarSessao(f) { sb.auth.onAuthStateChange(() => { setTimeout(async () => { await carregarPerfil(); f(); }, 0); }); },
+    async sessao() { return sessaoAtual ? { email: sessaoAtual.user.email, perfil: perfilAtual || {} } : null; },
+    async entrarGoogle() { ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } })); },
+    async emailExiste(email) { return !!ok(await sb.rpc('email_cadastrado', { p_email: email })); },
+    async enviarCodigo(email) { ok(await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })); return {}; },
+    async confirmarCodigo(email, codigo) { ok(await sb.auth.verifyOtp({ email, token: codigo.trim(), type: 'email' })); await carregarPerfil(); },
+    async salvarPerfil(p) { const u = exigirLogin(); ok(await sb.from('perfis').update({ nome_criador: p.nome_criador.trim(), turma: p.turma }).eq('id', u.id)); await carregarPerfil(); },
+    async sair() { await sb.auth.signOut(); sessaoAtual = null; perfilAtual = null; },
+    async listarJogos() { return ok(await sb.from('jogos_publicos').select('*')).map((j) => ({ ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} })); },
+    async jogo(id) {
+      let j = ok(await sb.from('jogos_publicos').select('*').eq('id', id).maybeSingle());
+      if (j) j = { ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} };
+      else if (sessaoAtual) { const r = ok(await sb.from('jogos').select('*, autor:perfis(nome_criador)').eq('id', id).maybeSingle()); if (r) j = (await comEstatisticas([{ ...r, autor: r.autor?.nome_criador }]))[0]; }
+      if (!j) return null;
+      j.comentarios = ok(await sb.from('comentarios_publicos').select('*').eq('jogo_id', id).order('criado_em', { ascending: false }));
+      return j;
+    },
+    async conteudoArquivo(j) { const url = sb.storage.from(BUCKET).getPublicUrl(j.arquivo_path).data.publicUrl; const r = await fetch(url); if (!r.ok) throw new Error('Não deu para carregar o arquivo do jogo.'); return r.text(); },
+    async meusJogos() { const u = exigirLogin(); return comEstatisticas(ok(await sb.from('jogos').select('*').eq('dono', u.id).order('criado_em'))); },
+    async todosOsNomes() { return ok(await sb.rpc('nomes_de_jogos')) || []; },
+    async salvarJogo(id, dados) {
+      const u = exigirLogin();
+      const campos = { nome: dados.nome, genero: dados.genero, tela: dados.tela, como_jogar: dados.como_jogar, equipe: dados.equipe || null, tipo: dados.tipo, url: dados.tipo === 'link' ? dados.url : null };
+      if (dados.tipo === 'arquivo' && dados.html) {
+        campos.arquivo_path = `${u.id}/jogos/${uid()}.html`;
+        campos.arquivo_hash = dados.arquivo_hash;
+        await subir(campos.arquivo_path, new Blob([dados.html], { type: 'text/plain' }), 'text/plain; charset=utf-8');
+      }
+      if (dados.capa_arquivo) campos.capa_url = await subir(`${u.id}/capas/${uid()}-${dados.capa_arquivo.name.replace(/[^a-z0-9.]/gi, '')}`, dados.capa_arquivo, dados.capa_arquivo.type);
+      if (!id) return ok(await sb.from('jogos').insert({ ...campos, dono: u.id }).select().single());
+      if (dados.tipo === 'link') campos.arquivo_path = null;
+      return ok(await sb.from('jogos').update(campos).eq('id', id).select().single());
+    },
+    async excluirJogo(id) {
+      const j = ok(await sb.from('jogos').select('arquivo_path').eq('id', id).maybeSingle());
+      ok(await sb.from('jogos').delete().eq('id', id));
+      if (j?.arquivo_path) await sb.storage.from(BUCKET).remove([j.arquivo_path]);
+    },
+    async verificar(id) { const r = await sb.functions.invoke('verificar-jogo', { body: { jogo_id: id } }); if (r.error) throw new Error('A verificação não respondeu. Tente de novo em instantes.'); return r.data; },
+    async votar(id, estrelas) { ok(await sb.rpc('votar', { p_jogo: id, p_aparelho: aparelho(), p_estrelas: estrelas })); },
+    async reagir(id, frase) { ok(await sb.rpc('reagir', { p_jogo: id, p_aparelho: aparelho(), p_frase: frase })); },
+    async comentar(id, texto) { const u = exigirLogin(); ok(await sb.from('comentarios').insert({ jogo_id: id, autor: u.id, texto })); },
+    async denunciar(jogoId, comentarioId, motivo) { ok(await sb.rpc('denunciar', { p_jogo: jogoId, p_comentario: comentarioId, p_motivo: motivo, p_aparelho: aparelho() })); },
+    async fila() {
+      const r = ok(await sb.from('jogos').select('*, autor:perfis(nome_criador,email,turma)').neq('situacao', 'publicado').order('criado_em'));
+      return comEstatisticas(r.map((j) => ({ ...j, autor: j.autor?.nome_criador, autor_email: j.autor?.email, turma: j.autor?.turma })));
+    },
+    async decidir(id, situacao, motivo) { ok(await sb.from('jogos').update({ situacao, motivo: motivo || null }).eq('id', id)); },
+    async denuncias() { return ok(await sb.from('denuncias').select('*, jogo:jogos(nome), comentario:comentarios(texto)').eq('resolvida', false).order('criado_em')).map((d) => ({ ...d, jogo_nome: d.jogo?.nome || '(excluído)', comentario_texto: d.comentario?.texto })); },
+    async resolverDenuncia(id) { ok(await sb.from('denuncias').update({ resolvida: true }).eq('id', id)); },
+    async ocultarComentario(id, oculto) { ok(await sb.from('comentarios').update({ oculto }).eq('id', id)); },
+    async contas() { const p = ok(await sb.from('perfis').select('*').order('criado_em')); const j = ok(await sb.from('jogos').select('dono')); return p.map((u) => ({ ...u, jogos: j.filter((x) => x.dono === u.id).length })); },
+    async bloquear(id, bloqueado) { ok(await sb.from('perfis').update({ bloqueado }).eq('id', id)); },
+    async verificarTodos() { const r = await sb.functions.invoke('verificar-jogo', { body: { todos: true } }); if (r.error) throw new Error('A verificação não respondeu.'); return r.data?.verificados || 0; }
+  };
+}
+function traduzErro(m) {
+  if (/duplicate key.*nome_criador/i.test(m)) return 'Esse nome de criador já existe. Escolha outro.';
+  if (/duplicate key.*nome/i.test(m)) return 'Já existe um jogo com esse nome. Escolha outro.';
+  if (/duplicate key.*url/i.test(m)) return 'Este link já foi cadastrado por outra conta.';
+  if (/duplicate key.*hash/i.test(m)) return 'Um arquivo igual a este já foi enviado.';
+  if (/Token has expired|invalid/i.test(m) && /otp|token/i.test(m)) return 'Código errado ou vencido. Confira e tente de novo.';
+  if (/rate limit/i.test(m)) return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
+  return m;
+}
+
+// ================== estado da tela ==================
+let api, sessao = null;
+const estado = { genero: 'Todos', tela: 'Todos', busca: '', cronometro: null, cadastro: { passo: 'email', email: '' } };
+const minhaNota = (id) => (ler('sg_meus_votos', {})[id] || 0);
+const minhaReacao = (id) => (ler('sg_minhas_reacoes', {})[id] || '');
+const guardarVotoLocal = (id, n) => { const v = ler('sg_meus_votos', {}); v[id] = n; guardar('sg_meus_votos', v); };
+const guardarReacaoLocal = (id, f) => { const v = ler('sg_minhas_reacoes', {}); if (v[id] === f) delete v[id]; else v[id] = f; guardar('sg_minhas_reacoes', v); };
+const ehProfessor = () => sessao?.perfil?.papel === 'professor';
+const perfilCompleto = () => !!sessao?.perfil?.nome_criador;
+
+function desenharTopo() {
+  const c = $('#contas');
+  if (!sessao) c.innerHTML = `<a class="btn" href="#/entrar">Entrar</a><a class="btn lar" href="#/entrar">Cadastrar e enviar jogo</a>`;
+  else c.innerHTML = `${ehProfessor() ? '<a class="btn" href="#/professor">Professor</a>' : ''}<a class="btn lar" href="#/painel">Meus jogos</a><button class="btn" type="button" data-acao="sair">Sair</button>`;
+  $('#faixa').innerHTML = api.modo === 'teste' ? `<div class="faixa-teste"><b>Modo teste:</b> os dados ficam só neste navegador. <button type="button" data-acao="zerar">Zerar dados de teste</button></div>` : '';
+}
+
+// ================== telas ==================
+function cardJogo(j, i = 0) {
+  return `<a class="card" style="--i:${i % 12}" href="#/jogo/${esc(j.id)}"><img class="capa" src="${esc(capa(j))}" alt=""><span class="info">
+<span style="display:flex;gap:6px;flex-wrap:wrap"><span class="selo">${esc(j.genero)}</span><span class="selo" style="background:#F4F6F9;color:#3A4250">${esc(j.tela)}</span></span>
+<b>${esc(j.nome)}</b><span class="muted">por ${esc(j.autor)}</span>
+<span style="font-size:14px">${j.votos ? `<span class="estrela">★</span> <b style="font-size:14px">${fmt(j.media)}</b> · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></span></a>`;
+}
+async function telaInicio() {
+  const app = $('#app');
+  const todos = comNotas(await api.listarJogos());
+  const g = estado.genero, t = estado.tela, b = normal(estado.busca);
+  const filtrados = todos.filter((j) => (g === 'Todos' || j.genero === g) && (t === 'Todos' || j.tela === t || j.tela === 'Os dois') && (!b || normal(j.nome).includes(b) || normal(j.autor).includes(b)));
+  const ranking = [...filtrados].sort(porNota);
+  const semana = [...todos].filter((j) => j.votos_semana > 0).sort((x, y) => y.nota_semana - x.nota_semana);
+  const destaque = semana[0] || [...todos].sort(porNota)[0];
+  const novos = [...filtrados].sort((x, y) => new Date(y.publicado_em) - new Date(x.publicado_em)).slice(0, 8);
+  const chip = (nome, ativo, acao) => `<button type="button" class="btn${ativo ? ' on' : ''}" aria-pressed="${ativo}" data-acao="${acao}" data-valor="${esc(nome)}">${esc(nome)}</button>`;
+  app.innerHTML = `
+${destaque ? `<section class="hero"><div class="txt"><p style="margin:0;font-size:14px;font-weight:700;letter-spacing:1.5px;color:#FF9852">${semana[0] ? 'Nº 1 DA SEMANA' : 'MAIS BEM AVALIADO'}</p>
+<h1 class="it">${esc(destaque.nome)}</h1><p style="margin:0;font-size:18px;max-width:460px">${esc(destaque.como_jogar)}</p>
+<p style="margin:0">${destaque.votos ? `<span style="color:#FF9852;font-size:20px">★</span> <b>${fmt(destaque.media)}</b> · ${destaque.votos} votos · ` : ''}${esc(destaque.genero)} · por ${esc(destaque.autor)}</p>
+<div><a class="btn lar" style="min-height:52px;font-size:18px" href="#/jogo/${esc(destaque.id)}">▶ Jogar agora</a></div></div>
+<div class="arte"><img src="${esc(capa(destaque))}" alt="Capa de ${esc(destaque.nome)}"></div></section>` : ''}
+<section class="secao" aria-label="Filtros"><div class="chips">${['Todos', ...GENEROS].map((n) => chip(n, n === g, 'genero')).join('')}</div>
+<div class="chips" style="align-items:center"><span style="font-weight:700;font-size:14px;margin-right:4px">Tela:</span>${['Todos', 'Celular', 'Computador'].map((n) => chip(n, n === t, 'tela')).join('')}</div></section>
+${estado.busca ? `<p style="margin:0">Busca: <b>${esc(estado.busca)}</b> · ${filtrados.length} jogo(s)</p>` : ''}
+<section class="secao"><h2>Mais bem avaliados</h2>
+${ranking.length ? `<div class="fileira">${ranking.slice(0, 5).map((j, i) => `<a class="top" style="--i:${i}" href="#/jogo/${esc(j.id)}"><span class="num" aria-hidden="true">${i + 1}</span>${cardJogo(j).replace(/^<a class="card"[^>]*>/, '<span class="card">').replace(/<\/a>$/, '</span>')}</a>`).join('')}</div>` : `<div class="vazio">Nenhum jogo nesse filtro ainda.</div>`}
+</section>
+${todos.length > 8 && novos.length > 1 ? `<section class="secao"><h2>Novos</h2><div class="grade">${novos.map(cardJogo).join('')}</div></section>` : ''}
+<section class="secao"><h2>Todos os jogos</h2>${ranking.length ? `<div class="grade">${ranking.map(cardJogo).join('')}</div>` : `<div class="vazio">Nenhum jogo encontrado. <a href="#/entrar">Envie o primeiro!</a></div>`}</section>`;
+}
+
+async function telaJogo(id) {
+  const app = $('#app');
+  const j = await api.jogo(id);
+  if (!j) { app.innerHTML = `<div class="vazio">Jogo não encontrado ou ainda em revisão. <a href="#/">Voltar aos jogos</a></div>`; return; }
+  const meu = sessao && sessao.perfil && j.dono === sessao.perfil.id;
+  const vertical = j.tela === 'Celular';
+  const nota = minhaNota(j.id), reac = minhaReacao(j.id);
+  const situacao = j.situacao && j.situacao !== 'publicado' ? `<p class="selo ${j.situacao === 'devolvido' ? 'dev' : 'rev'}" style="font-size:14px">Prévia: este jogo está "${nomeSituacao(j.situacao)}" e não aparece na vitrine.</p>` : '';
+  app.innerHTML = `${situacao}<div class="jogo">
+<section class="palco">
+<div class="tela-jogo ${vertical ? 'vertical' : 'horizontal'}" id="tela-jogo"><p style="color:#fff">Carregando o jogo…</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center">
+<span class="muted">Tela: <b>${esc(j.tela)}</b>${j.tipo === 'link' ? ` · hospedado em <b>${esc(j.url.replace(/^https:\/\//, '').replace(/\/$/, ''))}</b>` : ''}${j.autoria_ok ? ' · <span style="color:#1E6B35;font-weight:700">✓ autoria verificada</span>' : ''}</span>
+<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-acao="tela-cheia">⛶ Tela cheia</button>${j.tipo === 'link' ? `<a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener">Abrir em outra aba</a>` : ''}</span>
+</div></section>
+<aside>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="selo">${esc(j.genero)}</span></span>
+<h1 class="it" style="font-size:38px;line-height:1.1">${esc(j.nome)}</h1>
+<p style="margin:0" class="muted">por <b>${esc(j.autor)}</b>${j.equipe ? ` · equipe: ${esc(j.equipe)}` : ''}</p></div>
+<div class="caixa" style="padding:16px"><h2 style="font-size:17px">Como jogar</h2><p style="margin:6px 0 0">${esc(j.como_jogar)}</p></div>
+<div class="caixa" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:42px;font-weight:900;color:#002969">${j.votos ? fmt(j.media) : '–'}</span><span class="muted">${j.votos ? `de 5 · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></div>
+${j.situacao && j.situacao !== 'publicado' ? '<p class="muted" style="margin:0">A avaliação abre quando o jogo for publicado.</p>' : meu ? '<p class="muted" style="margin:0">Você não pode avaliar o próprio jogo.</p>' : `
+<h2 style="font-size:17px">Sua nota (não precisa de cadastro)</h2>
+<div class="estrelas" id="estrelas">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${n <= nota ? 'cheia' : ''}" data-acao="votar" data-valor="${n}" aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
+<p class="muted" style="margin:0" id="aviso-voto">${nota ? `Sua nota: ${nota} de 5. Pode mudar quando quiser.` : `Jogue um pouco: a avaliação libera em ${SEGUNDOS_PARA_AVALIAR} s.`}</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px">${REACOES.map((f) => `<button type="button" class="btn peq${reac === f ? ' on' : ''}" aria-pressed="${reac === f}" data-acao="reagir" data-valor="${esc(f)}">${esc(f)} · ${(j.reacoes || {})[f] || 0}</button>`).join('')}</div>`}
+</div>
+<div style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:17px">Comentários</h2>
+${(j.comentarios || []).map((c) => `<div class="comentario"${c.oculto ? ' style="opacity:.55"' : ''}><b>${esc(c.autor_nome)}</b> · ${esc(c.texto)} <button type="button" class="btn peq" style="min-height:30px;border:0;padding:0 4px;color:#5A6475;font-weight:500;text-decoration:underline" data-acao="denunciar-comentario" data-valor="${esc(c.id)}">Denunciar</button>${ehProfessor() ? ` <button type="button" class="btn peq" data-acao="ocultar-comentario" data-valor="${esc(c.id)}" data-oculto="${c.oculto ? '0' : '1'}">${c.oculto ? 'Mostrar' : 'Esconder'}</button>` : ''}</div>`).join('') || '<p class="muted" style="margin:0">Nenhum comentário ainda.</p>'}
+${sessao && perfilCompleto() ? `<form id="form-comentario" style="display:flex;flex-direction:column;gap:8px"><label class="campo">Seu comentário<textarea name="texto" rows="2" maxlength="300" required placeholder="Seja gentil e diga o que achou"></textarea></label><button class="btn prim" type="submit" style="align-self:flex-start">Comentar</button></form>` : '<p class="muted" style="margin:0"><a href="#/entrar">Entre</a> para escrever um comentário.</p>'}
+</div>
+<div id="denuncia"><button type="button" class="btn peq" style="border:0;color:#5A6475;text-decoration:underline;font-weight:500" data-acao="abrir-denuncia">Denunciar este jogo</button></div>
+</aside></div>`;
+  // carrega o jogo isolado
+  const palco = $('#tela-jogo');
+  const fr = document.createElement('iframe');
+  fr.title = 'Jogo ' + j.nome; fr.allow = 'fullscreen; autoplay; gamepad'; fr.setAttribute('allowfullscreen', '');
+  if (j.tipo === 'link') { fr.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-popups'); fr.src = j.url; }
+  else { fr.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); try { fr.srcdoc = comShim(await api.conteudoArquivo(j)); } catch (e) { palco.innerHTML = `<p style="color:#fff">${esc(e.message)}</p>`; return; } }
+  palco.innerHTML = ''; palco.appendChild(fr);
+  // libera as estrelas depois de 30 s jogando
+  const estrelas = $('#estrelas');
+  if (estrelas && !nota) {
+    let falta = SEGUNDOS_PARA_AVALIAR; estrelas.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    clearInterval(estado.cronometro);
+    estado.cronometro = setInterval(() => {
+      falta--; const av = $('#aviso-voto');
+      if (!av) { clearInterval(estado.cronometro); return; }
+      if (falta <= 0) { clearInterval(estado.cronometro); estrelas.querySelectorAll('button').forEach((b) => { b.disabled = false; }); av.textContent = 'Toque nas estrelas para dar sua nota.'; }
+      else av.textContent = `Jogue um pouco: a avaliação libera em ${falta} s.`;
+    }, 1000);
+  }
+}
+const nomeSituacao = (s) => ({ revisao: 'Em revisão', publicado: 'Publicado', devolvido: 'Devolvido', oculto: 'Oculto' }[s] || s);
+const classeSituacao = (s) => ({ revisao: 'rev', publicado: 'ok', devolvido: 'dev', oculto: 'oc' }[s]);
+
+function telaEntrar() {
+  const app = $('#app'); const c = estado.cadastro;
+  if (sessao && !perfilCompleto()) return telaPerfil();
+  if (sessao) { location.hash = '#/painel'; return; }
+  app.innerHTML = `<div class="entrar"><div class="lado-azul"><h1>Publique o seu jogo</h1><p style="margin:0;font-size:18px">Crie sua conta de criador para enviar até ${LIMITE} jogos. Para jogar e dar estrelas, não precisa de conta.</p><p class="muted" style="color:#C9D6EA;margin:0">Programa Jovem Aprendiz · SEST SENAT</p></div>
+<div class="lado-form">
+${c.passo === 'email' ? `<h2 style="font-size:26px">Entrar ou cadastrar</h2>
+<button class="btn" type="button" data-acao="google" style="min-height:52px">Continuar com Google${api.modo === 'teste' ? ' (simulado)' : ''}</button>
+<div style="display:flex;align-items:center;gap:10px;font-size:13px"><span style="flex:1;height:1px;background:#C9D6EA"></span>ou com outro e-mail<span style="flex:1;height:1px;background:#C9D6EA"></span></div>
+<form id="form-email" style="display:flex;flex-direction:column;gap:12px"><label class="campo">E-mail<input type="email" name="email" required autocomplete="email" placeholder="seuemail@exemplo.com" value="${esc(c.email)}"></label>
+<div id="msg-existe"></div><button class="btn prim" type="submit" style="min-height:52px">Enviar código</button></form>
+${api.modo === 'teste' ? `<div class="caixa" style="border-style:dashed;padding:14px;font-size:14px">Modo teste: <button class="btn peq" type="button" data-acao="prof-teste">Entrar como professor</button></div>` : ''}` : `
+<h2 style="font-size:26px">Confira seu e-mail</h2><p style="margin:0">Enviamos um código de 6 dígitos para <b>${esc(c.email)}</b>.${api.modo === 'teste' ? ` <br><span class="selo dev" style="font-size:14px">Modo teste: o código é ${esc(c.codigoTeste)}</span>` : ' Olhe também a caixa de spam.'}</p>
+<form id="form-codigo" style="display:flex;flex-direction:column;gap:12px"><label class="campo">Código<input class="codigo-input" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000"></label>
+<button class="btn prim" type="submit" style="min-height:52px">Confirmar</button></form>
+<p class="muted" style="margin:0"><button class="btn peq" type="button" data-acao="reenviar" id="reenviar" disabled>Reenviar código</button> <button class="btn peq" type="button" data-acao="trocar-email">Trocar e-mail</button></p>`}
+</div></div>`;
+  if (c.passo === 'codigo') { const r = $('#reenviar'); let s = 60; r.textContent = `Reenviar em ${s} s`; clearInterval(estado.cronometro); estado.cronometro = setInterval(() => { s--; if (!document.body.contains(r)) return clearInterval(estado.cronometro); if (s <= 0) { clearInterval(estado.cronometro); r.disabled = false; r.textContent = 'Reenviar código'; } else r.textContent = `Reenviar em ${s} s`; }, 1000); }
+}
+function telaPerfil() {
+  const p = sessao.perfil || {};
+  $('#app').innerHTML = `<div class="caixa" style="max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+<p style="margin:0;color:#1E6B35;font-weight:700">✓ Conta confirmada: ${esc(sessao.email)}</p><h1 style="font-size:28px">Seu perfil de criador</h1>
+<form id="form-perfil" style="display:flex;flex-direction:column;gap:14px">
+<label class="campo">Nome de criador (aparece nos jogos; não use sobrenome)<input name="nome_criador" required minlength="2" maxlength="30" value="${esc(p.nome_criador || '')}" placeholder="Ex.: Ana Clara"></label>
+<label class="campo">Turma<select name="turma">${TURMAS.map((t) => `<option${t === p.turma ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px"><input type="checkbox" required style="width:20px;height:20px;margin:2px 0 0"> Li e aceito as <a href="#/regras" target="_blank">regras da comunidade</a></label>
+<button class="btn lar" type="submit" style="min-height:52px">Salvar e ir ao painel</button></form></div>`;
+}
+
+async function telaPainel() {
+  if (!sessao) { location.hash = '#/entrar'; return; }
+  if (!perfilCompleto()) return telaPerfil();
+  const jogos = await api.meusJogos(); const total = jogos.length; const p = sessao.perfil;
+  const linhaMeta = `<meta name="senat-games" content="${p.codigo_autoria}">`;
+  $('#app').innerHTML = `
+<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between">
+<div style="display:flex;flex-direction:column;gap:8px;flex:1 1 340px"><h1 class="it" style="font-size:34px">Meus jogos</h1>
+<p style="margin:0;font-size:18px"><b style="font-size:28px;color:#002969">${total}</b> de ${LIMITE} jogos enviados · ${esc(p.nome_criador)} · ${esc(p.turma || '')}</p>
+<div class="barra" role="img" aria-label="${total} de ${LIMITE} jogos"><div style="width:${total * 10}%"></div></div></div>
+${total < LIMITE ? `<a class="btn lar" style="min-height:52px;font-size:17px" href="#/enviar">+ Enviar novo jogo</a>` : `<p style="margin:0;max-width:360px;padding:12px 14px;background:#FFE4D1;border-radius:2px;color:#002969"><b>Limite atingido.</b> Substitua ou exclua um jogo para enviar outro.</p>`}
+</div>
+<div class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">Seu código de autoria (para jogos por link)</h2>
+<p style="margin:0;font-size:15px">Cole esta linha dentro do <b>&lt;head&gt;</b> do index.html de cada jogo publicado no Vercel e publique de novo:</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><code class="meta" style="flex:1 1 320px">${esc(linhaMeta)}</code><button class="btn" type="button" data-acao="copiar" data-valor="${esc(linhaMeta)}">Copiar</button></div></div>
+${total ? `<div class="rolar"><table class="tabela"><thead><tr><th>Jogo</th><th>Situação</th><th>Nota</th><th>Ações</th></tr></thead><tbody>
+${jogos.map((j) => `<tr><td><b style="color:#002969">${esc(j.nome)}</b><br><span class="muted">${esc(j.genero)} · ${esc(j.tela)} · ${j.tipo === 'link' ? 'link' : 'arquivo'}</span></td>
+<td><span class="selo ${classeSituacao(j.situacao)}">${nomeSituacao(j.situacao)}</span>${j.motivo ? `<br><span class="muted">${esc(j.motivo)}</span>` : ''}${j.tipo === 'link' ? `<br><span class="muted">${api.modo === 'teste' ? 'autoria: conferida só no modo real' : j.autoria_ok ? '✓ autoria verificada' : '✗ autoria não verificada'}</span>` : ''}${(j.alertas || []).length ? `<br><span class="muted">${j.alertas.length} alerta(s) para o professor</span>` : ''}</td>
+<td>${j.votos ? `${fmt(j.media)} ★ · ${j.votos} votos` : '—'}</td>
+<td><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn peq" href="#/jogo/${esc(j.id)}">Ver</a><a class="btn peq" href="#/enviar/${esc(j.id)}">Editar ou substituir</a>${j.tipo === 'link' ? `<button class="btn peq" type="button" data-acao="verificar" data-valor="${esc(j.id)}">Verificar</button>` : ''}<button class="btn peq perigo" type="button" data-acao="excluir" data-valor="${esc(j.id)}" data-nome="${esc(j.nome)}">Excluir</button></span>
+<div id="excluir-${esc(j.id)}"></div></td></tr>`).join('')}
+</tbody></table></div>` : '<div class="vazio">Você ainda não enviou jogos. Toque em <b>+ Enviar novo jogo</b>.</div>'}
+<p class="muted" style="margin:0">Substituir troca o jogo e mantém as estrelas e os comentários (volta para revisão). Excluir apaga tudo. Jogos em revisão também contam no limite.</p>`;
+}
+
+async function telaEnviar(id) {
+  if (!sessao) { location.hash = '#/entrar'; return; }
+  if (!perfilCompleto()) return telaPerfil();
+  let j = null;
+  if (id) { j = (await api.meusJogos()).find((x) => x.id === id) || (ehProfessor() ? await api.jogo(id) : null); if (!j) { $('#app').innerHTML = '<div class="vazio">Jogo não encontrado.</div>'; return; } }
+  else if ((await api.meusJogos()).length >= LIMITE) { $('#app').innerHTML = '<div class="vazio"><b>Limite de 10 jogos atingido.</b> Exclua ou substitua um jogo no <a href="#/painel">painel</a>.</div>'; return; }
+  const tipo = j?.tipo || 'link';
+  const linhaMeta = `<meta name="senat-games" content="${sessao.perfil.codigo_autoria}">`;
+  $('#app').innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between"><h1 class="it" style="font-size:34px">${j ? 'Editar ou substituir jogo' : 'Enviar novo jogo'}</h1><a href="#/painel">← Meus jogos</a></div>
+<form id="form-jogo" class="colunas" data-id="${esc(id || '')}" data-tipo="${tipo}" data-tipo-original="${esc(j?.tipo || '')}">
+<div class="princ">
+<section class="caixa" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:20px">1. Como o jogo vai chegar?</h2>
+<div class="opcoes"><button type="button" class="opcao${tipo === 'link' ? ' on' : ''}" data-acao="tipo" data-valor="link" aria-pressed="${tipo === 'link'}"><b>Colar o link do Vercel</b>Para quem já publicou (ex.: meu-jogo.vercel.app)</button>
+<button type="button" class="opcao${tipo === 'arquivo' ? ' on' : ''}" data-acao="tipo" data-valor="arquivo" aria-pressed="${tipo === 'arquivo'}"><b>Enviar o arquivo</b>Um index.html com o jogo inteiro, até 5 MB</button></div>
+<div data-so="link" ${tipo === 'link' ? '' : 'hidden'}><label class="campo">Link do jogo publicado<input type="url" name="url" placeholder="https://meu-jogo.vercel.app" value="${esc(j?.url || '')}"></label><p class="muted" id="msg-link" style="margin:6px 0 0">Aceita endereços .vercel.app e .github.io. Use o endereço principal do projeto, que abre sem login.</p></div>
+<div data-so="arquivo" ${tipo === 'arquivo' ? '' : 'hidden'}><label class="campo">Arquivo do jogo (index.html)<input type="file" name="arquivo" accept=".html,.htm,text/html"></label><p class="muted" style="margin:6px 0 0">${j?.tipo === 'arquivo' ? 'Deixe vazio para manter o arquivo atual.' : 'Só o index.html, com HTML, CSS e JavaScript dentro.'}</p></div>
+</section>
+<section class="caixa" data-so="link" ${tipo === 'link' ? '' : 'hidden'} style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:20px">2. Prove que o jogo é seu</h2>
+<ol style="margin:0;padding-left:22px"><li>Copie a linha abaixo (o código é só da sua conta).</li><li>Cole dentro do <b>&lt;head&gt;</b> do index.html do jogo.</li><li>Publique de novo no Vercel. Depois de enviar, o sistema confere sozinho.</li></ol>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><code class="meta" style="flex:1 1 320px">${esc(linhaMeta)}</code><button class="btn" type="button" data-acao="copiar" data-valor="${esc(linhaMeta)}">Copiar</button></div></section>
+<section class="caixa" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:20px">Sobre o jogo</h2>
+<div class="form-grade">
+<label class="campo">Nome do jogo<input name="nome" required minlength="2" maxlength="30" value="${esc(j?.nome || '')}"></label>
+<label class="campo">Gênero<select name="genero">${GENEROS.map((x) => `<option${x === j?.genero ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+<label class="campo">Tela<select name="tela">${TELAS.map((x) => `<option value="${x}"${x === j?.tela ? ' selected' : ''}>${x === 'Celular' ? 'Celular (vertical)' : x === 'Computador' ? 'Computador (horizontal)' : 'Os dois'}</option>`).join('')}</select></label>
+<label class="campo">Equipe (opcional)<input name="equipe" maxlength="120" placeholder="Nomes de criador dos colegas" value="${esc(j?.equipe || '')}"></label></div>
+<label class="campo">Como jogar (objetivo e controles)<textarea name="como_jogar" rows="2" required minlength="10" maxlength="200">${esc(j?.como_jogar || '')}</textarea></label>
+<label class="campo">Capa quadrada (opcional, PNG ou JPG até 500 KB)<input type="file" name="capa" accept="image/png,image/jpeg,image/webp"></label>
+</section></div>
+<div class="lado">
+<section class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">Checagem automática</h2><div class="checks" id="checks"><p class="muted" style="margin:0">Depois de enviar, o sistema confere autoria e cópia. Os alertas vão para o professor.</p></div></section>
+<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;background:#fff;border-radius:4px;padding:14px"><input type="checkbox" name="declaro" required style="width:20px;height:20px;margin:2px 0 0;flex:0 0 20px"> Declaro que fiz este jogo com minha equipe e não copiei jogos, personagens ou marcas de outras empresas.</label>
+<button class="btn lar" type="submit" style="min-height:54px;font-size:17px" id="btn-enviar">${j ? 'Salvar e mandar para revisão' : 'Enviar para o professor revisar'}</button>
+<p class="muted" style="margin:0">Alertas não bloqueiam o envio: o professor vê cada um e decide.</p>
+</div></form>`;
+}
+
+async function telaProfessor(aba = 'fila') {
+  if (!ehProfessor()) { $('#app').innerHTML = '<div class="vazio">Área só para professores.</div>'; return; }
+  const abas = { fila: 'Fila de revisão', denuncias: 'Denúncias', contas: 'Contas' };
+  let corpo = '';
+  if (aba === 'fila') {
+    const fila = await api.fila();
+    corpo = `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" type="button" data-acao="verificar-todos">Verificar de novo todos os links</button><span class="muted">Confere o código de autoria e as checagens de cópia.</span></div>
+${fila.length ? fila.map((j) => `<div class="caixa" style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:baseline"><h2 style="font-size:22px">${esc(j.nome)}</h2><span class="selo ${classeSituacao(j.situacao)}">${nomeSituacao(j.situacao)}</span></div>
+<p class="muted" style="margin:0">por <b>${esc(j.autor)}</b> (${esc(j.autor_email || '')}, ${esc(j.turma || '')}) · ${esc(j.genero)} · ${esc(j.tela)} · ${j.tipo === 'link' ? `link: <a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.url)}</a>` : 'arquivo enviado'}</p>
+<p style="margin:0"><b>Como jogar:</b> ${esc(j.como_jogar)}</p>
+<div class="checks"><div><span class="i" style="color:${j.autoria_ok ? '#1E6B35' : '#A33A12'}">${j.autoria_ok ? '✓' : '!'}</span><span>${j.tipo === 'arquivo' ? 'Autoria: arquivo enviado pela própria conta' : api.modo === 'teste' ? 'Autoria: no modo teste o link não é conferido (no modo real o servidor abre o link e procura o código)' : j.autoria_ok ? 'Código de autoria encontrado no link' : 'Código de autoria NÃO encontrado no link'}</span></div>
+${(j.alertas || []).map((a) => `<div><span class="i" style="color:#A33A12">!</span><span>${esc(a.texto)}</span></div>`).join('') || '<div><span class="i" style="color:#1E6B35">✓</span><span>Nenhum alerta de cópia</span></div>'}</div>
+${j.motivo ? `<p class="muted" style="margin:0">Motivo registrado: ${esc(j.motivo)}</p>` : ''}
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn" href="#/jogo/${esc(j.id)}">Testar o jogo</a><button class="btn prim" type="button" data-acao="publicar" data-valor="${esc(j.id)}">Publicar</button>
+<input id="motivo-${esc(j.id)}" placeholder="Motivo para devolver (o aluno vê)" style="flex:1 1 220px;min-height:44px"><button class="btn perigo" type="button" data-acao="devolver" data-valor="${esc(j.id)}">Devolver</button></div></div>`).join('') : '<div class="vazio">Nenhum jogo esperando revisão.</div>'}`;
+  } else if (aba === 'denuncias') {
+    const ds = await api.denuncias();
+    corpo = ds.length ? `<div class="rolar"><table class="tabela"><thead><tr><th>Jogo</th><th>O quê</th><th>Motivo</th><th>Ações</th></tr></thead><tbody>${ds.map((d) => `<tr><td><a href="#/jogo/${esc(d.jogo_id)}">${esc(d.jogo_nome)}</a></td><td>${d.comentario_id ? `Comentário: “${esc(d.comentario_texto || '')}”` : 'O jogo'}</td><td>${esc(d.motivo)}</td>
+<td><span style="display:flex;gap:6px;flex-wrap:wrap">${d.comentario_id ? `<button class="btn peq" type="button" data-acao="ocultar-comentario" data-valor="${esc(d.comentario_id)}" data-oculto="1">Esconder comentário</button>` : `<button class="btn peq" type="button" data-acao="ocultar-jogo" data-valor="${esc(d.jogo_id)}">Tirar jogo da vitrine</button>`}<button class="btn peq" type="button" data-acao="resolver" data-valor="${esc(d.id)}">Marcar como resolvida</button></span></td></tr>`).join('')}</tbody></table></div>` : '<div class="vazio">Nenhuma denúncia aberta.</div>';
+  } else {
+    const cs = await api.contas();
+    corpo = `<div class="rolar"><table class="tabela"><thead><tr><th>Criador</th><th>E-mail</th><th>Turma</th><th>Jogos</th><th>Ações</th></tr></thead><tbody>${cs.map((u) => `<tr><td><b>${esc(u.nome_criador || '(sem perfil)')}</b>${u.papel === 'professor' ? ' <span class="selo">professor</span>' : ''}</td><td>${esc(u.email)}</td><td>${esc(u.turma || '')}</td><td>${u.jogos}</td>
+<td>${u.papel === 'professor' ? '' : `<button class="btn peq ${u.bloqueado ? '' : 'perigo'}" type="button" data-acao="bloquear" data-valor="${esc(u.id)}" data-bloq="${u.bloqueado ? '0' : '1'}">${u.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  $('#app').innerHTML = `<h1 class="it" style="font-size:34px">Painel do professor</h1>
+<div class="chips">${Object.entries(abas).map(([k, v]) => `<a class="btn${k === aba ? ' on' : ''}" href="#/professor/${k}">${v}</a>`).join('')}</div>${corpo}`;
+}
+
+function telaRegras() {
+  $('#app').innerHTML = `<div class="caixa" style="max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px">
+<h1 class="it" style="font-size:32px">Regras da comunidade</h1>
+<ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px"><li><b>Respeito sempre.</b> Nada de ofensas, apelidos maldosos ou palavrões nos jogos e comentários.</li>
+<li><b>O jogo é seu.</b> Só envie jogos feitos por você e sua equipe.</li>
+<li><b>Nada de marcas e personagens de outras empresas</b> (Mario, Sonic, Pokémon, Minecraft, Roblox…). Crie os seus!</li>
+<li><b>Sem violência pesada</b> e sem conteúdo impróprio para menores.</li>
+<li><b>Nada de dados pessoais</b> dentro do jogo: telefone, endereço, fotos de pessoas.</li>
+<li><b>Viu algo errado?</b> Toque em Denunciar. Com 3 denúncias, o item sai do ar até o professor olhar.</li></ol>
+<h2 style="font-size:22px;margin-top:8px">Privacidade</h2>
+<p style="margin:0">Guardamos só o seu e-mail, o nome de criador e a turma. Na vitrine aparece apenas o nome de criador. Votos de quem não tem conta são anônimos. Para apagar sua conta e seus dados, fale com o professor.</p></div>`;
+}
+
+// ================== rotas ==================
+const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// troca de tela suave: View Transitions quando o navegador tem; senão, um fade simples
+function transicao(desenhar) {
+  if (document.startViewTransition && !semMovimento()) {
+    const t = document.startViewTransition(desenhar);
+    t.ready.catch(() => {}); t.finished.catch(() => {}); // pular uma animação não é erro
+    return t.updateCallbackDone.catch(() => {});
+  }
+  return Promise.resolve(desenhar()).then(() => { const app = $('#app'); app.classList.remove('entra'); void app.offsetWidth; app.classList.add('entra'); });
+}
+let rotaAtual = '';
+async function rota() {
+  clearInterval(estado.cronometro);
+  const mesmaPagina = rotaAtual === (location.hash || '#/'); rotaAtual = location.hash || '#/';
+  await transicao(() => desenharRota(mesmaPagina));
+}
+async function desenharRota(mesmaPagina) {
+  const [, pag, arg] = (location.hash || '#/').split('/');
+  try {
+    if (!pag) await telaInicio();
+    else if (pag === 'jogo') await telaJogo(arg);
+    else if (pag === 'entrar') telaEntrar();
+    else if (pag === 'painel') await telaPainel();
+    else if (pag === 'enviar') await telaEnviar(arg);
+    else if (pag === 'professor') await telaProfessor(arg || 'fila');
+    else if (pag === 'regras') telaRegras();
+    else await telaInicio();
+  } catch (e) { console.error(e); $('#app').innerHTML = `<div class="vazio">Algo deu errado: ${esc(e.message)} <a href="#/">Voltar</a></div>`; }
+  if (!mesmaPagina) window.scrollTo(0, 0);
+}
+async function atualizarSessao() { sessao = await api.sessao(); desenharTopo(); }
+
+// ================== ações (cliques e formulários) ==================
+// a capa clicada "vira" a tela do jogo
+document.addEventListener('click', (ev) => {
+  const link = ev.target.closest('a[href^="#/jogo/"]');
+  if (!link || !document.startViewTransition) return;
+  document.querySelectorAll('img.capa, .hero .arte img').forEach((x) => { x.style.viewTransitionName = ''; });
+  const img = link.querySelector('img.capa') || (link.closest('.hero') && $('.hero .arte img'));
+  if (img) img.style.viewTransitionName = 'palco';
+}, true);
+document.addEventListener('click', async (ev) => {
+  const el = ev.target.closest('[data-acao]'); if (!el) return;
+  const acao = el.dataset.acao, v = el.dataset.valor;
+  try {
+    if (acao === 'genero') { estado.genero = v; await transicao(telaInicio); }
+    else if (acao === 'tela') { estado.tela = v; await transicao(telaInicio); }
+    else if (acao === 'sair') { await api.sair(); await atualizarSessao(); location.hash = '#/'; }
+    else if (acao === 'zerar') { if (api.zerar) { api.zerar(); guardar('sg_meus_votos', {}); guardar('sg_minhas_reacoes', {}); await atualizarSessao(); avisar('Dados de teste zerados.'); rota(); } }
+    else if (acao === 'google') { await api.entrarGoogle(); if (api.modo === 'teste') { await atualizarSessao(); rota(); } }
+    else if (acao === 'prof-teste') { await api.entrarProfessorTeste(); await atualizarSessao(); location.hash = '#/professor'; }
+    else if (acao === 'trocar-email') { estado.cadastro = { passo: 'email', email: estado.cadastro.email }; telaEntrar(); }
+    else if (acao === 'reenviar') { const r = await api.enviarCodigo(estado.cadastro.email); estado.cadastro.codigoTeste = r.codigoTeste; avisar('Enviamos um novo código.'); telaEntrar(); }
+    else if (acao === 'votar') {
+      const n = +v; const id = location.hash.split('/')[2];
+      await api.votar(id, n); guardarVotoLocal(id, n);
+      document.querySelectorAll('#estrelas button').forEach((b, i) => b.classList.toggle('cheia', i < n));
+      $('#aviso-voto').textContent = `Valeu! Sua nota: ${n} de 5. Pode mudar quando quiser.`;
+    }
+    else if (acao === 'reagir') { const id = location.hash.split('/')[2]; await api.reagir(id, v); guardarReacaoLocal(id, v); await telaJogo(id); }
+    else if (acao === 'tela-cheia') { const f = $('#tela-jogo iframe'); if (f?.requestFullscreen) f.requestFullscreen(); }
+    else if (acao === 'abrir-denuncia' || acao === 'denunciar-comentario') {
+      const alvo = acao === 'denunciar-comentario' ? v : '';
+      $('#denuncia').innerHTML = `<form id="form-denuncia" data-comentario="${esc(alvo)}" class="caixa" style="padding:14px;display:flex;flex-direction:column;gap:10px"><b>${alvo ? 'Denunciar comentário' : 'Denunciar este jogo'}</b><select name="motivo">${MOTIVOS_DENUNCIA.map((m) => `<option>${m}</option>`).join('')}</select><button class="btn perigo" type="submit">Enviar denúncia</button></form>`;
+      $('#denuncia').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    else if (acao === 'ocultar-comentario') { await api.ocultarComentario(v, el.dataset.oculto === '1'); avisar('Comentário atualizado.'); rota(); }
+    else if (acao === 'copiar') { try { await navigator.clipboard.writeText(v); avisar('Copiado! Cole no <head> do index.html.'); } catch (e) { avisar('Selecione a linha e copie com Ctrl+C.'); } }
+    else if (acao === 'tipo') {
+      const f = $('#form-jogo'); f.dataset.tipo = v;
+      f.querySelectorAll('[data-acao="tipo"]').forEach((b) => { b.classList.toggle('on', b.dataset.valor === v); b.setAttribute('aria-pressed', b.dataset.valor === v); });
+      f.querySelectorAll('[data-so]').forEach((s) => { s.hidden = s.dataset.so !== v; });
+    }
+    else if (acao === 'verificar') { el.disabled = true; el.textContent = 'Verificando…'; const r = await api.verificar(v); avisar(api.modo === 'teste' ? 'Modo teste: checagem de cópia feita; o código de autoria só é conferido no modo real.' : r.autoria_ok ? 'Autoria verificada!' : 'Código de autoria não encontrado. Cole a linha no <head> e publique de novo.', !r.autoria_ok); telaPainel(); }
+    else if (acao === 'excluir') {
+      $('#excluir-' + v).innerHTML = `<form class="form-excluir" data-id="${esc(v)}" data-nome="${esc(el.dataset.nome)}" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><label class="campo" style="font-weight:500">Digite <b>${esc(el.dataset.nome)}</b> para excluir<input name="conf" autocomplete="off"></label><button class="btn peq perigo" type="submit">Excluir de vez</button></form>`;
+    }
+    else if (acao === 'publicar') { await api.decidir(v, 'publicado'); avisar('Jogo publicado na vitrine!'); telaProfessor('fila'); }
+    else if (acao === 'devolver') { const m = $('#motivo-' + v).value.trim(); if (!m) { avisar('Escreva o motivo para o aluno.', true); return; } await api.decidir(v, 'devolvido', m); avisar('Jogo devolvido ao aluno.'); telaProfessor('fila'); }
+    else if (acao === 'ocultar-jogo') { await api.decidir(v, 'oculto', 'Retirado pelo professor após denúncia'); avisar('Jogo tirado da vitrine.'); telaProfessor('denuncias'); }
+    else if (acao === 'resolver') { await api.resolverDenuncia(v); telaProfessor('denuncias'); }
+    else if (acao === 'bloquear') { await api.bloquear(v, el.dataset.bloq === '1'); telaProfessor('contas'); }
+    else if (acao === 'verificar-todos') { el.disabled = true; el.textContent = 'Verificando…'; const n = await api.verificarTodos(); avisar(`${n} link(s) verificado(s).`); telaProfessor('fila'); }
+  } catch (e) { avisar(e.message, true); if (el.disabled) el.disabled = false; }
+});
+
+document.addEventListener('submit', async (ev) => {
+  const f = ev.target; ev.preventDefault();
+  const botao = f.querySelector('[type=submit]'); if (botao) botao.disabled = true;
+  try {
+    if (f.id === 'form-email') {
+      const email = f.email.value.trim().toLowerCase(); estado.cadastro.email = email;
+      const existe = await api.emailExiste(email);
+      if (existe) avisar('Esse e-mail já tem conta. Vamos mandar um código para você entrar — não criamos outra.');
+      const r = await api.enviarCodigo(email);
+      estado.cadastro = { passo: 'codigo', email, codigoTeste: r.codigoTeste }; telaEntrar();
+    }
+    else if (f.id === 'form-codigo') { await api.confirmarCodigo(estado.cadastro.email, f.codigo.value); estado.cadastro = { passo: 'email', email: '' }; await atualizarSessao(); location.hash = perfilCompleto() ? '#/painel' : '#/entrar'; if (!perfilCompleto()) telaPerfil(); }
+    else if (f.id === 'form-perfil') { await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = '#/painel'; }
+    else if (f.id === 'form-comentario') { const id = location.hash.split('/')[2]; await api.comentar(id, f.texto.value.trim()); avisar('Comentário publicado.'); await telaJogo(id); }
+    else if (f.id === 'form-denuncia') { const id = location.hash.split('/')[2]; await api.denunciar(id, f.dataset.comentario || null, f.motivo.value); $('#denuncia').innerHTML = '<p class="muted">Denúncia enviada. Obrigado! O professor vai olhar.</p>'; }
+    else if (f.classList.contains('form-excluir')) {
+      if (f.conf.value.trim() !== f.dataset.nome) { avisar('O nome não confere. Digite exatamente o nome do jogo.', true); if (botao) botao.disabled = false; return; }
+      await api.excluirJogo(f.dataset.id); avisar('Jogo excluído.'); telaPainel();
+    }
+    else if (f.id === 'form-jogo') await enviarJogo(f);
+  } catch (e) { avisar(e.message, true); }
+  if (botao && document.body.contains(botao)) botao.disabled = false;
+});
+
+document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'busca') { estado.busca = ev.target.value; if ((location.hash || '#/') === '#/' || location.hash === '') telaInicio(); else location.hash = '#/'; }
+  if (ev.target.name === 'url') { const m = $('#msg-link'); const u = ev.target.value.trim(); if (!m) return; if (!u) { m.textContent = 'Aceita endereços .vercel.app e .github.io.'; m.style.color = ''; } else if (linkValido(u)) { m.textContent = '✓ Endereço válido'; m.style.color = '#1E6B35'; } else { m.textContent = 'Esse endereço não parece um link do Vercel. Ex.: https://meu-jogo.vercel.app'; m.style.color = '#A33A12'; } }
+});
+
+async function enviarJogo(f) {
+  const id = f.dataset.id || null, tipo = f.dataset.tipo;
+  const dados = { tipo, nome: f.nome.value.trim(), genero: f.genero.value, tela: f.tela.value, como_jogar: f.como_jogar.value.trim(), equipe: f.equipe.value.trim() };
+  if (tipo === 'link') {
+    dados.url = f.url.value.trim().replace(/\/$/, '');
+    if (!linkValido(dados.url)) throw new Error('Cole um link que comece com https:// e termine em .vercel.app (ou .github.io).');
+  } else {
+    const arq = f.arquivo.files[0];
+    if (arq) {
+      if (arq.size > MAX_ARQUIVO) throw new Error('O arquivo passa de 5 MB. Diminua imagens e sons.');
+      if (!/\.html?$/i.test(arq.name)) throw new Error('Envie o arquivo index.html do jogo.');
+      dados.html = await lerArquivo(arq, false); dados.arquivo_hash = await sha256(dados.html);
+    } else if (!id || f.dataset.tipoOriginal !== 'arquivo') throw new Error('Escolha o arquivo index.html do jogo.');
+  }
+  const capaArq = f.capa.files[0];
+  if (capaArq) { if (capaArq.size > MAX_CAPA) throw new Error('A capa passa de 500 KB.'); dados.capa_arquivo = capaArq; }
+  // checagem rápida antes de enviar (o servidor repete)
+  const outros = (await api.todosOsNomes()).filter((o) => o.id !== id);
+  const alertas = checarCopia({ ...dados, html: dados.html }, outros);
+  const box = $('#checks');
+  box.innerHTML = alertas.length ? alertas.map((a) => `<div><span class="i" style="color:#A33A12">!</span><span>${esc(a.texto)}</span></div>`).join('') : '<div><span class="i" style="color:#1E6B35">✓</span><span>Nenhum alerta de cópia no nome e no arquivo</span></div>';
+  const jogo = await api.salvarJogo(id, dados);
+  box.insertAdjacentHTML('beforeend', '<div><span class="i">…</span><span>Conferindo autoria e cópia no servidor…</span></div>');
+  let r = { autoria_ok: jogo.autoria_ok, alertas: [] };
+  try { r = await api.verificar(jogo.id); } catch (e) { avisar('Jogo enviado, mas a verificação não respondeu. Use "Verificar" no painel.', true); }
+  avisar(tipo === 'link' && !r.autoria_ok && api.modo !== 'teste' ? 'Jogo enviado! Mas o código de autoria não foi encontrado: cole a linha no <head> e toque em Verificar no painel.' : 'Jogo enviado para o professor revisar!');
+  location.hash = '#/painel';
+}
+
+// ================== início ==================
+async function iniciar() {
+  const cfg = window.SENAT_CONFIG || {};
+  try { api = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY ? await criarModoSupabase(cfg) : criarModoTeste(); await api.iniciar(); }
+  catch (e) { console.error(e); api = criarModoTeste(); avisar('Não deu para conectar ao Supabase. Abrindo em modo teste.', true); }
+  api.aoMudarSessao(async () => { await atualizarSessao(); if (sessao && !perfilCompleto() && api.modo === 'supabase') location.hash = '#/entrar'; });
+  await atualizarSessao();
+  if (sessao && !perfilCompleto()) location.hash = '#/entrar';
+  addEventListener('hashchange', rota);
+  rota();
+}
+iniciar();
+</script>
+</body>
+</html>
