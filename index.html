@@ -165,6 +165,10 @@ header.topo{view-transition-name:topo}footer.rodape{view-transition-name:rodape}
 .tela-jogo:fullscreen .sair-cheia,.tela-jogo.cheia .sair-cheia{display:flex;position:absolute;top:12px;right:12px;z-index:2;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid #fff;border-radius:4px;background:rgba(0,0,0,.6);color:#fff;font-weight:700;cursor:pointer}
 body.sem-rolar{overflow:hidden}
 @media (max-width:600px){.tela-jogo:fullscreen .sair-cheia,.tela-jogo.cheia .sair-cheia{top:8px;right:8px;width:40px;min-height:40px;padding:0;justify-content:center;border-radius:50%;opacity:.75}.sair-cheia .txt{display:none}}
+#app.quieto *{animation:none!important}
+.novo-dado{animation:sg-brilho 1.6s ease}
+@keyframes sg-brilho{0%{background-color:#FFE3CC}100%{background-color:transparent}}
+.aviso-versao{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:900;border:2px solid var(--tinta);background:var(--laranja);color:var(--azul-escuro);font-weight:800;border-radius:999px;padding:10px 18px;cursor:pointer;box-shadow:0 4px 0 var(--tinta)}
 @keyframes sg-sair{to{opacity:0;transform:translateY(-10px)}}
 @keyframes sg-entrar{from{opacity:0;transform:translateY(16px)}}
 @keyframes sg-surgir{from{opacity:0;transform:translateY(18px) scale(.97)}}
@@ -632,9 +636,11 @@ function cardJogo(j, i = 0) {
 <b>${esc(j.nome)}</b><span class="muted">por ${esc(j.autor)}</span>
 <span style="font-size:14px">${j.votos ? `<span class="estrela">★</span> <b style="font-size:14px">${fmt(j.media)}</b> · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></span></a>`;
 }
-async function telaInicio() {
+async function telaInicio(jaBuscados) {
   const app = $('#app');
-  const todos = comNotas(await api.listarJogos());
+  const lista = jaBuscados || await api.listarJogos();
+  estado.assinaturaVitrine = assinaturaJogos(lista);
+  const todos = comNotas(lista);
   const g = estado.genero, t = estado.tela, b = normal(estado.busca);
   const filtrados = todos.filter((j) => (g === 'Todos' || j.genero === g) && (t === 'Todos' || j.tela === t || j.tela === 'Os dois') && (!b || normal(j.nome).includes(b) || normal(j.autor).includes(b)));
   const ranking = [...filtrados].sort(porNota);
@@ -679,7 +685,7 @@ async function telaJogo(id) {
 <p style="margin:0" class="muted">por <b>${esc(j.autor)}</b>${j.equipe ? ` · equipe: ${esc(j.equipe)}` : ''}</p></div>
 <div class="caixa" style="padding:16px"><h2 style="font-size:17px">Como jogar</h2><p style="margin:6px 0 0">${esc(j.como_jogar)}</p></div>
 <div class="caixa" style="padding:16px;display:flex;flex-direction:column;gap:10px">
-<div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:42px;font-weight:900;color:#002969">${j.votos ? fmt(j.media) : '–'}</span><span class="muted">${j.votos ? `de 5 · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></div>
+<div id="placar">${htmlPlacar(j)}</div>
 ${j.situacao && j.situacao !== 'publicado' ? '<p class="muted" style="margin:0">A avaliação abre quando o jogo for publicado.</p>' : meu ? '<p class="muted" style="margin:0">Você não pode avaliar o próprio jogo.</p>' : `
 <h2 style="font-size:17px">Sua nota (não precisa de cadastro)</h2>
 <div class="estrelas" id="estrelas">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${n <= nota ? 'cheia' : ''}" data-acao="votar" data-valor="${n}" aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
@@ -687,11 +693,14 @@ ${j.situacao && j.situacao !== 'publicado' ? '<p class="muted" style="margin:0">
 <div style="display:flex;flex-wrap:wrap;gap:8px">${REACOES.map((f) => `<button type="button" class="btn peq${reac === f ? ' on' : ''}" aria-pressed="${reac === f}" data-acao="reagir" data-valor="${esc(f)}">${esc(f)} · ${(j.reacoes || {})[f] || 0}</button>`).join('')}</div>`}
 </div>
 <div style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:17px">Comentários</h2>
-${(j.comentarios || []).map((c) => `<div class="comentario"${c.oculto ? ' style="opacity:.55"' : ''}><b>${esc(c.autor_nome)}</b> · ${esc(c.texto)} <button type="button" class="btn peq" style="min-height:30px;border:0;padding:0 4px;color:#5A6475;font-weight:500;text-decoration:underline" data-acao="denunciar-comentario" data-valor="${esc(c.id)}">Denunciar</button>${ehProfessor() ? ` <button type="button" class="btn peq" data-acao="ocultar-comentario" data-valor="${esc(c.id)}" data-oculto="${c.oculto ? '0' : '1'}">${c.oculto ? 'Mostrar' : 'Esconder'}</button>` : ''}</div>`).join('') || '<p class="muted" style="margin:0">Nenhum comentário ainda.</p>'}
+<div id="lista-comentarios" style="display:flex;flex-direction:column;gap:10px">${htmlComentarios(j)}</div>
 ${sessao && perfilCompleto() ? `<form id="form-comentario" style="display:flex;flex-direction:column;gap:8px"><label class="campo">Seu comentário<textarea name="texto" rows="2" maxlength="300" required placeholder="Seja gentil e diga o que achou"></textarea></label><button class="btn prim" type="submit" style="align-self:flex-start">Comentar</button></form>` : '<p class="muted" style="margin:0"><a href="#/entrar">Entre</a> para escrever um comentário.</p>'}
 </div>
 <div id="denuncia"><button type="button" class="btn peq" style="border:0;color:#5A6475;text-decoration:underline;font-weight:500" data-acao="abrir-denuncia">Denunciar este jogo</button></div>
 </aside></div>`;
+  // guarda o que foi desenhado, para a atualização ao vivo comparar
+  if ($('#placar')) $('#placar').dataset.h = htmlPlacar(j);
+  if ($('#lista-comentarios')) $('#lista-comentarios').dataset.h = htmlComentarios(j);
   // carrega o jogo isolado
   const palco = $('#tela-jogo');
   const fr = document.createElement('iframe');
@@ -1050,6 +1059,58 @@ document.addEventListener('input', (ev) => {
   if (ev.target.name === 'url') { const m = $('#msg-link'); const u = ev.target.value.trim(); if (!m) return; if (!u) { m.textContent = 'Aceita endereços .vercel.app e .github.io.'; m.style.color = ''; } else if (linkValido(u)) { m.textContent = '✓ Endereço válido'; m.style.color = '#1E6B35'; } else { m.textContent = 'Esse endereço não parece um link do Vercel. Ex.: https://meu-jogo.vercel.app'; m.style.color = '#A33A12'; } }
 });
 
+// ---------- Atualização ao vivo (discreta) ----------
+const htmlPlacar = (j) => `<div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:42px;font-weight:900;color:#002969">${j.votos ? fmt(j.media) : '–'}</span><span class="muted">${j.votos ? `de 5 · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></div>`;
+const htmlComentarios = (j) => (j.comentarios || []).map((c) => `<div class="comentario"${c.oculto ? ' style="opacity:.55"' : ''}><b>${esc(c.autor_nome)}</b> · ${esc(c.texto)} <button type="button" class="btn peq" style="min-height:30px;border:0;padding:0 4px;color:#5A6475;font-weight:500;text-decoration:underline" data-acao="denunciar-comentario" data-valor="${esc(c.id)}">Denunciar</button>${ehProfessor() ? ` <button type="button" class="btn peq" data-acao="ocultar-comentario" data-valor="${esc(c.id)}" data-oculto="${c.oculto ? '0' : '1'}">${c.oculto ? 'Mostrar' : 'Esconder'}</button>` : ''}</div>`).join('') || '<p class="muted" style="margin:0">Nenhum comentário ainda.</p>';
+// "impressão digital" da lista: só redesenha se algo mudou de verdade
+const assinaturaJogos = (lista) => JSON.stringify((lista || []).map((j) => [j.id, j.nome, j.votos, j.media, j.votos_semana, j.media_semana, j.capa_url, j.reacoes]));
+const AO_VIVO_MS = 30000; // a cada 30 segundos
+let ultimoMexer = Date.now();
+['pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, () => { ultimoMexer = Date.now(); }, { passive: true, capture: true }));
+const digitando = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'busca'; };
+let atualizandoAgora = false;
+async function atualizarAoVivo() {
+  if (document.hidden || atualizandoAgora || digitando()) return;
+  const [, pag, arg] = (location.hash || '#/').split('/');
+  atualizandoAgora = true;
+  try {
+    if (!pag) {
+      const lista = await api.listarJogos();
+      if ((location.hash || '#/') !== '#/' && location.hash !== '') return; // mudou de página no meio
+      if (assinaturaJogos(lista) === estado.assinaturaVitrine) return; // nada novo
+      const y = scrollY, app = $('#app');
+      app.classList.add('quieto');
+      await telaInicio(lista);
+      scrollTo(0, y);
+      setTimeout(() => app.classList.remove('quieto'), 50);
+    } else if (pag === 'jogo' && arg) {
+      const j = await api.jogo(arg);
+      if (!j || !location.hash.startsWith('#/jogo/' + arg)) return;
+      const placar = $('#placar'); if (placar) { const h = htmlPlacar(j); if (placar.dataset.h !== h) { placar.innerHTML = h; placar.dataset.h = h; brilhar(placar); } }
+      document.querySelectorAll('[data-acao="reagir"]').forEach((bt) => { const t = `${bt.dataset.valor} · ${(j.reacoes || {})[bt.dataset.valor] || 0}`; if (bt.textContent !== t) { bt.textContent = t; brilhar(bt); } });
+      const lc = $('#lista-comentarios'); if (lc) { const h = htmlComentarios(j); if (lc.dataset.h !== h) { lc.innerHTML = h; lc.dataset.h = h; brilhar(lc); } }
+    }
+  } catch (e) { /* sem internet: tenta de novo na próxima */ } finally { atualizandoAgora = false; }
+}
+function brilhar(el) { el.classList.remove('novo-dado'); void el.offsetWidth; el.classList.add('novo-dado'); }
+setInterval(atualizarAoVivo, AO_VIVO_MS);
+window.senatDepurar = { atualizarAoVivo, api: () => api }; // para testes no console
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { atualizarAoVivo(); verificarVersao(); } });
+// Versão nova do site publicada? Avisa e recarrega quando a pessoa estiver parada na vitrine
+let versaoSite = null;
+async function verificarVersao() {
+  if (!api || api.modo === 'teste' || location.protocol === 'file:') return;
+  try {
+    const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
+    const t = await r.text(); let h = 0; for (let i = 0; i < t.length; i += 7) h = (h * 31 + t.charCodeAt(i)) | 0;
+    if (versaoSite === null) { versaoSite = h; return; }
+    if (h === versaoSite) return;
+    const parado = Date.now() - ultimoMexer > 60000, naVitrine = !location.hash || location.hash === '#/';
+    if (parado && naVitrine && !digitando()) location.reload();
+    else if (!$('#aviso-versao')) { const d = document.createElement('button'); d.id = 'aviso-versao'; d.type = 'button'; d.className = 'aviso-versao'; d.textContent = '↻ Site atualizado · toque para ver'; d.onclick = () => location.reload(); document.body.appendChild(d); }
+  } catch (e) { /* sem internet */ }
+}
+setTimeout(verificarVersao, 8000); setInterval(verificarVersao, 5 * 60000);
 // Tela cheia do jogo: tenta a tela cheia do navegador; se o aparelho não deixar (iPhone, por exemplo), ocupa a janela toda
 function telaCheia() {
   const palco = $('#tela-jogo'); if (!palco) return;
