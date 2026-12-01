@@ -1,0 +1,18 @@
+# Reserva: acorda o Supabase a cada 3 dias (a Vercel já faz isso todo dia).
+# Obs.: o GitHub desliga agendamentos de repositórios públicos sem nenhum commit por 60 dias.
+name: Acordar Supabase
+on:
+  schedule:
+    - cron: '43 11 */3 * *'
+  workflow_dispatch:
+jobs:
+  acordar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chamar acordar()
+        run: |
+          curl -fsS -X POST "https://jwqlpkgjowvhhllbtdcc.supabase.co/rest/v1/rpc/acordar" \
+            -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp3cWxwa2dqb3d2aGhsbGJ0ZGNjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMzQ3NDUsImV4cCI6MjExMTcxMDc0NX0.8V3HAORtxI5pXjPvDx4l8pIND05rVRFGtKPpEVZwQg8" \
+            -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp3cWxwa2dqb3d2aGhsbGJ0ZGNjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMzQ3NDUsImV4cCI6MjExMTcxMDc0NX0.8V3HAORtxI5pXjPvDx4l8pIND05rVRFGtKPpEVZwQg8" \
+            -H "Content-Type: application/json" \
+            -d '{"p_origem":"github-actions"}'

@@ -380,3 +380,27 @@ end $function$;
 --   if new.capa_url is null or btrim(new.capa_url) = '' then
 --     raise exception 'Envie a imagem da capa do jogo (um print da tela de início).';
 --   end if;
+
+-- ============================================================
+-- BATIMENTO (manter o projeto grátis acordado)
+-- O Supabase pausa projetos grátis após 7 dias sem uso do banco.
+-- /api/acordar (Vercel, 1x por dia) e .github/workflows/acordar-supabase.yml (a cada 3 dias) chamam acordar().
+-- ============================================================
+create table if not exists public.batimento (
+  id int primary key default 1 check (id = 1),
+  ultimo timestamptz not null default now(),
+  origem text,
+  total bigint not null default 0
+);
+alter table public.batimento enable row level security;
+create or replace function public.acordar(p_origem text default 'desconhecida')
+returns timestamptz language plpgsql security definer set search_path to 'public' as $$
+declare agora timestamptz := now();
+begin
+  insert into public.batimento (id, ultimo, origem, total) values (1, agora, left(p_origem, 40), 1)
+  on conflict (id) do update set ultimo = agora, origem = left(p_origem, 40), total = public.batimento.total + 1;
+  perform count(*) from public.jogos;
+  return agora;
+end $$;
+revoke all on function public.acordar(text) from public;
+grant execute on function public.acordar(text) to anon, authenticated;
