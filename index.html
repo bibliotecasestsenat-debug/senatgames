@@ -29,7 +29,7 @@ button,input,select,textarea{font:inherit}
 .btn.peq{min-height:38px;padding:0 12px;font-size:14px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.on{background:var(--azul);border-color:var(--azul);color:#fff}
-input[type=text],input[type=email],input[type=url],input:not([type]),select,textarea{width:100%;min-height:46px;padding:8px 12px;border:2px solid var(--linha);border-radius:4px;background:#fff;color:var(--texto)}
+input[type=text],input[type=email],input[type=url],input[type=password],input:not([type]),select,textarea{width:100%;min-height:46px;padding:8px 12px;border:2px solid var(--linha);border-radius:4px;background:#fff;color:var(--texto)}
 input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:3px solid var(--laranja);outline-offset:1px}
 label.campo{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
 .caixa{background:#fff;border:2px solid var(--tinta);border-radius:4px;padding:20px}
@@ -333,13 +333,31 @@ function criarModoTeste() {
       db.sessao = u.id; salvar(); avisarSessao();
     },
     async emailExiste(email) { return db.usuarios.some((u) => u.email === email.toLowerCase()); },
-    async enviarCodigo(email) { const codigo = String(Math.floor(100000 + Math.random() * 900000)); memoria.codigo = { email: email.toLowerCase(), codigo }; return { codigoTeste: codigo }; },
-    async confirmarCodigo(email, codigo) {
-      const c = memoria.codigo; if (!c || c.email !== email.toLowerCase() || c.codigo !== codigo.trim()) throw new Error('Código errado ou vencido. Confira e tente de novo.');
-      let u = db.usuarios.find((x) => x.email === c.email);
-      if (!u) { u = { id: uid(), email: c.email, nome_criador: null, turma: null, papel: 'aluno', bloqueado: false, codigo_autoria: 'SG-' + Math.random().toString(36).slice(2, 8).toUpperCase() }; db.usuarios.push(u); }
+    async entrarSenha(email, senha) {
+      const u = db.usuarios.find((x) => x.email === email.toLowerCase());
+      if (!u || !u.senha || u.senha !== await sha256(senha)) throw new Error('E-mail ou senha errados.');
+      if (!u.confirmado) { const e = new Error('Confirme seu e-mail antes de entrar.'); e.naoConfirmado = true; throw e; }
       db.sessao = u.id; salvar(); avisarSessao();
     },
+    async criarConta(email, senha) {
+      email = email.toLowerCase();
+      if (db.usuarios.some((x) => x.email === email)) throw new Error('Já existe uma conta com esse e-mail. Entre com sua senha.');
+      db.usuarios.push({ id: uid(), email, senha: await sha256(senha), confirmado: false, nome_criador: null, turma: null, papel: 'aluno', bloqueado: false, codigo_autoria: 'SG-' + Math.random().toString(36).slice(2, 8).toUpperCase() });
+      salvar(); return this.reenviarConfirmacao(email);
+    },
+    async reenviarConfirmacao(email) { const codigo = String(Math.floor(100000 + Math.random() * 900000)); memoria.codigo = { email: email.toLowerCase(), codigo }; return { codigoTeste: codigo }; },
+    async confirmarCadastro(email, codigo) {
+      const c = memoria.codigo; if (!c || c.email !== email.toLowerCase() || c.codigo !== codigo.trim()) throw new Error('Código errado ou vencido. Confira e tente de novo.');
+      const u = db.usuarios.find((x) => x.email === c.email); if (!u) throw new Error('Conta não encontrada.');
+      u.confirmado = true; db.sessao = u.id; salvar(); avisarSessao();
+    },
+    async esqueciSenha(email) { if (!db.usuarios.some((x) => x.email === email.toLowerCase())) return {}; return this.reenviarConfirmacao(email); },
+    async confirmarRecuperacao(email, codigo) {
+      const c = memoria.codigo; if (!c || c.email !== email.toLowerCase() || c.codigo !== codigo.trim()) throw new Error('Código errado ou vencido. Confira e tente de novo.');
+      const u = db.usuarios.find((x) => x.email === c.email); if (!u) throw new Error('Conta não encontrada.');
+      u.confirmado = true; db.sessao = u.id; salvar(); avisarSessao();
+    },
+    async novaSenha(senha) { const u = exigirLogin(); u.senha = await sha256(senha); salvar(); },
     async entrarProfessorTeste() {
       let u = db.usuarios.find((x) => x.email === 'professor@exemplo.com');
       if (!u) { u = { id: uid(), email: 'professor@exemplo.com', nome_criador: 'Professor', turma: 'Professor', papel: 'professor', bloqueado: false, codigo_autoria: 'SG-PROF00' }; db.usuarios.push(u); }
@@ -444,12 +462,31 @@ async function criarModoSupabase(cfg) {
   return {
     modo: 'supabase',
     async iniciar() { await carregarPerfil(); },
-    aoMudarSessao(f) { sb.auth.onAuthStateChange(() => { setTimeout(async () => { await carregarPerfil(); f(); }, 0); }); },
+    aoMudarSessao(f) { sb.auth.onAuthStateChange((evento) => { setTimeout(async () => { await carregarPerfil(); f(evento); }, 0); }); },
     async sessao() { return sessaoAtual ? { email: sessaoAtual.user.email, perfil: perfilAtual || {} } : null; },
     async entrarGoogle() { ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } })); },
     async emailExiste(email) { return !!ok(await sb.rpc('email_cadastrado', { p_email: email })); },
-    async enviarCodigo(email) { ok(await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } })); return {}; },
-    async confirmarCodigo(email, codigo) { ok(await sb.auth.verifyOtp({ email, token: codigo.trim(), type: 'email' })); await carregarPerfil(); },
+    async entrarSenha(email, senha) {
+      const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+      if (error) {
+        if (/not confirmed/i.test(error.message)) { const e = new Error('Confirme seu e-mail antes de entrar.'); e.naoConfirmado = true; throw e; }
+        if (/invalid login/i.test(error.message)) throw new Error('E-mail ou senha errados. Se você criou a conta só com o link do e-mail ou pelo Google, toque em "Esqueci minha senha" para criar uma senha.');
+        throw new Error(traduzErro(error.message));
+      }
+      await carregarPerfil();
+    },
+    async criarConta(email, senha) {
+      const { data, error } = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) throw new Error(traduzErro(error.message));
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('Já existe uma conta com esse e-mail. Entre com sua senha.');
+      if (data.session) await carregarPerfil(); // projeto sem confirmação: já entra
+      return { jaEntrou: !!data.session };
+    },
+    async reenviarConfirmacao(email) { ok(await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } })); return {}; },
+    async confirmarCadastro(email, codigo) { ok(await sb.auth.verifyOtp({ email, token: codigo.trim(), type: 'email' })); await carregarPerfil(); },
+    async esqueciSenha(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); return {}; },
+    async confirmarRecuperacao(email, codigo) { ok(await sb.auth.verifyOtp({ email, token: codigo.trim(), type: 'recovery' })); await carregarPerfil(); },
+    async novaSenha(senha) { ok(await sb.auth.updateUser({ password: senha })); },
     async salvarPerfil(p) { const u = exigirLogin(); ok(await sb.from('perfis').update({ nome_criador: p.nome_criador.trim(), turma: p.turma }).eq('id', u.id)); await carregarPerfil(); },
     async sair() { await sb.auth.signOut(); sessaoAtual = null; perfilAtual = null; },
     async listarJogos() { return ok(await sb.from('jogos_publicos').select('*')).map((j) => ({ ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} })); },
@@ -507,12 +544,16 @@ function traduzErro(m) {
   if (/duplicate key.*hash/i.test(m)) return 'Um arquivo igual a este já foi enviado.';
   if (/Token has expired|invalid/i.test(m) && /otp|token/i.test(m)) return 'Código errado ou vencido. Confira e tente de novo.';
   if (/rate limit/i.test(m)) return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
+  if (/password should be at least/i.test(m)) return 'A senha precisa ter pelo menos 8 caracteres.';
+  if (/same as the old|different from the old/i.test(m)) return 'A nova senha precisa ser diferente da anterior.';
+  if (/weak|pwned|leaked/i.test(m)) return 'Essa senha é fácil de adivinhar. Escolha outra, misturando letras e números.';
+  if (/invalid.*email|email.*invalid/i.test(m)) return 'Esse e-mail não parece válido. Confira se está escrito certo.';
   return m;
 }
 
 // ================== estado da tela ==================
 let api, sessao = null;
-const estado = { genero: 'Todos', tela: 'Todos', busca: '', cronometro: null, cadastro: { passo: 'email', email: '' } };
+const estado = { genero: 'Todos', tela: 'Todos', busca: '', cronometro: null, cadastro: { passo: 'entrar', email: '' } };
 const minhaNota = (id) => (ler('sg_meus_votos', {})[id] || 0);
 const minhaReacao = (id) => (ler('sg_minhas_reacoes', {})[id] || '');
 const guardarVotoLocal = (id, n) => { const v = ler('sg_meus_votos', {}); v[id] = n; guardar('sg_meus_votos', v); };
@@ -522,7 +563,7 @@ const perfilCompleto = () => !!sessao?.perfil?.nome_criador;
 
 function desenharTopo() {
   const c = $('#contas');
-  if (!sessao) c.innerHTML = `<a class="btn" href="#/entrar">Entrar</a><a class="btn lar" href="#/entrar">Cadastrar e enviar jogo</a>`;
+  if (!sessao) c.innerHTML = `<a class="btn" href="#/entrar">Entrar</a><a class="btn lar" href="#/entrar/criar">Cadastrar e enviar jogo</a>`;
   else c.innerHTML = `${ehProfessor() ? '<a class="btn" href="#/professor">Professor</a>' : ''}<a class="btn lar" href="#/painel">Meus jogos</a><button class="btn" type="button" data-acao="sair">Sair</button>`;
   $('#faixa').innerHTML = api.modo === 'teste' ? `<div class="faixa-teste"><b>Modo teste:</b> os dados ficam só neste navegador. <button type="button" data-acao="zerar">Zerar dados de teste</button></div>` : '';
 }
@@ -617,25 +658,55 @@ ${sessao && perfilCompleto() ? `<form id="form-comentario" style="display:flex;f
 const nomeSituacao = (s) => ({ revisao: 'Em revisão', publicado: 'Publicado', devolvido: 'Devolvido', oculto: 'Oculto' }[s] || s);
 const classeSituacao = (s) => ({ revisao: 'rev', publicado: 'ok', devolvido: 'dev', oculto: 'oc' }[s]);
 
+const campoSenha = (nome, rotulo, auto) => `<label class="campo">${rotulo}<span style="display:flex;gap:6px"><input type="password" name="${nome}" required minlength="8" autocomplete="${auto}" placeholder="Mínimo de 8 caracteres" style="flex:1"><button class="btn peq" type="button" data-acao="ver-senha" aria-label="Mostrar senha">Ver</button></span></label>`;
+const botaoGoogle = (texto) => `<button class="btn-google" type="button" data-acao="google"><img src="google-g.svg" width="20" height="20" alt="" onerror="this.remove()"><span>${texto}</span></button>
+<p class="muted" style="margin:-8px 0 0;text-align:center">Use sua conta do Gmail${api.modo === 'teste' ? ' · no modo teste o Google é simulado' : ''}.</p>
+<div style="display:flex;align-items:center;gap:10px;font-size:13px"><span style="flex:1;height:1px;background:#C9D6EA"></span>ou com e-mail e senha<span style="flex:1;height:1px;background:#C9D6EA"></span></div>`;
 function telaEntrar() {
   const app = $('#app'); const c = estado.cadastro;
+  if (c.passo === 'nova-senha' && sessao) return desenharEntrar(c);
   if (sessao && !perfilCompleto()) return telaPerfil();
   if (sessao) { location.hash = '#/painel'; return; }
-  app.innerHTML = `<div class="entrar"><div class="lado-azul"><h1>Publique o seu jogo</h1><p style="margin:0;font-size:18px">Crie sua conta de criador para enviar até ${LIMITE} jogos. Para jogar e dar estrelas, não precisa de conta.</p><p class="muted" style="color:#C9D6EA;margin:0">Programa Jovem Aprendiz · SEST SENAT</p></div>
-<div class="lado-form">
-${c.passo === 'email' ? `<h2 style="font-size:26px">Entrar ou cadastrar</h2>
-<button class="btn-google" type="button" data-acao="google"><img src="google-g.svg" width="20" height="20" alt="" onerror="this.remove()"><span>Cadastrar ou entrar com o Google</span></button>
-<p class="muted" style="margin:-8px 0 0;text-align:center">Use sua conta do Gmail${api.modo === 'teste' ? ' · no modo teste o Google é simulado' : ''}.</p>
-<div style="display:flex;align-items:center;gap:10px;font-size:13px"><span style="flex:1;height:1px;background:#C9D6EA"></span>ou com outro e-mail<span style="flex:1;height:1px;background:#C9D6EA"></span></div>
-<form id="form-email" style="display:flex;flex-direction:column;gap:12px"><label class="campo">E-mail<input type="email" name="email" required autocomplete="email" placeholder="seuemail@exemplo.com" value="${esc(c.email)}"></label>
-<div id="msg-existe"></div><button class="btn prim" type="submit" style="min-height:52px">Enviar código</button></form>
-${api.modo === 'teste' ? `<div class="caixa" style="border-style:dashed;padding:14px;font-size:14px">Modo teste: <button class="btn peq" type="button" data-acao="prof-teste">Entrar como professor</button></div>` : ''}` : `
-<h2 style="font-size:26px">Confira seu e-mail</h2>${api.modo === 'teste' ? `<p style="margin:0">Enviamos um código de 6 dígitos para <b>${esc(c.email)}</b>. <br><span class="selo dev" style="font-size:14px">Modo teste: o código é ${esc(c.codigoTeste)}</span></p>` : `<p style="margin:0">Enviamos um e-mail para <b>${esc(c.email)}</b>. Abra e toque no link <b>Sign in</b>: você entra direto no Senat Games. Não chegou? Olhe a caixa de spam.</p><p class="muted" style="margin:0">Se o e-mail trouxer um código de 6 dígitos, digite aqui:</p>`}
-<form id="form-codigo" style="display:flex;flex-direction:column;gap:12px"><label class="campo">Código<input class="codigo-input" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000"></label>
-<button class="btn prim" type="submit" style="min-height:52px">Confirmar</button></form>
-<p class="muted" style="margin:0"><button class="btn peq" type="button" data-acao="reenviar" id="reenviar" disabled>Reenviar código</button> <button class="btn peq" type="button" data-acao="trocar-email">Trocar e-mail</button></p>`}
-</div></div>`;
-  if (c.passo === 'codigo') { const r = $('#reenviar'); let s = 60; r.textContent = `Reenviar em ${s} s`; clearInterval(estado.cronometro); estado.cronometro = setInterval(() => { s--; if (!document.body.contains(r)) return clearInterval(estado.cronometro); if (s <= 0) { clearInterval(estado.cronometro); r.disabled = false; r.textContent = 'Reenviar código'; } else r.textContent = `Reenviar em ${s} s`; }, 1000); }
+  desenharEntrar(c);
+}
+function desenharEntrar(c) {
+  const codigoTeste = api.modo === 'teste' && c.codigoTeste ? `<br><span class="selo dev" style="font-size:14px">Modo teste: o código é ${esc(c.codigoTeste)}</span>` : '';
+  let corpo = '';
+  if (c.passo === 'criar') corpo = `<h2 style="font-size:26px">Criar conta</h2>${botaoGoogle('Cadastrar com o Google')}
+<form id="form-criar" style="display:flex;flex-direction:column;gap:12px" novalidate>
+<label class="campo">E-mail<input type="email" name="email" required autocomplete="email" placeholder="seuemail@exemplo.com" value="${esc(c.email)}"></label>
+${campoSenha('senha', 'Crie uma senha', 'new-password')}${campoSenha('senha2', 'Repita a senha', 'new-password')}
+<button class="btn lar" type="submit" style="min-height:52px">Criar conta</button></form>
+<p class="muted" style="margin:0">Vamos mandar um código para o seu e-mail (Gmail, Outlook, Yahoo ou outro) para confirmar que ele existe.</p>
+<p style="margin:0">Já tem conta? <button class="btn peq" type="button" data-acao="passo" data-valor="entrar">Entrar</button></p>`;
+  else if (c.passo === 'confirmar') corpo = `<h2 style="font-size:26px">Confirme seu e-mail</h2>
+<p style="margin:0">Enviamos um e-mail para <b>${esc(c.email)}</b>. Digite o código de 6 dígitos ${api.modo === 'teste' ? '' : 'ou toque no link de confirmação do e-mail. Não chegou? Olhe o spam.'}${codigoTeste}</p>
+<form id="form-confirmar" style="display:flex;flex-direction:column;gap:12px"><label class="campo">Código<input class="codigo-input" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000"></label>
+<button class="btn prim" type="submit" style="min-height:52px">Confirmar e entrar</button></form>
+<p class="muted" style="margin:0"><button class="btn peq" type="button" data-acao="reenviar" id="reenviar" disabled>Reenviar</button> <button class="btn peq" type="button" data-acao="passo" data-valor="entrar">Voltar</button></p>`;
+  else if (c.passo === 'esqueci') corpo = `<h2 style="font-size:26px">Esqueci minha senha</h2>
+<p style="margin:0">Digite seu e-mail. Vamos mandar um código para você criar uma senha nova.</p>
+<form id="form-esqueci" style="display:flex;flex-direction:column;gap:12px"><label class="campo">E-mail<input type="email" name="email" required autocomplete="email" value="${esc(c.email)}"></label>
+<button class="btn prim" type="submit" style="min-height:52px">Enviar código</button></form>
+<p style="margin:0"><button class="btn peq" type="button" data-acao="passo" data-valor="entrar">Voltar</button></p>`;
+  else if (c.passo === 'recuperar') corpo = `<h2 style="font-size:26px">Confira seu e-mail</h2>
+<p style="margin:0">Se existir uma conta com <b>${esc(c.email)}</b>, enviamos um código ${api.modo === 'teste' ? '' : 'e um link'} para criar a senha nova.${codigoTeste}</p>
+<form id="form-recuperar" style="display:flex;flex-direction:column;gap:12px"><label class="campo">Código<input class="codigo-input" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000"></label>
+<button class="btn prim" type="submit" style="min-height:52px">Continuar</button></form>
+<p style="margin:0"><button class="btn peq" type="button" data-acao="passo" data-valor="esqueci">Voltar</button></p>`;
+  else if (c.passo === 'nova-senha') corpo = `<h2 style="font-size:26px">Crie sua senha nova</h2>
+<form id="form-nova-senha" style="display:flex;flex-direction:column;gap:12px" novalidate>${campoSenha('senha', 'Senha nova', 'new-password')}${campoSenha('senha2', 'Repita a senha', 'new-password')}
+<button class="btn lar" type="submit" style="min-height:52px">Salvar senha e entrar</button></form>`;
+  else corpo = `<h2 style="font-size:26px">Entrar</h2>${botaoGoogle('Entrar com o Google')}
+<form id="form-entrar" style="display:flex;flex-direction:column;gap:12px" novalidate>
+<label class="campo">E-mail<input type="email" name="email" required autocomplete="email" placeholder="seuemail@exemplo.com" value="${esc(c.email)}"></label>
+${campoSenha('senha', 'Senha', 'current-password')}
+<button class="btn prim" type="submit" style="min-height:52px">Entrar</button></form>
+<p style="margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn peq" type="button" data-acao="passo" data-valor="esqueci">Esqueci minha senha</button><span class="muted">Ainda não tem conta?</span><button class="btn peq lar" type="button" data-acao="passo" data-valor="criar">Criar conta</button></p>
+${api.modo === 'teste' ? `<div class="caixa" style="border-style:dashed;padding:14px;font-size:14px">Modo teste: <button class="btn peq" type="button" data-acao="prof-teste">Entrar como professor</button></div>` : ''}`;
+  $('#app').innerHTML = `<div class="entrar"><div class="lado-azul"><h1>Publique o seu jogo</h1><p style="margin:0;font-size:18px">Crie sua conta de criador para enviar até ${LIMITE} jogos. Para jogar e dar estrelas, não precisa de conta.</p><p class="muted" style="color:#C9D6EA;margin:0">Programa Jovem Aprendiz · SEST SENAT</p></div>
+<div class="lado-form">${corpo}</div></div>`;
+  if (c.passo === 'confirmar') { const r = $('#reenviar'); let s = 60; r.textContent = `Reenviar em ${s} s`; clearInterval(estado.cronometro); estado.cronometro = setInterval(() => { s--; if (!document.body.contains(r)) return clearInterval(estado.cronometro); if (s <= 0) { clearInterval(estado.cronometro); r.disabled = false; r.textContent = 'Reenviar e-mail'; } else r.textContent = `Reenviar em ${s} s`; }, 1000); }
 }
 function telaPerfil() {
   const p = sessao.perfil || {};
@@ -774,7 +845,7 @@ async function desenharRota(mesmaPagina) {
   try {
     if (!pag) await telaInicio();
     else if (pag === 'jogo') await telaJogo(arg);
-    else if (pag === 'entrar') telaEntrar();
+    else if (pag === 'entrar') { if (arg === 'criar' || arg === 'entrar') estado.cadastro = { passo: arg, email: '' }; telaEntrar(); }
     else if (pag === 'painel') await telaPainel();
     else if (pag === 'enviar') await telaEnviar(arg);
     else if (pag === 'professor') await telaProfessor(arg || 'fila');
@@ -804,8 +875,9 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'zerar') { if (api.zerar) { api.zerar(); guardar('sg_meus_votos', {}); guardar('sg_minhas_reacoes', {}); await atualizarSessao(); avisar('Dados de teste zerados.'); rota(); } }
     else if (acao === 'google') { await api.entrarGoogle(); if (api.modo === 'teste') { await atualizarSessao(); rota(); } }
     else if (acao === 'prof-teste') { await api.entrarProfessorTeste(); await atualizarSessao(); location.hash = '#/professor'; }
-    else if (acao === 'trocar-email') { estado.cadastro = { passo: 'email', email: estado.cadastro.email }; telaEntrar(); }
-    else if (acao === 'reenviar') { const r = await api.enviarCodigo(estado.cadastro.email); estado.cadastro.codigoTeste = r.codigoTeste; avisar('Enviamos um novo código.'); telaEntrar(); }
+    else if (acao === 'passo') { const em = ($('#app input[name=email]') || {}).value || estado.cadastro.email; estado.cadastro = { passo: v, email: em }; await transicao(() => desenharEntrar(estado.cadastro)); }
+    else if (acao === 'ver-senha') { const i = el.previousElementSibling; const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; el.textContent = ver ? 'Ocultar' : 'Ver'; el.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha'); }
+    else if (acao === 'reenviar') { const r = await api.reenviarConfirmacao(estado.cadastro.email); estado.cadastro.codigoTeste = r.codigoTeste; avisar('Enviamos um novo e-mail.'); desenharEntrar(estado.cadastro); }
     else if (acao === 'votar') {
       const n = +v; const id = location.hash.split('/')[2];
       await api.votar(id, n); guardarVotoLocal(id, n);
@@ -843,14 +915,29 @@ document.addEventListener('submit', async (ev) => {
   const f = ev.target; ev.preventDefault();
   const botao = f.querySelector('[type=submit]'); if (botao) botao.disabled = true;
   try {
-    if (f.id === 'form-email') {
-      const email = f.email.value.trim().toLowerCase(); estado.cadastro.email = email;
-      const existe = await api.emailExiste(email);
-      if (existe) avisar('Esse e-mail já tem conta. Vamos mandar um código para você entrar — não criamos outra.');
-      const r = await api.enviarCodigo(email);
-      estado.cadastro = { passo: 'codigo', email, codigoTeste: r.codigoTeste }; telaEntrar();
+    const senhaOk = () => {
+      if (f.senha.value.length < 8) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
+      if (f.senha2 && f.senha.value !== f.senha2.value) throw new Error('As duas senhas estão diferentes.');
+    };
+    const emailOk = () => { const e = f.email.value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) throw new Error('Digite um e-mail válido, por exemplo nome@gmail.com.'); return e; };
+    const depoisDeEntrar = async () => { estado.cadastro = { passo: 'entrar', email: '' }; await atualizarSessao(); if (perfilCompleto()) location.hash = '#/painel'; else { location.hash = '#/entrar'; telaPerfil(); } };
+    if (f.id === 'form-entrar') {
+      const email = emailOk(); if (!f.senha.value) throw new Error('Digite sua senha.');
+      try { await api.entrarSenha(email, f.senha.value); }
+      catch (e) { if (e.naoConfirmado) { const r = await api.reenviarConfirmacao(email); estado.cadastro = { passo: 'confirmar', email, codigoTeste: r.codigoTeste }; desenharEntrar(estado.cadastro); avisar('Seu e-mail ainda não foi confirmado. Mandamos um novo código.'); return; } throw e; }
+      await depoisDeEntrar();
     }
-    else if (f.id === 'form-codigo') { await api.confirmarCodigo(estado.cadastro.email, f.codigo.value); estado.cadastro = { passo: 'email', email: '' }; await atualizarSessao(); location.hash = perfilCompleto() ? '#/painel' : '#/entrar'; if (!perfilCompleto()) telaPerfil(); }
+    else if (f.id === 'form-criar') {
+      const email = emailOk(); senhaOk();
+      if (await api.emailExiste(email)) throw new Error('Já existe uma conta com esse e-mail. Toque em "Entrar" e use sua senha (ou "Esqueci minha senha").');
+      const r = await api.criarConta(email, f.senha.value);
+      if (r.jaEntrou) return depoisDeEntrar();
+      estado.cadastro = { passo: 'confirmar', email, codigoTeste: r.codigoTeste }; await transicao(() => desenharEntrar(estado.cadastro));
+    }
+    else if (f.id === 'form-confirmar') { await api.confirmarCadastro(estado.cadastro.email, f.codigo.value); avisar('E-mail confirmado!'); await depoisDeEntrar(); }
+    else if (f.id === 'form-esqueci') { const email = emailOk(); const r = await api.esqueciSenha(email); estado.cadastro = { passo: 'recuperar', email, codigoTeste: r.codigoTeste }; await transicao(() => desenharEntrar(estado.cadastro)); }
+    else if (f.id === 'form-recuperar') { await api.confirmarRecuperacao(estado.cadastro.email, f.codigo.value); await atualizarSessao(); estado.cadastro = { passo: 'nova-senha', email: estado.cadastro.email }; desenharEntrar(estado.cadastro); }
+    else if (f.id === 'form-nova-senha') { senhaOk(); await api.novaSenha(f.senha.value); avisar('Senha salva! Da próxima vez, entre com e-mail e senha.'); await depoisDeEntrar(); }
     else if (f.id === 'form-perfil') { await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = '#/painel'; }
     else if (f.id === 'form-comentario') { const id = location.hash.split('/')[2]; await api.comentar(id, f.texto.value.trim()); avisar('Comentário publicado.'); await telaJogo(id); }
     else if (f.id === 'form-denuncia') { const id = location.hash.split('/')[2]; await api.denunciar(id, f.dataset.comentario || null, f.motivo.value); $('#denuncia').innerHTML = '<p class="muted">Denúncia enviada. Obrigado! O professor vai olhar.</p>'; }
@@ -902,7 +989,11 @@ async function iniciar() {
   const cfg = window.SENAT_CONFIG || {};
   try { api = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY ? await criarModoSupabase(cfg) : criarModoTeste(); await api.iniciar(); }
   catch (e) { console.error(e); api = criarModoTeste(); avisar('Não deu para conectar ao Supabase. Abrindo em modo teste.', true); }
-  api.aoMudarSessao(async () => { await atualizarSessao(); if (sessao && !perfilCompleto() && api.modo === 'supabase') location.hash = '#/entrar'; });
+  api.aoMudarSessao(async (evento) => {
+    await atualizarSessao();
+    if (evento === 'PASSWORD_RECOVERY') { estado.cadastro = { passo: 'nova-senha', email: sessao?.email || '' }; location.hash = '#/entrar'; desenharEntrar(estado.cadastro); return; }
+    if (sessao && !perfilCompleto() && api.modo === 'supabase' && estado.cadastro.passo !== 'nova-senha') location.hash = '#/entrar';
+  });
   await atualizarSessao();
   if (sessao && !perfilCompleto()) location.hash = '#/entrar';
   addEventListener('hashchange', rota);
