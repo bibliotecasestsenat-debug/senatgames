@@ -495,3 +495,13 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- para Jovem Aprendiz (controle no site). relatorio_regioes() ganhou a lista "vinculos".
 -- O site pede num pop-up obrigatório o que faltar: nascimento, vínculo/turma e local.
 -- ============================================================
+
+-- ============================================================
+-- TURMAS, ESCOLAS E COLABORADORES (dez/2026) — migrações "turmas_escolas_colaboradores" e "turmas_permissoes_minimas"
+-- turmas (id, nome, ativa): o professor cadastra na aba Turmas; o jovem escolhe na lista (perfis.turma_id).
+-- perfis: escola, escola_inep (para a lista do INEP no futuro), nivel (fundamental|medio|tecnico|superior),
+--   ano (1–9; médio 1–3), nome_completo e funcao (colaborador). A instituição sai do vínculo:
+--   Jovem Aprendiz e colaborador → SEST SENAT; outra escola → nome da escola.
+-- escolas_da_cidade(): sugere escolas já digitadas por outros alunos da mesma cidade.
+-- relatorio_regioes(): ganhou a lista "turmas".
+-- ============================================================

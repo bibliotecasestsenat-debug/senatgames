@@ -575,7 +575,18 @@ function criarModoTeste() {
   const aplicarLocal = (u, p) => {
     if (!/^[A-Z]{2}$/.test(p.pais || '')) throw new Error('País inválido.');
     if (p.pais === 'BR' && !ESTADOS[p.estado]) throw new Error('Estado inválido.');
-    Object.assign(u, { pais: p.pais, estado: p.pais === 'BR' ? p.estado : null, regiao: p.pais === 'BR' ? null : maiusculas(p.regiao || '') || null, cidade: maiusculas(p.cidade), instituicao: maiusculas(p.instituicao) });
+    Object.assign(u, { pais: p.pais, estado: p.pais === 'BR' ? p.estado : null, regiao: p.pais === 'BR' ? null : maiusculas(p.regiao || '') || null, cidade: maiusculas(p.cidade) });
+  };
+  // mesmas regras do banco para o vínculo (limpa o que não vale para o vínculo escolhido)
+  const aplicarVinculo = (u, p) => {
+    if (!VINCULOS[p.vinculo]) throw new Error('Vínculo inválido.');
+    if (p.nivel === 'medio' && p.ano > 3) throw new Error('No ensino médio a série vai de 1 a 3.');
+    const t = p.turma_id ? (db.turmas || []).find((x) => x.id === p.turma_id) : null;
+    Object.assign(u, { vinculo: p.vinculo, turma_id: null, turma: null, escola: null, nivel: null, ano: null, nome_completo: null, funcao: null });
+    if (p.vinculo === 'jovem_aprendiz') Object.assign(u, { turma_id: t ? t.id : null, turma: t ? t.nome : maiusculas(p.turma || '') || null, instituicao: 'SEST SENAT' });
+    if (p.vinculo === 'outra_escola') Object.assign(u, { escola: maiusculas(p.escola), nivel: p.nivel, ano: ['tecnico', 'superior'].includes(p.nivel) ? null : p.ano || null, instituicao: maiusculas(p.escola) });
+    if (p.vinculo === 'colaborador') Object.assign(u, { nome_completo: maiusculas(p.nome_completo), funcao: maiusculas(p.funcao), instituicao: 'SEST SENAT' });
+    if (p.vinculo === 'outro') u.instituicao = maiusculas(p.instituicao || '') || null;
   };
   let db = ler(CHAVE, null) || memoria.db || dadosIniciais();
   const salvar = () => { memoria.db = db; guardar(CHAVE, db); };
@@ -643,30 +654,35 @@ function criarModoTeste() {
       if (db.usuarios.some((x) => x.id !== u.id && normal(x.nome_criador) === normal(nome))) throw new Error('Esse nome de criador já existe. Escolha outro.');
       if (p.nascimento && !u.nascimento) { const i = idadeDe(p.nascimento); if (i === null || i < 5 || i > 95) throw new Error('Data de nascimento inválida.'); u.nascimento = p.nascimento; }
       u.nome_criador = nome;
-      if (p.vinculo !== undefined) { if (p.vinculo && !VINCULOS[p.vinculo]) throw new Error('Vínculo inválido.'); u.vinculo = p.vinculo; u.turma = p.turma ? p.turma.toUpperCase() : null; }
       if (p.pais) aplicarLocal(u, p);
+      if (p.vinculo) aplicarVinculo(u, p);
       salvar(); avisarSessao();
     },
     async completarCadastro(p) {
       const u = exigirLogin();
       if (p.nascimento && !u.nascimento) u.nascimento = p.nascimento;
-      if (p.vinculo) { if (!VINCULOS[p.vinculo]) throw new Error('Vínculo inválido.'); u.vinculo = p.vinculo; u.turma = p.turma ? p.turma.toUpperCase() : null; }
       if (p.pais) aplicarLocal(u, p);
+      if (p.vinculo) aplicarVinculo(u, p);
       salvar(); avisarSessao();
     },
+    async listarTurmas() { return [...(db.turmas || [])].sort((a, b) => a.nome.localeCompare(b.nome)); },
+    async adicionarTurmas(nomes) { if (!ehProf()) throw new Error('Só o professor.'); db.turmas = db.turmas || []; nomes.map(maiusculas).filter((n) => n.length >= 2).forEach((n) => { if (!db.turmas.some((t) => t.nome === n)) db.turmas.push({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nome: n, ativa: true }); }); salvar(); },
+    async alterarTurma(id, ativa) { if (!ehProf()) throw new Error('Só o professor.'); const t = (db.turmas || []).find((x) => x.id === id); if (t) t.ativa = ativa; salvar(); },
+    async excluirTurma(id) { if (!ehProf()) throw new Error('Só o professor.'); db.turmas = (db.turmas || []).filter((x) => x.id !== id); salvar(); },
+    async escolasDaCidade(pais, uf, cidade) { return [...new Set(db.usuarios.filter((u) => u.vinculo === 'outra_escola' && u.escola && u.pais === pais && (u.estado || '') === (uf || '') && u.cidade === maiusculas(cidade)).map((u) => u.escola))].sort(); },
     async registrarAcesso() { const u = eu(); if (!u) return; db.acessos = db.acessos || {}; const d = new Date().toISOString().slice(0, 10); const l = db.acessos[u.id] = db.acessos[u.id] || []; if (!l.includes(d)) { l.push(d); salvar(); } },
     async relatorio(dias) {
       if (!ehProf()) throw new Error('Só o professor vê o relatório.');
       const desde = new Date(Date.now() - (dias - 1) * 864e5).toISOString().slice(0, 10);
-      const base = db.usuarios.filter((u) => u.papel !== 'professor').map((u) => { const pais = u.pais || (u.estado ? 'BR' : '—'); return { pais, vinculo: u.vinculo || '—', estado: pais === 'BR' ? (u.estado || '—') : '—', regiao: u.regiao || 'NÃO INFORMADA', cidade: u.cidade || 'NÃO INFORMADA', instituicao: u.instituicao || 'NÃO INFORMADA',
+      const base = db.usuarios.filter((u) => u.papel !== 'professor').map((u) => { const pais = u.pais || (u.estado ? 'BR' : '—'); return { pais, vinculo: u.vinculo || '—', turma: u.turma, estado: pais === 'BR' ? (u.estado || '—') : '—', regiao: u.regiao || 'NÃO INFORMADA', cidade: u.cidade || 'NÃO INFORMADA', instituicao: u.instituicao || 'NÃO INFORMADA',
         acessos: ((db.acessos || {})[u.id] || []).filter((d) => d >= desde).length,
         segundos: Object.entries(db.tempo || {}).filter(([k]) => k.endsWith('|' + u.id)).reduce((t, [, v]) => t + v.s, 0),
         jogos: db.jogos.filter((j) => j.dono === u.id && j.situacao === 'publicado').length }; });
-      const agrupar = (lista, chave) => Object.values(lista.reduce((m, b) => { const k = chave(b); const g = m[k] || (m[k] = { vinculo: b.vinculo, pais: b.pais, estado: b.estado, regiao: b.regiao, cidade: b.cidade, instituicao: b.instituicao, contas: 0, ativas: 0, acessos: 0, minutos: 0, jogos: 0, _s: 0 }); g.contas++; g.ativas += b.acessos > 0 ? 1 : 0; g.acessos += b.acessos; g._s += b.segundos; g.minutos = Math.round(g._s / 60); g.jogos += b.jogos; return m; }, {})).sort((x, y) => y.contas - x.contas);
+      const agrupar = (lista, chave) => Object.values(lista.reduce((m, b) => { const k = chave(b); const g = m[k] || (m[k] = { turma: b.turma, vinculo: b.vinculo, pais: b.pais, estado: b.estado, regiao: b.regiao, cidade: b.cidade, instituicao: b.instituicao, contas: 0, ativas: 0, acessos: 0, minutos: 0, jogos: 0, _s: 0 }); g.contas++; g.ativas += b.acessos > 0 ? 1 : 0; g.acessos += b.acessos; g._s += b.segundos; g.minutos = Math.round(g._s / 60); g.jogos += b.jogos; return m; }, {})).sort((x, y) => y.contas - x.contas);
       const t = agrupar(base, () => 'todos')[0] || { contas: 0, ativas: 0, acessos: 0, minutos: 0, jogos: 0 };
       const comLocal = base.filter((b) => b.pais !== '—'), lugar = (b) => b.pais + '|' + b.estado + '|' + b.regiao + '|' + b.cidade;
       return { desde, total: { ...t, sem_local: base.length - comLocal.length, paises: new Set(comLocal.map((b) => b.pais)).size, estados: new Set(comLocal.filter((b) => b.estado !== '—').map((b) => b.estado)).size, cidades: new Set(comLocal.map(lugar)).size },
-        vinculos: agrupar(base, (b) => b.vinculo).map((g) => g), paises: agrupar(base, (b) => b.pais), estados: agrupar(base.filter((b) => b.pais === 'BR' || b.pais === '—'), (b) => b.estado), cidades: agrupar(comLocal, lugar), instituicoes: agrupar(base.filter((b) => b.instituicao !== 'NÃO INFORMADA'), (b) => b.instituicao + '|' + lugar(b)) };
+        turmas: agrupar(base.filter((b) => b.vinculo === 'jovem_aprendiz' && b.turma), (b) => b.turma), vinculos: agrupar(base, (b) => b.vinculo).map((g) => g), paises: agrupar(base, (b) => b.pais), estados: agrupar(base.filter((b) => b.pais === 'BR' || b.pais === '—'), (b) => b.estado), cidades: agrupar(comLocal, lugar), instituicoes: agrupar(base.filter((b) => b.instituicao !== 'NÃO INFORMADA'), (b) => b.instituicao + '|' + lugar(b)) };
     },
     async sair() { db.sessao = null; salvar(); avisarSessao(); },
     async listarJogos() { return db.jogos.filter((j) => j.situacao === 'publicado' && !autorDe(j.dono)?.bloqueado).map(stats); },
@@ -804,7 +820,7 @@ async function criarModoSupabase(cfg) {
     async esqueciSenha(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); return {}; },
     async confirmarRecuperacao(email, codigo) { ok(await sb.auth.verifyOtp({ email, token: codigo.trim(), type: 'recovery' })); await carregarPerfil(); },
     async novaSenha(senha) { ok(await sb.auth.updateUser({ password: senha })); },
-    async salvarPerfil(p) { const u = exigirLogin(); const campos = { nome_criador: p.nome_criador.trim() }; if (p.vinculo !== undefined) Object.assign(campos, { vinculo: p.vinculo, turma: p.turma }); if (p.nascimento) campos.nascimento = p.nascimento; if (p.pais) Object.assign(campos, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade, instituicao: p.instituicao }); ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
+    async salvarPerfil(p) { const u = exigirLogin(); const campos = { nome_criador: p.nome_criador.trim() }; if (p.vinculo) Object.assign(campos, { vinculo: p.vinculo, turma_id: p.turma_id || null, turma: p.turma_id ? undefined : p.turma, escola: p.escola, nivel: p.nivel, ano: p.ano, nome_completo: p.nome_completo, funcao: p.funcao, ...(p.vinculo === 'outro' ? { instituicao: p.instituicao } : {}) }); if (p.nascimento) campos.nascimento = p.nascimento; if (p.pais) Object.assign(campos, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade }); Object.keys(campos).forEach((k) => campos[k] === undefined && delete campos[k]); ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
     async sair() { await sb.auth.signOut(); sessaoAtual = null; perfilAtual = null; },
     async listarJogos() { return ok(await sb.from('jogos_publicos').select('*')).map((j) => ({ ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} })); },
     async jogo(id) {
@@ -852,7 +868,12 @@ async function criarModoSupabase(cfg) {
     async decidir(id, situacao, motivo, classe) { ok(await sb.from('jogos').update({ situacao, motivo: motivo || null, ...(classe ? { ...classe, classificacao_ok: true } : {}) }).eq('id', id)); },
     async todosOsJogos() { const r = ok(await sb.from('jogos').select('id, nome, situacao, classificacao, descritores, classificacao_ok, capa_url, genero, autor:perfis(nome_criador)').order('nome')); return r.map((j) => ({ ...j, autor: j.autor?.nome_criador })); },
     async classificar(id, classe) { ok(await sb.from('jogos').update({ ...classe, classificacao_ok: true }).eq('id', id)); },
-    async completarCadastro(p) { const u = exigirLogin(); const c = {}; if (p.nascimento) c.nascimento = p.nascimento; if (p.vinculo) Object.assign(c, { vinculo: p.vinculo, turma: p.turma }); if (p.pais) Object.assign(c, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade, instituicao: p.instituicao }); ok(await sb.from('perfis').update(c).eq('id', u.id)); await carregarPerfil(); },
+    async completarCadastro(p) { const u = exigirLogin(); const c = {}; if (p.nascimento) c.nascimento = p.nascimento; if (p.pais) Object.assign(c, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade }); if (p.vinculo) Object.assign(c, { vinculo: p.vinculo, turma_id: p.turma_id || null, turma: p.turma_id ? undefined : p.turma, escola: p.escola, nivel: p.nivel, ano: p.ano, nome_completo: p.nome_completo, funcao: p.funcao, ...(p.vinculo === 'outro' ? { instituicao: p.instituicao } : {}) }); Object.keys(c).forEach((k) => c[k] === undefined && delete c[k]); ok(await sb.from('perfis').update(c).eq('id', u.id)); await carregarPerfil(); },
+    async listarTurmas() { return ok(await sb.from('turmas').select('id,nome,ativa').order('nome')) || []; },
+    async adicionarTurmas(nomes) { const linhas = [...new Set(nomes.map(maiusculas).filter((n) => n.length >= 2))].map((nome) => ({ nome })); if (linhas.length) ok(await sb.from('turmas').upsert(linhas, { onConflict: 'nome', ignoreDuplicates: true })); },
+    async alterarTurma(id, ativa) { ok(await sb.from('turmas').update({ ativa }).eq('id', id)); },
+    async excluirTurma(id) { ok(await sb.from('turmas').delete().eq('id', id)); },
+    async escolasDaCidade(pais, uf, cidade) { return ok(await sb.rpc('escolas_da_cidade', { p_pais: pais, p_estado: uf || '', p_cidade: cidade })) || []; },
     async registrarAcesso() { if (sessaoAtual) ok(await sb.rpc('registrar_acesso')); },
     async relatorio(dias) { return ok(await sb.rpc('relatorio_regioes', { p_dias: dias })); },
     async definirNascimento(id, data) { ok(await sb.from('perfis').update({ nascimento: data || null }).eq('id', id)); },
@@ -919,8 +940,7 @@ async function regioesDe(cc) {
 }
 const paisDe = (p) => p.pais || (p.estado ? 'BR' : 'BR');
 const camposLocal = (p = {}) => `<label class="campo">País<select name="pais" required>${listaPaises().map((c) => `<option value="${c}"${c === paisDe(p) ? ' selected' : ''}>${esc(nomePais(c))}</option>`).join('')}</select></label>
-<div class="local-grade local-caixa"></div>
-<label class="campo">Instituição onde estuda ou trabalha<input name="instituicao" class="maiusculo" required minlength="3" maxlength="120" value="${esc(p.instituicao || '')}" placeholder="EX.: SEST SENAT SERRA"><span class="dica">Escola, unidade do SEST SENAT ou empresa. Fica salvo em letras maiúsculas.</span></label>`;
+<div class="local-grade local-caixa"></div>`;
 function ligarCamposLocal(form, atual = {}) {
   const pais = form.pais, caixa = form.querySelector('.local-caixa');
   // Brasil: estado → cidades do IBGE
@@ -959,42 +979,97 @@ function ligarCamposLocal(form, atual = {}) {
 }
 const lerCamposLocal = (f) => {
   const pais = f.pais.value, br = pais === 'BR';
-  return { pais, estado: br ? f.estado.value : null, regiao: br ? null : maiusculas(f.regiao?.value || '') || null, cidade: maiusculas(f.cidade.value), instituicao: maiusculas(f.instituicao.value) };
+  return { pais, estado: br ? f.estado.value : null, regiao: br ? null : maiusculas(f.regiao?.value || '') || null, cidade: maiusculas(f.cidade.value) };
 };
 // texto curto do local: "SERRA – ES" ou "LISBOA – LISBOA, Portugal"
 const textoLocal = (x) => (!x.pais || x.pais === 'BR' ? `${esc(x.cidade || '')} – ${esc(x.estado || '')}` : `${esc(x.cidade || '')}${x.regiao && x.regiao !== 'NÃO INFORMADA' ? ' – ' + esc(x.regiao) : ''}, ${esc(nomePais(x.pais))}`);
-const localCompleto = () => { if (!sessao || sessao.perfil?.papel === 'professor') return true; const p = sessao.perfil || {}; const pais = p.pais || (p.estado ? 'BR' : ''); return !!pais && !!p.cidade && !!p.instituicao && (pais !== 'BR' || !!p.estado); };
+const localCompleto = () => { if (!sessao || sessao.perfil?.papel === 'professor') return true; const p = sessao.perfil || {}; const pais = p.pais || (p.estado ? 'BR' : ''); return !!pais && !!p.cidade && (pais !== 'BR' || !!p.estado); };
 const perfilCompleto = () => !!sessao?.perfil?.nome_criador;
 // quem é a pessoa na plataforma
 const VINCULOS = { jovem_aprendiz: 'Jovem Aprendiz (SEST SENAT)', outra_escola: 'Aluno de outra escola', colaborador: 'Colaborador SEST SENAT', outro: 'Outro' };
-const precisaTurma = (v) => v === 'jovem_aprendiz';
-const temTurma = (v) => v === 'jovem_aprendiz' || v === 'outra_escola';
-const textoVinculo = (u) => (u.vinculo ? (temTurma(u.vinculo) && u.turma ? `${VINCULOS[u.vinculo]} · ${u.turma}` : VINCULOS[u.vinculo]) : (u.turma || ''));
+const FUNCOES = ['ASG', 'Gerente', 'Coordenador de área', 'Portaria', 'Assistente administrativo'];
+const NIVEIS = { fundamental: 'Ensino fundamental', medio: 'Ensino médio', tecnico: 'Curso técnico', superior: 'Ensino superior' };
+const anosDo = (nivel) => (nivel === 'fundamental' ? [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [n, `${n}º ano`]) : nivel === 'medio' ? [1, 2, 3].map((n) => [n, `${n}ª série`]) : []);
+const textoAno = (u) => (u.nivel && u.ano ? (u.nivel === 'medio' ? `${u.ano}ª série do médio` : `${u.ano}º ano do fundamental`) : u.nivel ? NIVEIS[u.nivel] : '');
+// resumo do vínculo (aparece no painel do professor e na prévia do próprio aluno)
+const textoVinculo = (u) => {
+  if (!u.vinculo) return u.turma || '';
+  if (u.vinculo === 'jovem_aprendiz') return `Jovem Aprendiz${u.turma ? ' · ' + u.turma : ''}`;
+  if (u.vinculo === 'outra_escola') return [u.escola, textoAno(u)].filter(Boolean).join(' · ') || VINCULOS.outra_escola;
+  if (u.vinculo === 'colaborador') return ['Colaborador', u.funcao].filter(Boolean).join(' · ');
+  return u.instituicao || 'Outro';
+};
+const turmasAtivas = () => (estado.turmas || []).filter((t) => t.ativa !== false);
 // o que ainda falta no cadastro (o pop-up pede só isso)
+const vinculoIncompleto = (p) => !p.vinculo
+  || (p.vinculo === 'jovem_aprendiz' && (turmasAtivas().length ? !turmasAtivas().some((t) => t.id === p.turma_id) : !p.turma))
+  || (p.vinculo === 'outra_escola' && (!p.escola || !p.nivel || (anosDo(p.nivel).length > 0 && !p.ano)))
+  || (p.vinculo === 'colaborador' && (!p.nome_completo || !p.funcao));
 const faltasCadastro = (p = sessao?.perfil || {}) => (p.papel === 'professor' ? [] : [
   !p.nascimento && 'nascimento',
-  (!p.vinculo || (precisaTurma(p.vinculo) && !p.turma)) && 'vinculo',
   !localCompleto() && 'local',
+  vinculoIncompleto(p) && 'vinculo',
 ].filter(Boolean));
 const cadastroCompleto = () => !sessao || faltasCadastro().length === 0;
 const campoNascimento = () => `<label class="campo">Data de nascimento<input type="date" name="nascimento" required max="${new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10)}" min="1930-01-01"><span class="dica">Não aparece para ninguém, e só o professor pode mudar depois.</span></label>`;
 const camposVinculo = (p = {}) => {
   const v = p.vinculo || (p.turma ? 'jovem_aprendiz' : '');
   return `<label class="campo">Quem é você na plataforma?<select name="vinculo" required><option value="">Escolha uma opção</option>${Object.entries(VINCULOS).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-<label class="campo campo-turma"${temTurma(v) ? '' : ' hidden'}><span class="rot-turma">${precisaTurma(v) ? 'Turma' : 'Turma ou série (se quiser)'}</span><input name="turma" class="maiusculo" maxlength="40"${precisaTurma(v) ? ' required minlength="2"' : ''} value="${esc((p.turma || '').toUpperCase())}" placeholder="EX.: JOVEM APRENDIZ 2026 - TARDE"><span class="dica">Fica salvo em letras maiúsculas.</span></label>`;
+<div class="vinculo-extra"></div>`;
 };
-// mostra/esconde a turma conforme o vínculo escolhido
-function ligarVinculo(form) {
+const opcoes = (lista, atual, vazio) => `<option value="">${vazio}</option>${lista.map(([val, rot]) => `<option value="${esc(String(val))}"${String(val) === String(atual ?? '') ? ' selected' : ''}>${esc(rot)}</option>`).join('')}`;
+// monta os campos de cada vínculo logo abaixo da escolha
+function ligarVinculo(form, p = {}) {
   const sel = form.vinculo; if (!sel) return;
-  const atualizar = () => {
-    const v = sel.value, cx = form.querySelector('.campo-turma'), inp = form.turma;
-    cx.hidden = !temTurma(v); cx.querySelector('.rot-turma').textContent = precisaTurma(v) ? 'Turma' : 'Turma ou série (se quiser)';
-    inp.required = precisaTurma(v); if (precisaTurma(v)) inp.minLength = 2; else inp.removeAttribute('minlength');
-    if (!temTurma(v)) inp.value = '';
+  const cx = form.querySelector('.vinculo-extra');
+  const montar = () => {
+    const v = sel.value, mesmo = v === p.vinculo || (!p.vinculo && v === 'jovem_aprendiz');
+    if (v === 'jovem_aprendiz') {
+      const lista = turmasAtivas();
+      cx.innerHTML = lista.length
+        ? `<label class="campo">Sua turma no SEST SENAT<select name="turma_id" required>${opcoes(lista.map((t) => [t.id, t.nome]), mesmo ? p.turma_id : '', 'Escolha a sua turma')}</select><span class="dica">Não achou sua turma? Fale com o professor.</span></label>`
+        : `<label class="campo">Sua turma<input name="turma" class="maiusculo" required minlength="2" maxlength="60" value="${esc(mesmo ? p.turma || '' : '')}" placeholder="EX.: JOVEM APRENDIZ 2026 - TARDE"><span class="dica">O professor ainda não cadastrou a lista de turmas; escreva a sua.</span></label>`;
+    } else if (v === 'outra_escola') {
+      cx.innerHTML = `<label class="campo">Nome da escola<input name="escola" class="maiusculo" required minlength="3" maxlength="150" list="escolas-sugestoes" autocomplete="off" value="${esc(mesmo ? p.escola || '' : '')}" placeholder="EX.: EEEFM NOVA CARAPINA"><datalist id="escolas-sugestoes"></datalist><span class="dica">Escreva o nome completo da escola. Aparecem sugestões das escolas já cadastradas na sua cidade.</span></label>
+<div class="local-grade"><label class="campo">Nível<select name="nivel" required>${opcoes(Object.entries(NIVEIS), mesmo ? p.nivel : '', 'Escolha o nível')}</select></label>
+<label class="campo campo-ano"><span class="rot-ano">Ano ou série</span><select name="ano"></select></label></div>`;
+      const nivel = form.nivel, ano = form.ano, campoAno = cx.querySelector('.campo-ano');
+      const anos = (manter) => {
+        const lista = anosDo(nivel.value);
+        campoAno.hidden = !lista.length; ano.required = lista.length > 0;
+        cx.querySelector('.rot-ano').textContent = nivel.value === 'medio' ? 'Série' : 'Ano';
+        ano.innerHTML = opcoes(lista, manter, nivel.value === 'medio' ? 'Escolha a série' : 'Escolha o ano');
+      };
+      nivel.addEventListener('change', () => anos('')); anos(mesmo ? p.ano : '');
+      // sugestões: escolas que outros alunos da mesma cidade já digitaram
+      const sugerir = async () => {
+        const l = form.pais ? { pais: form.pais.value, estado: form.estado?.value || '', cidade: form.cidade?.value || '' } : sessao?.perfil || {};
+        if (!l.pais || !l.cidade) return;
+        try { const lista = await api.escolasDaCidade(l.pais, l.estado || '', l.cidade); const dl = cx.querySelector('#escolas-sugestoes'); if (dl) dl.innerHTML = lista.map((e) => `<option value="${esc(e)}">`).join(''); } catch (e) { /* sem sugestões */ }
+      };
+      form.escola.addEventListener('focus', sugerir, { once: true });
+    } else if (v === 'colaborador') {
+      const fn = mesmo ? p.funcao || '' : '', naLista = FUNCOES.find((x) => maiusculas(x) === fn);
+      cx.innerHTML = `<label class="campo">Nome completo<input name="nome_completo" class="maiusculo" required minlength="5" maxlength="100" autocomplete="name" value="${esc(mesmo ? p.nome_completo || '' : '')}"><span class="dica">Só o professor vê. Na vitrine aparece o seu nome de criador.</span></label>
+<label class="campo">Função<select name="funcao" required>${opcoes([...FUNCOES.map((x) => [x, x]), ['outra', 'Outra função']], naLista || (fn ? 'outra' : ''), 'Escolha a sua função')}</select></label>
+<label class="campo campo-funcao"${naLista || !fn ? ' hidden' : ''}>Qual função?<input name="funcao_outra" class="maiusculo" maxlength="60" value="${esc(naLista ? '' : fn)}"></label>`;
+      const f2 = form.funcao, outra = cx.querySelector('.campo-funcao');
+      const ver = () => { outra.hidden = f2.value !== 'outra'; form.funcao_outra.required = f2.value === 'outra'; };
+      f2.addEventListener('change', ver); ver();
+    } else if (v === 'outro') {
+      cx.innerHTML = `<label class="campo">Onde você estuda ou trabalha (se quiser)<input name="instituicao" class="maiusculo" maxlength="120" value="${esc(mesmo ? p.instituicao || '' : '')}"></label>`;
+    } else cx.innerHTML = '';
   };
-  sel.addEventListener('change', atualizar); atualizar();
+  sel.addEventListener('change', montar); montar();
 }
-const lerVinculo = (f) => ({ vinculo: f.vinculo.value, turma: temTurma(f.vinculo.value) ? (f.turma.value.trim().replace(/\s+/g, ' ').toUpperCase() || null) : null });
+const lerVinculo = (f) => {
+  const v = f.vinculo.value, r = { vinculo: v, turma_id: null, turma: null, escola: null, nivel: null, ano: null, nome_completo: null, funcao: null };
+  if (v === 'jovem_aprendiz') { if (f.turma_id) r.turma_id = f.turma_id.value; else r.turma = maiusculas(f.turma.value); }
+  if (v === 'outra_escola') Object.assign(r, { escola: maiusculas(f.escola.value), nivel: f.nivel.value, ano: f.ano && f.ano.value ? +f.ano.value : null });
+  if (v === 'colaborador') Object.assign(r, { nome_completo: maiusculas(f.nome_completo.value), funcao: maiusculas(f.funcao.value === 'outra' ? f.funcao_outra.value : f.funcao.value) });
+  if (v === 'outro') r.instituicao = maiusculas(f.instituicao?.value || '') || null;
+  return r;
+};
 const conferirNascimento = (f) => { if (f.nascimento) { const i = idadeDe(f.nascimento.value); if (i === null || i < 5 || i > 95) throw new Error('Confira a data de nascimento.'); } };
 const minhaIdade = () => idadeDe(sessao?.perfil?.nascimento);
 
@@ -1314,15 +1389,15 @@ function telaPerfil() {
 <form id="form-perfil" style="display:flex;flex-direction:column;gap:16px">
 <label class="campo">Nome de criador<input name="nome_criador" required minlength="2" maxlength="30" autocomplete="nickname" value="${esc(p.nome_criador || '')}" placeholder="Ex.: Ana Clara"><span class="dica">Só o primeiro nome ou um apelido. Não use sobrenome.</span></label>
 ${p.nascimento ? `<p class="dica" style="margin:0">Idade registrada: <b>${idadeDe(p.nascimento)} anos</b>. Para corrigir, fale com o professor.</p>` : `<label class="campo">Data de nascimento<input type="date" name="nascimento" required max="${new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10)}" min="1930-01-01"><span class="dica">Não aparece para ninguém, e só o professor pode mudar depois.</span></label>`}
-${p.papel === 'professor' ? '' : camposVinculo(p) + camposLocal(p)}
+${p.papel === 'professor' ? '' : camposLocal(p) + camposVinculo(p)}
 <label class="aceite"><input type="checkbox" required><span>Li e aceito as <a href="#/regras" target="_blank">regras da comunidade</a></span></label>
 <button class="btn lar" type="submit" style="min-height:52px;font-size:17px">Salvar e ver os jogos →</button></form></div></div>`;
   // Prévia ao vivo enquanto digita
   const f = $('#form-perfil');
   if (f.pais) ligarCamposLocal(f, p);
-  ligarVinculo(f);
+  ligarVinculo(f, p);
   f.addEventListener('input', () => {
-    const n = f.nome_criador.value.trim(), t = f.vinculo ? textoVinculo(lerVinculo(f)).toUpperCase() : '';
+    const n = f.nome_criador.value.trim(); let t = ''; try { const lv = f.vinculo?.value ? lerVinculo(f) : null; if (lv && lv.turma_id) lv.turma = (turmasAtivas().find((x) => x.id === lv.turma_id) || {}).nome; t = lv ? textoVinculo(lv).toUpperCase() : ''; } catch (e) { /* campos ainda montando */ }
     $('#pv-nome').textContent = n || 'Seu nome de criador';
     $('#pv-letra').textContent = n ? n.charAt(0).toUpperCase() : '?';
     $('#pv-turma').textContent = t || 'JOVEM APRENDIZ · SUA TURMA';
@@ -1407,7 +1482,7 @@ async function telaEnviar(id) {
 
 async function telaProfessor(aba = 'fila') {
   if (!ehProfessor()) { $('#app').innerHTML = '<div class="vazio">Área só para professores.</div>'; return; }
-  const abas = { fila: 'Fila de revisão', classificacao: 'Classificação', denuncias: 'Denúncias', contas: 'Contas', relatorio: 'Relatório' };
+  const abas = { fila: 'Fila de revisão', classificacao: 'Classificação', denuncias: 'Denúncias', contas: 'Contas', turmas: 'Turmas', relatorio: 'Relatório' };
   const editorClasse = (j) => `<span class="editor-classe" data-id="${esc(j.id)}"><select data-campo="classe" aria-label="Classificação de ${esc(j.nome)}">${CLASSES.map((c) => `<option value="${c}"${c === (j.classificacao || 'L') ? ' selected' : ''}>${c === 'L' ? 'Livre' : c + ' anos'}</option>`).join('')}</select><input data-campo="descritores" value="${esc((j.descritores || []).join(', '))}" placeholder="Conteúdos (ex.: Violência, Sangue)"></span>`;
   let corpo = '';
   if (aba === 'fila') {
@@ -1430,6 +1505,15 @@ ${j.motivo ? `<p class="muted" style="margin:0">Motivo registrado: ${esc(j.motiv
 <div class="rolar"><table class="tabela"><thead><tr><th>Jogo</th><th>Atual</th><th>Ajustar</th><th></th></tr></thead><tbody>${js.map((j) => `<tr><td><a href="#/jogo/${esc(j.id)}"><b>${esc(j.nome)}</b></a><br><span class="muted">${esc(j.autor || '')} · ${nomeSituacao(j.situacao)}</span></td>
 <td>${seloClasse(j.classificacao)} ${j.classificacao_ok ? '<span class="selo ok">conferida</span>' : '<span class="selo rev">a conferir</span>'}<br><span class="muted">${(j.descritores || []).map(esc).join(', ')}</span></td>
 <td>${editorClasse(j)}</td><td><button class="btn peq prim" type="button" data-acao="classificar" data-valor="${esc(j.id)}">Confirmar</button></td></tr>`).join('')}</tbody></table></div>`;
+  } else if (aba === 'turmas') {
+    const [turmas, contas] = await Promise.all([api.listarTurmas(), api.contas()]);
+    estado.turmas = turmas;
+    const alunos = (id) => contas.filter((u) => u.turma_id === id).length;
+    corpo = `<div class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">Adicionar turmas</h2>
+<p class="muted" style="margin:0">Cole uma turma por linha. O jovem escolhe a dele numa lista no cadastro. Nomes repetidos são ignorados.</p>
+<form id="form-turmas" style="display:flex;flex-direction:column;gap:10px"><textarea name="lista" rows="5" class="maiusculo" required placeholder="JA 2026 - MANHÃ - SERRA&#10;JA 2026 - TARDE - SERRA"></textarea><button class="btn lar" type="submit" style="align-self:flex-start">Adicionar turmas</button></form></div>
+${turmas.length ? `<div class="rolar"><table class="tabela"><thead><tr><th>Turma</th><th class="num">Jovens</th><th>Situação</th><th>Ações</th></tr></thead><tbody>${turmas.map((t) => `<tr><td><b>${esc(t.nome)}</b></td><td class="num">${alunos(t.id)}</td><td>${t.ativa ? '<span class="selo ok">Aparece no cadastro</span>' : '<span class="selo oc">Escondida</span>'}</td>
+<td><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" type="button" data-acao="turma-ativa" data-id="${esc(t.id)}" data-valor="${t.ativa ? '0' : '1'}">${t.ativa ? 'Esconder' : 'Mostrar'}</button>${alunos(t.id) ? '' : `<button class="btn peq perigo" type="button" data-acao="turma-excluir" data-id="${esc(t.id)}">Excluir</button>`}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="vazio">Nenhuma turma cadastrada ainda. Enquanto a lista estiver vazia, o jovem escreve a turma.</div>'}`;
   } else if (aba === 'relatorio') {
     corpo = await htmlRelatorio();
   } else if (aba === 'denuncias') {
@@ -1461,6 +1545,7 @@ async function htmlRelatorio() {
 <div class="chips chave" role="group" aria-label="Período">${[7, 30, 90, 365].map((d) => `<button class="btn${d === dias ? ' on' : ''}" type="button" data-acao="rel-dias" data-valor="${d}" aria-pressed="${d === dias}">${d === 365 ? '1 ano' : d + ' dias'}</button>`).join('')}</div></div>
 <div class="kpis">${tile(t.contas, 'contas de alunos')}${tile(t.ativas, `entraram nos últimos ${dias} dias`)}${tile(t.acessos, 'acessos no período')}${tile(t.minutos, 'minutos jogados')}${temExterior ? tile(t.paises, 'países') : ''}${tile(t.estados, 'estados do Brasil')}${tile(t.cidades, 'cidades')}${tile(t.sem_local, 'sem local informado', 'o pop-up pede no próximo acesso')}</div>
 ${temExterior ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por país</h2></div>${tabela(paises, [['País', (x) => `<b>${esc(nomePais(x.pais))}</b>`], ...numeros])}</section>` : ''}
+${(r.turmas || []).length ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por turma do Jovem Aprendiz</h2></div>${tabela(r.turmas, [['Turma', (x) => `<b>${esc(x.turma)}</b>`], ...numeros])}</section>` : ''}
 ${(r.vinculos || []).length ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por vínculo</h2></div>${tabela([...r.vinculos].sort((x, y) => (x.vinculo === '—') - (y.vinculo === '—') || y.contas - x.contas), [['Vínculo', (x) => `<b>${x.vinculo === '—' ? 'Não informado' : esc(VINCULOS[x.vinculo] || x.vinculo)}</b>`], ...numeros])}</section>` : ''}
 <section class="caixa rel-bloco"><div class="secao-topo"><h2>Por estado</h2><span class="muted">Toque num estado para ver as cidades</span></div>
 <div class="barras">${estados.map((e) => `<button type="button" class="barra-linha${e.estado === uf ? ' on' : ''}" data-acao="rel-uf" data-valor="${e.estado === uf || e.estado === '—' ? '' : esc(e.estado)}"${e.estado === '—' ? ' disabled' : ''}><span class="rot">${e.estado === '—' ? 'Sem local' : `${esc(ESTADOS[e.estado] || e.estado)} <small>${esc(e.estado)}</small>`}</span><span class="trilho"><span style="width:${Math.max(2, e.contas / maxE * 100)}%"></span></span><span class="val">${n(e.contas)} ${+e.contas === 1 ? 'conta' : 'contas'} · ${n(e.acessos)} acessos</span></button>`).join('') || '<p class="muted">Sem dados ainda.</p>'}</div></section>
@@ -1537,6 +1622,7 @@ async function desenharRota(mesmaPagina) {
 async function atualizarSessao() {
   sessao = await api.sessao(); desenharTopo();
   if (!sessao) { fecharPedidoLocal(); return; }
+  if (!estado.turmas) { try { estado.turmas = await api.listarTurmas(); } catch (e) { estado.turmas = []; } }
   api.registrarAcesso().catch(() => {});
   if (perfilCompleto() && !cadastroCompleto()) abrirPedidoLocal();
 }
@@ -1548,11 +1634,11 @@ function abrirPedidoLocal() {
   fundo.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="pl-titulo">
 <h2 id="pl-titulo">Complete seu cadastro</h2>
 <p class="muted" style="margin:0">Olá, ${esc(p.nome_criador || 'criador')}! Faltam alguns dados no seu cadastro. Leva menos de 1 minuto e só depois dá para continuar.</p>
-<form id="form-local" style="display:flex;flex-direction:column;gap:14px">${faltas.includes('nascimento') ? campoNascimento() : ''}${faltas.includes('vinculo') ? camposVinculo(p) : ''}${faltas.includes('local') ? camposLocal(p) : ''}<button class="btn lar" type="submit" style="min-height:50px">Salvar e continuar</button></form></div>`;
+<form id="form-local" style="display:flex;flex-direction:column;gap:14px">${faltas.includes('nascimento') ? campoNascimento() : ''}${faltas.includes('local') ? camposLocal(p) : ''}${faltas.includes('vinculo') ? camposVinculo(p) : ''}<button class="btn lar" type="submit" style="min-height:50px">Salvar e continuar</button></form></div>`;
   document.body.appendChild(fundo);
   const fl = $('#form-local');
   if (fl.pais) ligarCamposLocal(fl, p);
-  ligarVinculo(fl);
+  ligarVinculo(fl, p);
   setTimeout(() => fl.querySelector('input,select')?.focus(), 50);
 }
 function fecharPedidoLocal() { $('#pedido-local')?.remove(); }
@@ -1624,6 +1710,8 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'salvar-nascimento') { await api.definirNascimento(v, $('#nasc-' + v).value); avisar('Data de nascimento salva.'); telaProfessor('contas'); }
     else if (acao === 'devolver') { const m = $('#motivo-' + v).value.trim(); if (!m) { avisar('Escreva o motivo para o aluno.', true); return; } await api.decidir(v, 'devolvido', m); avisar('Jogo devolvido ao aluno.'); telaProfessor('fila'); }
     else if (acao === 'ocultar-jogo') { await api.decidir(v, 'oculto', 'Retirado pelo professor após denúncia'); avisar('Jogo tirado da vitrine.'); telaProfessor('denuncias'); }
+    else if (acao === 'turma-ativa') { await api.alterarTurma(el.dataset.id, v === '1'); await telaProfessor('turmas'); }
+    else if (acao === 'turma-excluir') { await api.excluirTurma(el.dataset.id); avisar('Turma excluída.'); await telaProfessor('turmas'); }
     else if (acao === 'rel-dias') { estado.relDias = +v; telaProfessor('relatorio'); }
     else if (acao === 'rel-uf') { estado.relUF = v; telaProfessor('relatorio'); }
     else if (acao === 'resolver') { await api.resolverDenuncia(v); telaProfessor('denuncias'); }
@@ -1659,6 +1747,7 @@ document.addEventListener('submit', async (ev) => {
     else if (f.id === 'form-esqueci') { const email = emailOk(); const r = await api.esqueciSenha(email); estado.cadastro = { passo: 'recuperar', email, codigoTeste: r.codigoTeste }; await transicao(() => desenharEntrar(estado.cadastro)); }
     else if (f.id === 'form-recuperar') { await api.confirmarRecuperacao(estado.cadastro.email, f.codigo.value); await atualizarSessao(); estado.cadastro = { passo: 'nova-senha', email: estado.cadastro.email }; desenharEntrar(estado.cadastro); }
     else if (f.id === 'form-nova-senha') { senhaOk(); await api.novaSenha(f.senha.value); avisar('Senha salva! Da próxima vez, entre com e-mail e senha.'); await depoisDeEntrar(); }
+    else if (f.id === 'form-turmas') { const nomes = f.lista.value.split(/\n+/); await api.adicionarTurmas(nomes); avisar('Turmas adicionadas.'); await telaProfessor('turmas'); }
     else if (f.id === 'form-local') { conferirNascimento(f); await api.completarCadastro({ ...(f.nascimento ? { nascimento: f.nascimento.value } : {}), ...(f.vinculo ? lerVinculo(f) : {}), ...(f.pais ? lerCamposLocal(f) : {}) }); fecharPedidoLocal(); await atualizarSessao(); avisar('Obrigado! Cadastro completo.'); }
     else if (f.id === 'form-perfil') { conferirNascimento(f); await api.salvarPerfil({ nome_criador: f.nome_criador.value, nascimento: f.nascimento ? f.nascimento.value : null, ...(f.vinculo ? lerVinculo(f) : {}), ...(f.pais ? lerCamposLocal(f) : {}) }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/'; }
     else if (f.id === 'form-comentario') { const id = location.hash.split('/')[2]; await api.comentar(id, f.texto.value.trim()); avisar('Comentário publicado.'); await telaJogo(id); }
