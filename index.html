@@ -1049,7 +1049,7 @@ const textoVinculo = (u) => {
   return u.instituicao || 'Outro';
 };
 // turno e dias da semana das turmas do Jovem Aprendiz
-const TURNOS = { MATUTINO: 'Matutino', VESPERTINO: 'Vespertino' };
+const TURNOS = { MATUTINO: 'Matutino', VESPERTINO: 'Vespertino', NOTURNO: 'Noturno' };
 const DIAS = { QS: 'QS', 'SEG-SEX': 'SEG-SEX', ST: 'ST' };
 const turmasAtivas = () => (estado.turmas || []).filter((t) => t.ativa !== false);
 // o que ainda falta no cadastro (o pop-up pede só isso)
@@ -1079,8 +1079,8 @@ function ligarVinculo(form, p = {}) {
     if (v === 'jovem_aprendiz') {
       const lista = turmasAtivas();
       cx.innerHTML = lista.length
-        ? `<label class="campo">Sua turma no SEST SENAT<select name="turma_id" required>${opcoes(lista.map((t) => [t.id, t.nome]), mesmo ? p.turma_id : '', 'Escolha a sua turma')}</select><span class="dica">Não achou sua turma? Fale com o professor.</span></label>`
-        : `<label class="campo">Sua turma<input name="turma" class="maiusculo" required minlength="2" maxlength="60" value="${esc(mesmo ? p.turma || '' : '')}" placeholder="EX.: JOVEM APRENDIZ 2026 - TARDE"><span class="dica">O professor ainda não cadastrou a lista de turmas; escreva a sua.</span></label>`;
+        ? `<label class="campo">Seu curso no SEST SENAT<select name="turma_id" required>${opcoes(lista.map((t) => [t.id, t.nome]), mesmo ? p.turma_id : '', 'Escolha o seu curso')}</select><span class="dica">Não achou seu curso? Fale com o professor.</span></label>`
+        : `<label class="campo">Seu curso<input name="turma" class="maiusculo" required minlength="2" maxlength="60" value="${esc(mesmo ? p.turma || '' : '')}" placeholder="EX.: JOVEM APRENDIZ 2026 - TARDE"><span class="dica">O professor ainda não cadastrou a lista de cursos; escreva o seu.</span></label>`;
       cx.innerHTML += `<div class="local-grade" style="margin-top:14px"><label class="campo">Turno<select name="turno" required>${opcoes(Object.entries(TURNOS), mesmo ? p.turno : '', 'Escolha o turno')}</select></label>
 <label class="campo">Dias de aula<select name="dias" required>${opcoes(Object.entries(DIAS), mesmo ? p.dias : '', 'Escolha os dias')}</select></label></div>`;
     } else if (v === 'outra_escola') {
@@ -1467,7 +1467,7 @@ function telaPerfil() {
 <h1>Quase lá, criador!</h1>
 <p style="margin:0;font-size:18px">Escolha como o seu nome vai aparecer nos jogos que você publicar.</p>
 <div class="previa-criador" aria-live="polite"><div class="avatar" id="pv-letra">${esc((p.nome_criador || '?').trim().charAt(0).toUpperCase() || '?')}</div>
-<div><span class="muted" style="color:#C9D6EA">Assim aparece na vitrine</span><b id="pv-nome">${esc(p.nome_criador || 'Seu nome de criador')}</b><small id="pv-turma">${esc(textoVinculo(p).toUpperCase() || 'JOVEM APRENDIZ · SUA TURMA')}</small></div></div>
+<div><span class="muted" style="color:#C9D6EA">Assim aparece na vitrine</span><b id="pv-nome">${esc(p.nome_criador || 'Seu nome de criador')}</b><small id="pv-turma">${esc(textoVinculo(p).toUpperCase() || 'JOVEM APRENDIZ · SEU CURSO')}</small></div></div>
 <p class="muted" style="color:#C9D6EA;margin:0">Programa Jovem Aprendiz · SEST SENAT</p></div>
 <div class="lado-form">
 <span class="selo ok" style="align-self:flex-start">✓ E-mail confirmado · ${esc(sessao.email)}</span>
@@ -1486,7 +1486,7 @@ ${p.papel === 'professor' ? '' : camposLocal(p) + camposVinculo(p)}
     const n = f.nome_criador.value.trim(); let t = ''; try { const lv = f.vinculo?.value ? lerVinculo(f) : null; if (lv && lv.turma_id) lv.turma = (turmasAtivas().find((x) => x.id === lv.turma_id) || {}).nome; t = lv ? textoVinculo(lv).toUpperCase() : ''; } catch (e) { /* campos ainda montando */ }
     $('#pv-nome').textContent = n || 'Seu nome de criador';
     $('#pv-letra').textContent = n ? n.charAt(0).toUpperCase() : '?';
-    $('#pv-turma').textContent = t || 'JOVEM APRENDIZ · SUA TURMA';
+    $('#pv-turma').textContent = t || 'JOVEM APRENDIZ · SEU CURSO';
   });
 }
 
@@ -1591,7 +1591,7 @@ ${j ? `<label class="campo">O que mudou nesta versão? (opcional)<input name="no
 
 async function telaProfessor(aba = 'fila') {
   if (!ehProfessor()) { $('#app').innerHTML = '<div class="vazio">Área só para professores.</div>'; return; }
-  const abas = { fila: 'Fila de revisão', classificacao: 'Classificação', denuncias: 'Denúncias', contas: 'Contas', turmas: 'Turmas', generos: 'Gêneros', relatorio: 'Relatório' };
+  const abas = { fila: 'Fila de revisão', classificacao: 'Classificação', denuncias: 'Denúncias', contas: 'Contas', turmas: 'Cursos', generos: 'Gêneros', relatorio: 'Relatório' };
   const editorClasse = (j) => `<span class="editor-classe" data-id="${esc(j.id)}"><select data-campo="classe" aria-label="Classificação de ${esc(j.nome)}">${CLASSES.map((c) => `<option value="${c}"${c === (j.classificacao || 'L') ? ' selected' : ''}>${c === 'L' ? 'Livre' : c + ' anos'}</option>`).join('')}</select><input data-campo="descritores" value="${esc((j.descritores || []).join(', '))}" placeholder="Conteúdos (ex.: Violência, Sangue)"></span>`;
   let corpo = '';
   if (aba === 'fila') {
@@ -1632,11 +1632,11 @@ ${pendentes.length ? pendentes.map((x) => `<div class="linha-genero"><b>${esc(x.
     const alunos = (id) => contas.filter((u) => u.turma_id === id).length;
     // conta os jovens de cada turma por turno e dias (ex.: Matutino · QS: 5)
     const grupos = (id) => Object.entries(contas.filter((u) => u.turma_id === id).reduce((m, u) => { const k = [TURNOS[u.turno] || 'Turno?', u.dias || 'dias?'].join(' · '); m[k] = (m[k] || 0) + 1; return m; }, {})).map(([k, n]) => `<span class="selo">${esc(k)}: ${n}</span>`).join(' ');
-    corpo = `<div class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">Adicionar turmas</h2>
-<p class="muted" style="margin:0">Cole uma turma por linha. O jovem escolhe a dele numa lista no cadastro. Nomes repetidos são ignorados.</p>
-<form id="form-turmas" style="display:flex;flex-direction:column;gap:10px"><textarea name="lista" rows="5" class="maiusculo" required placeholder="JA 2026 - MANHÃ - SERRA&#10;JA 2026 - TARDE - SERRA"></textarea><button class="btn lar" type="submit" style="align-self:flex-start">Adicionar turmas</button></form></div>
-${turmas.length ? `<div class="rolar"><table class="tabela"><thead><tr><th>Turma</th><th class="num">Jovens</th><th>Turno e dias</th><th>Situação</th><th>Ações</th></tr></thead><tbody>${turmas.map((t) => `<tr><td><b>${esc(t.nome)}</b></td><td class="num">${alunos(t.id)}</td><td>${grupos(t.id) || '<span class="muted">–</span>'}</td><td>${t.ativa ? '<span class="selo ok">Aparece no cadastro</span>' : '<span class="selo oc">Escondida</span>'}</td>
-<td><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" type="button" data-acao="turma-ativa" data-id="${esc(t.id)}" data-valor="${t.ativa ? '0' : '1'}">${t.ativa ? 'Esconder' : 'Mostrar'}</button>${alunos(t.id) ? '' : `<button class="btn peq perigo" type="button" data-acao="turma-excluir" data-id="${esc(t.id)}">Excluir</button>`}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="vazio">Nenhuma turma cadastrada ainda. Enquanto a lista estiver vazia, o jovem escreve a turma.</div>'}`;
+    corpo = `<div class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">Adicionar cursos</h2>
+<p class="muted" style="margin:0">Cole um curso por linha. O jovem escolhe o dele numa lista no cadastro, junto com o turno e os dias. Nomes repetidos são ignorados.</p>
+<form id="form-turmas" style="display:flex;flex-direction:column;gap:10px"><textarea name="lista" rows="5" class="maiusculo" required placeholder="TÉCNICO EM LOGÍSTICA&#10;ASSISTENTE EM ADMINISTRAÇÃO"></textarea><button class="btn lar" type="submit" style="align-self:flex-start">Adicionar cursos</button></form></div>
+${turmas.length ? `<div class="rolar"><table class="tabela"><thead><tr><th>Curso</th><th class="num">Jovens</th><th>Turno e dias</th><th>Situação</th><th>Ações</th></tr></thead><tbody>${turmas.map((t) => `<tr><td><b>${esc(t.nome)}</b></td><td class="num">${alunos(t.id)}</td><td>${grupos(t.id) || '<span class="muted">–</span>'}</td><td>${t.ativa ? '<span class="selo ok">Aparece no cadastro</span>' : '<span class="selo oc">Escondida</span>'}</td>
+<td><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" type="button" data-acao="turma-ativa" data-id="${esc(t.id)}" data-valor="${t.ativa ? '0' : '1'}">${t.ativa ? 'Esconder' : 'Mostrar'}</button>${alunos(t.id) ? '' : `<button class="btn peq perigo" type="button" data-acao="turma-excluir" data-id="${esc(t.id)}">Excluir</button>`}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="vazio">Nenhum curso cadastrado ainda. Enquanto a lista estiver vazia, o jovem escreve o curso.</div>'}`;
   } else if (aba === 'relatorio') {
     corpo = await htmlRelatorio();
   } else if (aba === 'denuncias') {
@@ -1669,7 +1669,7 @@ async function htmlRelatorio() {
 <div class="chips chave" role="group" aria-label="Período">${[7, 30, 90, 365].map((d) => `<button class="btn${d === dias ? ' on' : ''}" type="button" data-acao="rel-dias" data-valor="${d}" aria-pressed="${d === dias}">${d === 365 ? '1 ano' : d + ' dias'}</button>`).join('')}</div></div>
 <div class="kpis">${tile(t.contas, 'contas de alunos')}${tile(t.ativas, `entraram nos últimos ${dias} dias`)}${tile(t.acessos, 'acessos no período')}${tile(t.minutos, 'minutos jogados')}${temExterior ? tile(t.paises, 'países') : ''}${tile(t.estados, 'estados do Brasil')}${tile(t.cidades, 'cidades')}${tile(t.sem_local, 'sem local informado', 'o pop-up pede no próximo acesso')}</div>
 ${temExterior ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por país</h2></div>${tabela(paises, [['País', (x) => `<b>${esc(nomePais(x.pais))}</b>`], ...numeros])}</section>` : ''}
-${(r.turmas || []).length ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por turma do Jovem Aprendiz</h2></div>${tabela(r.turmas, [['Turma', (x) => `<b>${esc(x.turma)}</b>`], ...numeros])}</section>` : ''}
+${(r.turmas || []).length ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por curso do Jovem Aprendiz</h2></div>${tabela(r.turmas, [['Curso', (x) => `<b>${esc(x.turma)}</b>`], ...numeros])}</section>` : ''}
 ${(r.vinculos || []).length ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por vínculo</h2></div>${tabela([...r.vinculos].sort((x, y) => (x.vinculo === '—') - (y.vinculo === '—') || y.contas - x.contas), [['Vínculo', (x) => `<b>${x.vinculo === '—' ? 'Não informado' : x.vinculo === 'colaborador_pendente' ? 'Colaborador SEST SENAT (a confirmar)' : esc(VINCULOS[x.vinculo] || x.vinculo)}</b>`], ...numeros])}</section>` : ''}
 <section class="caixa rel-bloco"><div class="secao-topo"><h2>Por estado</h2><span class="muted">Toque num estado para ver as cidades</span></div>
 <div class="barras">${estados.map((e) => `<button type="button" class="barra-linha${e.estado === uf ? ' on' : ''}" data-acao="rel-uf" data-valor="${e.estado === uf || e.estado === '—' ? '' : esc(e.estado)}"${e.estado === '—' ? ' disabled' : ''}><span class="rot">${e.estado === '—' ? 'Sem local' : `${esc(ESTADOS[e.estado] || e.estado)} <small>${esc(e.estado)}</small>`}</span><span class="trilho"><span style="width:${Math.max(2, e.contas / maxE * 100)}%"></span></span><span class="val">${n(e.contas)} ${+e.contas === 1 ? 'conta' : 'contas'} · ${n(e.acessos)} acessos</span></button>`).join('') || '<p class="muted">Sem dados ainda.</p>'}</div></section>
@@ -1840,7 +1840,7 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'genero-aprovar') { await api.decidirGenero(v, true); GENEROS = [...new Set([...GENEROS, v])].sort((a, b) => a.localeCompare(b, 'pt-BR')); avisar(`"${v}" entrou na lista de gêneros.`); await telaProfessor('generos'); }
     else if (acao === 'genero-recusar') { const troca = document.getElementById('troca-' + v)?.value; await api.decidirGenero(v, false, troca); avisar(`Sugestão recusada. Os jogos foram para "${troca}".`); await telaProfessor('generos'); }
     else if (acao === 'turma-ativa') { await api.alterarTurma(el.dataset.id, v === '1'); await telaProfessor('turmas'); }
-    else if (acao === 'turma-excluir') { await api.excluirTurma(el.dataset.id); avisar('Turma excluída.'); await telaProfessor('turmas'); }
+    else if (acao === 'turma-excluir') { await api.excluirTurma(el.dataset.id); avisar('Curso excluído.'); await telaProfessor('turmas'); }
     else if (acao === 'rel-dias') { estado.relDias = +v; telaProfessor('relatorio'); }
     else if (acao === 'rel-uf') { estado.relUF = v; telaProfessor('relatorio'); }
     else if (acao === 'resolver') { await api.resolverDenuncia(v); telaProfessor('denuncias'); }
@@ -1877,7 +1877,7 @@ document.addEventListener('submit', async (ev) => {
     else if (f.id === 'form-recuperar') { await api.confirmarRecuperacao(estado.cadastro.email, f.codigo.value); await atualizarSessao(); estado.cadastro = { passo: 'nova-senha', email: estado.cadastro.email }; desenharEntrar(estado.cadastro); }
     else if (f.id === 'form-nova-senha') { senhaOk(); await api.novaSenha(f.senha.value); avisar('Senha salva! Da próxima vez, entre com e-mail e senha.'); await depoisDeEntrar(); }
     else if (f.id === 'form-meus-dados') { await api.salvarPerfil({ nome_criador: f.nome_criador.value, ...(f.pais ? lerCamposLocal(f) : {}), ...(f.vinculo ? lerVinculo(f) : {}) }); await atualizarSessao(); avisar('Dados salvos.'); await telaPainel(); }
-    else if (f.id === 'form-turmas') { const nomes = f.lista.value.split(/\n+/); await api.adicionarTurmas(nomes); avisar('Turmas adicionadas.'); await telaProfessor('turmas'); }
+    else if (f.id === 'form-turmas') { const nomes = f.lista.value.split(/\n+/); await api.adicionarTurmas(nomes); avisar('Cursos adicionados.'); await telaProfessor('turmas'); }
     else if (f.id === 'form-local') { conferirNascimento(f); await api.completarCadastro({ ...(f.nascimento ? { nascimento: f.nascimento.value } : {}), ...(f.vinculo ? lerVinculo(f) : {}), ...(f.pais ? lerCamposLocal(f) : {}) }); fecharPedidoLocal(); await atualizarSessao(); avisar('Obrigado! Cadastro completo.'); }
     else if (f.id === 'form-perfil') { conferirNascimento(f); await api.salvarPerfil({ nome_criador: f.nome_criador.value, nascimento: f.nascimento ? f.nascimento.value : null, ...(f.vinculo ? lerVinculo(f) : {}), ...(f.pais ? lerCamposLocal(f) : {}) }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/'; }
     else if (f.id === 'form-comentario') { const id = location.hash.split('/')[2]; await api.comentar(id, f.texto.value.trim()); avisar('Comentário publicado.'); await telaJogo(id); }

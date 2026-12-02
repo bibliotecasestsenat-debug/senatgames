@@ -525,3 +525,7 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- perfis.turno (MATUTINO|VESPERTINO) e perfis.dias (QS|SEG-SEX|ST) para o Jovem Aprendiz.
 -- Turmas cadastradas: ADM AUDIT, ADM CRJ, LOG AUDIT, MECÂNICA DIESEL, MECÂNICA DIESEL CRJ,
 -- MECÂNICA DIESEL SALA 03, PCP SALA 04.
+
+-- ===== 02/12/2026: turmas_viram_cursos =====
+-- A tabela turmas agora guarda os CURSOS do Jovem Aprendiz (7 cursos técnicos e de assistente); sem sala.
+-- perfis.turno aceita também NOTURNO. Quem tinha escolhido turma antiga volta a escolher o curso no pop-up.
