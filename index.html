@@ -242,6 +242,7 @@ main{padding:28px 0 56px}
 .secao-topo{display:flex;align-items:baseline;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;padding-left:14px;border-left:5px solid var(--laranja)}
 .secao-topo .muted{font-size:14px}
 .barra-voto{height:6px;border-radius:99px;background:var(--gelo);overflow:hidden;margin:2px 0 4px}.barra-voto span{display:block;height:100%;width:0;background:var(--laranja);border-radius:99px;transition:width .9s linear}.barra-voto.ok span{background:var(--verde)}
+.aviso-ranking{margin:0;font-size:14px}
 .chips.chave{padding:0;overflow:visible}.chips.chave .btn{min-height:34px;padding:0 14px;font-size:14px}
 .secao h2{font-size:24px}
 /* cards */
@@ -408,7 +409,9 @@ const PERGUNTAS_CLASSE = [
 const classeDasRespostas = (lista) => { const m = Math.max(0, ...lista.map((d) => PERGUNTAS_CLASSE.find((q) => q.d === d)?.i || 0)); return m ? String(m) : 'L'; };
 const idadeDe = (nasc) => { if (!nasc) return null; const n = new Date(nasc + 'T12:00:00'), h = new Date(); let a = h.getFullYear() - n.getFullYear(); if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) a--; return a; };
 const podeJogarLocal = (c, dono, u) => idadeMinima(c) <= LIVRE_SEM_CONTA || !!(u && (u.id === dono || u.papel === 'professor' || (idadeDe(u.nascimento) ?? -1) >= idadeMinima(c)));
-const LIMITE = 10, M_CONFIANCA = 5, SEGUNDOS_PARA_AVALIAR = 60, MAX_ARQUIVO = 5 * 1024 * 1024, MAX_CAPA = 15 * 1024 * 1024;
+// ranking justo: só entra com MIN_VOTOS votos; M_CONFIANCA = quantos votos "médios" cada jogo começa tendo
+const MIN_VOTOS = 5;
+const LIMITE = 10, M_CONFIANCA = 10, SEGUNDOS_PARA_AVALIAR = 60, MAX_ARQUIVO = 5 * 1024 * 1024, MAX_CAPA = 15 * 1024 * 1024;
 const MARCAS = /\b(mario|luigi|sonic|pok[eé]mon|pikachu|minecraft|roblox|subway ?surfers?|fortnite|free ?fire|among ?us|disney|marvel|barbie|nintendo|zelda|kirby|pac-?man|angry ?birds|fnaf|five nights|geometry dash|candy crush|tetris)\b/i;
 const PORTAIS = /(poki\.com|crazygames\.com|friv\.com|gamedistribution\.com|itch\.io|y8\.com|clickjogos\.com|kizi\.com|miniclip\.com|coolmathgames\.com)/i;
 const MOTIVOS_DENUNCIA = ['Conteúdo ofensivo', 'Copiado de outro jogo ou marca', 'Não funciona', 'Outro'];
@@ -483,7 +486,9 @@ function comNotas(lista) {
     nota_semana: ((j.votos_semana || 0) * (j.media_semana || 0) + M_CONFIANCA * CS) / ((j.votos_semana || 0) + M_CONFIANCA),
     pos_reacoes: Object.values(j.reacoes || {}).reduce((a, b) => a + b, 0) }));
 }
-const porNota = (a, b) => ((b.votos > 0) - (a.votos > 0)) || (b.nota - a.nota) || (b.pos_reacoes - a.pos_reacoes); // sem votos vai para o fim
+const noRanking = (j) => (j.votos || 0) >= MIN_VOTOS;
+// primeiro quem tem votos suficientes, depois quem tem poucos, por último quem não tem
+const porNota = (a, b) => (noRanking(b) - noRanking(a)) || ((b.votos > 0) - (a.votos > 0)) || (b.nota - a.nota) || (b.votos - a.votos) || (b.pos_reacoes - a.pos_reacoes);
 
 // Checagem de cópia feita no navegador (o servidor repete no modo real)
 function checarCopia({ nome, como_jogar, html, url }, outros) {
@@ -921,15 +926,16 @@ async function telaInicio(jaBuscados) {
   const g = estado.genero, t = estado.tela, b = normal(estado.busca);
   const filtrados = todos.filter((j) => (g === 'Todos' || j.genero === g) && (t === 'Todos' || j.tela === t || j.tela === 'Os dois') && (!b || normal(j.nome).includes(b) || normal(j.autor).includes(b)));
   const ranking = [...filtrados].sort(porNota);
-  const semana = [...todos].filter((j) => j.votos_semana > 0).sort((x, y) => y.nota_semana - x.nota_semana);
+  const semana = [...todos].filter((j) => (j.votos_semana || 0) >= MIN_VOTOS).sort((x, y) => y.nota_semana - x.nota_semana || y.votos_semana - x.votos_semana);
   const destaque = semana[0] || [...todos].sort(porNota)[0];
   const novos = [...filtrados].sort((x, y) => new Date(y.publicado_em) - new Date(x.publicado_em)).slice(0, 8);
   // um único ranking: por estrelas ou por número de jogadas
   const porJogadas = estado.ordem === 'Mais jogados';
-  const top = porJogadas ? [...filtrados].sort((x, y) => (y.jogadas || 0) - (x.jogadas || 0) || porNota(x, y)) : ranking;
+  const top = porJogadas ? [...filtrados].sort((x, y) => (y.jogadas || 0) - (x.jogadas || 0) || porNota(x, y)) : ranking.filter(noRanking);
+  const emAvaliacao = porJogadas ? 0 : filtrados.filter((j) => j.votos > 0 && !noRanking(j)).length;
   const chip = (nome, ativo, acao) => `<button type="button" class="btn${ativo ? ' on' : ''}" aria-pressed="${ativo}" data-acao="${acao}" data-valor="${esc(nome)}">${esc(nome)}</button>`;
   app.innerHTML = `
-${destaque ? `<section class="hero"><div class="txt"><span class="pilula-hero">${semana[0] ? '★ Nº 1 da semana' : '★ Mais bem avaliado'}</span>
+${destaque ? `<section class="hero"><div class="txt"><span class="pilula-hero">${semana[0] ? '★ Nº 1 da semana' : noRanking(destaque) ? '★ Mais bem avaliado' : '★ Em destaque'}</span>
 <h1 class="it">${esc(destaque.nome)}</h1><p class="hero-desc">${esc(destaque.como_jogar)}</p>
 <p class="hero-meta">${destaque.votos ? `<span><span class="estrela-hero">★</span> <b>${fmt(destaque.media)}</b> (${destaque.votos} votos)</span>` : ''}<span>${esc(destaque.genero)}</span><span>por ${esc(destaque.autor)}</span><span>▶︎ ${fmtJogadas(destaque.jogadas)}</span><span>${seloClasse(destaque.classificacao)}</span></p>
 <div><a class="btn lar hero-btn" href="#/jogo/${esc(destaque.id)}">▶︎ Jogar agora</a></div></div>
@@ -938,8 +944,8 @@ ${destaque ? `<section class="hero"><div class="txt"><span class="pilula-hero">$
 <div class="chips" style="align-items:center"><span style="font-weight:700;font-size:14px;margin-right:4px">Tela:</span>${['Todos', 'Celular', 'Computador'].map((n) => chip(n, n === t, 'tela')).join('')}</div></section>
 ${estado.busca ? `<p style="margin:0">Busca: <b>${esc(estado.busca)}</b> · ${filtrados.length} jogo(s)</p>` : ''}
 <section class="secao"><div class="secao-topo"><h2>Ranking</h2><div class="chips chave" role="group" aria-label="Ordenar ranking">${['Estrelas', 'Mais jogados'].map((n) => chip(n, n === estado.ordem, 'ordem')).join('')}</div></div>
-${top.length ? `<div class="fileira">${top.slice(0, 5).map((j, i) => `<a class="top" style="--i:${i}" href="#/jogo/${esc(j.id)}"><span class="num" aria-hidden="true">${i + 1}</span>${cardJogo(j).replace(/^<a class="card"[^>]*>/, '<span class="card">').replace(/<\/a>$/, '</span>')}</a>`).join('')}</div>` : `<div class="vazio">Nenhum jogo nesse filtro ainda.</div>`}
-</section>
+${top.length ? `<div class="fileira">${top.slice(0, 5).map((j, i) => `<a class="top" style="--i:${i}" href="#/jogo/${esc(j.id)}"><span class="num" aria-hidden="true">${i + 1}</span>${cardJogo(j).replace(/^<a class="card"[^>]*>/, '<span class="card">').replace(/<\/a>$/, '</span>')}</a>`).join('')}</div>` : `<div class="vazio">${porJogadas ? 'Nenhum jogo nesse filtro ainda.' : 'Nenhum jogo deste filtro tem votos suficientes ainda.'}</div>`}
+${porJogadas ? '' : `<p class="muted aviso-ranking">Para entrar no ranking, o jogo precisa de pelo menos ${MIN_VOTOS} votos.${emAvaliacao ? ` ${emAvaliacao} ${emAvaliacao === 1 ? 'jogo ainda está' : 'jogos ainda estão'} juntando votos.` : ''}</p>`}</section>
 ${todos.length > 8 && novos.length > 1 ? `<section class="secao"><div class="secao-topo"><h2>Novos</h2><span class="muted">Publicados por último</span></div><div class="grade">${novos.map(cardJogo).join('')}</div></section>` : ''}
 <section class="secao"><div class="secao-topo"><h2>Todos os jogos</h2><span class="muted">${ranking.length} ${ranking.length === 1 ? 'jogo' : 'jogos'}</span></div>${ranking.length ? `<div class="grade">${ranking.map(cardJogo).join('')}</div>` : `<div class="vazio">Nenhum jogo encontrado. <a href="#/entrar/criar">Envie o primeiro!</a></div>`}</section>`;
 }
