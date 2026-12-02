@@ -505,3 +505,7 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- escolas_da_cidade(): sugere escolas já digitadas por outros alunos da mesma cidade.
 -- relatorio_regioes(): ganhou a lista "turmas".
 -- ============================================================
+
+-- COLABORADOR CONFIRMADO PELO PROFESSOR (dez/2026) — migração "colaborador_confirmado_pelo_professor"
+-- perfis.vinculo_ok: a função do colaborador só vale com true. proteger_perfil(): quem não é professor não se
+-- confirma, e se mudar vínculo ou função volta para false. No relatório aparece "colaborador_pendente".
