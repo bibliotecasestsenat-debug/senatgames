@@ -9,6 +9,11 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Senat Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;0,900;1,900&display=swap">
 <style>
@@ -341,6 +346,13 @@ footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
   .tela-jogo.horizontal{padding:6px}
   .tela-jogo.horizontal iframe{width:min(100%,calc((100dvh - 16px) * 16 / 9));margin:0 auto;display:block}
 }
+
+/* jogar sem a barra do navegador */
+.toque-cheia{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:rgba(0,20,55,.45);border:0;border-radius:inherit;cursor:pointer;padding:16px}
+.toque-cheia span{display:flex;flex-direction:column;gap:2px;background:var(--laranja);color:var(--azul-escuro);border-radius:12px;padding:12px 18px;font:inherit;font-size:17px;box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}
+.toque-cheia small{font-size:13px;color:#4A2A10}
+.dica-app{display:flex;align-items:flex-start;gap:10px;background:var(--gelo);border:1px solid var(--borda);border-radius:12px;padding:10px 6px 10px 14px;font-size:14px;color:var(--tinta)}
+.dica-app svg{vertical-align:-3px;color:var(--azul)}.dica-app button{flex:none;background:none;border:0;width:36px;height:36px;font-size:16px;cursor:pointer;color:var(--texto)}
 </style>
 </head>
 <body>
@@ -1016,6 +1028,7 @@ ${!sessao ? `<span>Entre com a sua conta para jogar. A conta precisa ter ${preci
   else { fr.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); try { fr.srcdoc = comShim(await api.conteudoArquivo(j)); } catch (e) { palco.innerHTML = `<p style="color:#fff">${esc(e.message)}</p>`; return; } }
   palco.innerHTML = '<button type="button" class="sair-cheia" data-acao="sair-tela-cheia" aria-label="Sair da tela cheia">✕<span class="txt"> Sair da tela cheia</span></button>'; palco.appendChild(fr);
   if (horizontal) lembrarDeGirar(palco, j.id);
+  ajudarSemBarra(palco);
   // conta a jogada (1 por aparelho a cada 30 min; o criador não conta) e atualiza o número na tela
   if (j.situacao === 'publicado' || !j.situacao) api.registrarJogada(j.id).then((n) => { const pl = $('#placar'); if (n != null && pl && location.hash.startsWith('#/jogo/' + j.id)) { const h = htmlPlacar({ ...j, jogadas: n }); if (pl.dataset.h !== h) { pl.innerHTML = h; pl.dataset.h = h; } } }).catch(() => {});
   // libera as estrelas só depois de 1 minuto jogando (o servidor confere o tempo)
@@ -1031,18 +1044,40 @@ function esperarGiro(palco, id) {
   return new Promise((ok) => {
     palco.classList.add('girar');
     palco.innerHTML = `<div class="pede-giro" role="dialog" aria-label="Gire o celular">${ICONE_GIRO}<b>Gire o celular</b><span>Este jogo é na horizontal. Deite o celular para jogar melhor.</span>
-<span class="giro-botoes"><button type="button" class="btn lar" id="giro-cheia">Jogar em tela cheia</button><button type="button" class="btn" id="giro-assim">Jogar assim mesmo</button></span></div>`;
+<span class="giro-botoes">${temTelaCheia() ? '<button type="button" class="btn lar" id="giro-cheia">Jogar em tela cheia</button>' : ''}<button type="button" class="btn" id="giro-assim">Jogar assim mesmo</button></span></div>`;
     const mq = matchMedia(EM_PE);
     const fim = (r) => { mq.removeEventListener('change', mudou); clearInterval(vigia); palco.classList.remove('girar'); palco.innerHTML = '<p style="color:#fff">Carregando o jogo…</p>'; ok(r); };
     let feito = false;
     const mudou = () => { if (!feito && !mq.matches) { feito = true; fim('girou'); [400, 900].forEach((t) => setTimeout(() => { const pc = $('#tela-jogo'); if (pc) window.scrollTo(0, pc.getBoundingClientRect().top + window.scrollY - 6); }, t)); } };
     mq.addEventListener('change', mudou);
     const vigia = setInterval(() => { if (!location.hash.startsWith('#/jogo/' + id)) { mq.removeEventListener('change', mudou); clearInterval(vigia); ok(null); } else mudou(); }, 500);   // confere também a cada meio segundo
-    $('#giro-cheia').onclick = () => { fim('cheia'); telaCheia(); };   // tela cheia precisa do toque do aluno
+    if ($('#giro-cheia')) $('#giro-cheia').onclick = () => { fim('cheia'); telaCheia(); };   // tela cheia precisa do toque do aluno
     $('#giro-assim').onclick = () => fim('assim');
   });
 }
 // durante o jogo: se voltar a ficar em pé, mostra um lembrete discreto (pode fechar)
+// ===== Jogar sem a barra do navegador =====
+const ehCelular = () => matchMedia('(pointer: coarse) and (max-width: 1024px), (pointer: coarse) and (max-height: 520px)').matches;
+const temTelaCheia = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const comoApp = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+const ehIphone = () => /iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && !temTelaCheia());
+function ajudarSemBarra(palco) {
+  if (!ehCelular() || comoApp()) return;
+  if (temTelaCheia()) {
+    // Android: o primeiro toque no jogo já abre em tela cheia (o navegador exige um toque)
+    const capa = document.createElement('button');
+    capa.type = 'button'; capa.className = 'toque-cheia';
+    capa.innerHTML = '<span><b>Toque para jogar em tela cheia</b><small>Some a barra do navegador</small></span>';
+    capa.onclick = () => { capa.remove(); telaCheia(); };
+    palco.appendChild(capa);
+  } else if (ehIphone() && !ler('sg_dica_app', false)) {
+    // iPhone: o Safari não deixa esconder a barra; como app instalado ela some
+    const dica = document.createElement('div'); dica.className = 'dica-app';
+    dica.innerHTML = `<span><b>Jogue sem a barra do navegador:</b> toque em <svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="Compartilhar"><path d="M8 11V1M4.5 4.5 8 1l3.5 3.5M5 7H2v10h12V7h-3"/></svg> Compartilhar e depois em <b>Adicionar à Tela de Início</b>. O Senat Games vira um app no seu celular.</span><button type="button" aria-label="Fechar dica">✕</button>`;
+    dica.querySelector('button').onclick = () => { guardar('sg_dica_app', true); dica.remove(); };
+    palco.after(dica);
+  }
+}
 function lembrarDeGirar(palco, id) {
   const mq = matchMedia(EM_PE); let fechado = false;
   const atualizar = () => {
