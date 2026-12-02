@@ -362,6 +362,26 @@ footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
 .campo[hidden]{display:none!important}
 
 .aviso-pendente{background:#FFF5EC;border:1px solid #FFD2B0;border-radius:12px;padding:10px 14px;font-size:15px}
+
+/* voltar aos jogos */
+.btn-jogos svg{vertical-align:-3px}
+.voltar-jogos{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--azul);text-decoration:none;font-size:16px;padding:6px 0;align-self:flex-start}
+.voltar-jogos:hover{text-decoration:underline}
+@media (max-width:640px){.contas .btn-jogos{display:none}}
+/* jogo atualizado */
+.capa-caixa{position:relative}
+.selo-atualizado{position:absolute;left:8px;bottom:8px;background:#1E6B35;color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.aviso-atualizado{display:flex;flex-direction:column;gap:2px;background:#E9F6EC;border:1px solid #B9DFC2;border-radius:12px;padding:10px 12px;color:#14532A;font-size:15px}
+/* gêneros no painel */
+.linha-genero{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0;border-top:1px solid #EEF2F8}
+.acoes-genero{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}.acoes-genero select{min-height:36px}
+/* meu perfil */
+.perfil-topo{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.perfil-dados{display:flex;flex-direction:column;gap:2px;flex:1 1 240px}
+.avatar.grande{width:72px;height:72px;font-size:32px;border-radius:50%;background:var(--laranja);color:var(--azul-escuro);display:flex;align-items:center;justify-content:center;font-weight:900}
+.kpi b small{font-size:14px;font-weight:600;color:#5A6475}
+details.caixa summary{cursor:pointer;list-style:none}details.caixa summary::-webkit-details-marker{display:none}
+details.caixa summary::before{content:'▸ ';color:var(--azul)}details.caixa[open] summary::before{content:'▾ '}
 </style>
 </head>
 <body>
@@ -372,6 +392,7 @@ footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
 <span>SENAT <span style="color:#FF9852">GAMES</span></span>
 </a>
 <label class="busca"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3A4250" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="busca" type="search" placeholder="Buscar jogo ou criador" aria-label="Buscar jogo ou criador"></label>
+<a class="topo-ico" id="btn-casa" href="#/" aria-label="Voltar aos jogos" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a>
 <button type="button" class="topo-ico" id="btn-busca" data-acao="abrir-busca" aria-label="Buscar jogo" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
 <button type="button" class="topo-ico" id="btn-menu" data-acao="abrir-menu" aria-label="Menu da conta" aria-controls="contas" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <nav class="contas" id="contas" aria-label="Conta"></nav>
@@ -403,7 +424,8 @@ window.SENAT_CONFIG = {
 
 <script type="module">
 // ================== listas fixas ==================
-const GENEROS = ['Ação', 'Aventura', 'Corrida', 'Plataforma', 'Quebra-cabeça', 'Quiz', 'Esporte', 'Logística', 'Matemática'];
+// gêneros aprovados (a lista oficial vem do banco ao abrir o site)
+let GENEROS = ['Ação', 'Aventura', 'Corrida', 'Plataforma', 'Quebra-cabeça', 'Quiz', 'Esporte', 'Logística', 'Matemática', 'Arcade', 'Estratégia', 'Simulação', 'Terror', 'Labirinto', 'Memória', 'Música e ritmo', 'Nave e tiro', 'Luta', 'RPG', 'Defesa de torre', 'Construção', 'Educativo'].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 const TELAS = ['Celular', 'Computador', 'Os dois'];
 const TURMAS = ['JOVEM APRENDIZ - TURMA A', 'JOVEM APRENDIZ - TURMA B'];
 const REACOES = ['Muito divertido', 'Desafio na medida', 'Visual bonito', 'Quero mais fases'];
@@ -587,7 +609,7 @@ function criarModoTeste() {
     const antes = [u.vinculo, u.funcao].join('|');
     Object.assign(u, { vinculo: p.vinculo, turma_id: null, turma: null, escola: null, nivel: null, ano: null, nome_completo: null, funcao: null });
     if (p.vinculo === 'jovem_aprendiz') Object.assign(u, { turma_id: t ? t.id : null, turma: t ? t.nome : maiusculas(p.turma || '') || null, instituicao: 'SEST SENAT' });
-    if (p.vinculo === 'outra_escola') Object.assign(u, { escola: maiusculas(p.escola), nivel: p.nivel, ano: ['tecnico', 'superior'].includes(p.nivel) ? null : p.ano || null, instituicao: maiusculas(p.escola) });
+    if (p.vinculo === 'outra_escola') Object.assign(u, { escola: maiusculas(p.escola), escola_inep: p.escola_inep || null, nivel: p.nivel, ano: ['tecnico', 'superior'].includes(p.nivel) ? null : p.ano || null, instituicao: maiusculas(p.escola) });
     if (p.vinculo === 'colaborador') Object.assign(u, { nome_completo: maiusculas(p.nome_completo), funcao: maiusculas(p.funcao), instituicao: 'SEST SENAT' });
     if ([u.vinculo, u.funcao].join('|') !== antes || p.vinculo !== 'colaborador') u.vinculo_ok = p.vinculo === 'colaborador' ? false : null;
     if (p.vinculo === 'outro') u.instituicao = maiusculas(p.instituicao || '') || null;
@@ -670,6 +692,21 @@ function criarModoTeste() {
       salvar(); avisarSessao();
     },
     async listarTurmas() { return [...(db.turmas || [])].sort((a, b) => a.nome.localeCompare(b.nome)); },
+    async listarGeneros() { const u = eu(); return (db.generos || GENEROS.map((nome) => ({ nome, situacao: 'aprovado' }))).filter((g) => g.situacao === 'aprovado' || ehProf() || (u && g.sugerido_por === u.id)); },
+    async sugerirGenero(nome) {
+      const u = exigirLogin(); db.generos = db.generos || GENEROS.map((n) => ({ nome: n, situacao: 'aprovado' }));
+      let v = nome.trim().replace(/\s+/g, ' '); if (v.length < 2 || v.length > 30) throw new Error('O gênero precisa ter de 2 a 30 letras.'); v = v.charAt(0).toUpperCase() + v.slice(1);
+      const achado = db.generos.find((g) => normal(g.nome) === normal(v)); if (achado) return achado.nome;
+      if (db.generos.filter((g) => g.sugerido_por === u.id && g.situacao === 'pendente').length >= 3) throw new Error('Você já tem 3 sugestões de gênero esperando o professor.');
+      db.generos.push({ nome: v, situacao: 'pendente', sugerido_por: u.id, criado_em: Date.now() }); salvar(); return v;
+    },
+    async decidirGenero(nome, aprovar, trocarPor) {
+      if (!ehProf()) throw new Error('Só o professor.'); const g = (db.generos || []).find((x) => x.nome === nome); if (!g) return;
+      if (aprovar) g.situacao = 'aprovado';
+      else { if (!trocarPor) throw new Error('Escolha um gênero da lista para os jogos que usavam esta sugestão.'); db.jogos.filter((j) => j.genero === nome).forEach((j) => { j.genero = trocarPor; }); g.situacao = 'recusado'; }
+      salvar();
+    },
+    async comentariosDosJogos(ids) { return db.comentarios.filter((c) => ids.includes(c.jogo_id) && !c.oculto).sort((a, b) => b.criado_em - a.criado_em).map((c) => ({ ...c, autor_nome: autorDe(c.autor)?.nome_criador })); },
     async adicionarTurmas(nomes) { if (!ehProf()) throw new Error('Só o professor.'); db.turmas = db.turmas || []; nomes.map(maiusculas).filter((n) => n.length >= 2).forEach((n) => { if (!db.turmas.some((t) => t.nome === n)) db.turmas.push({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nome: n, ativa: true }); }); salvar(); },
     async alterarTurma(id, ativa) { if (!ehProf()) throw new Error('Só o professor.'); const t = (db.turmas || []).find((x) => x.id === id); if (t) t.ativa = ativa; salvar(); },
     async excluirTurma(id) { if (!ehProf()) throw new Error('Só o professor.'); db.turmas = (db.turmas || []).filter((x) => x.id !== id); salvar(); },
@@ -723,7 +760,9 @@ function criarModoTeste() {
       const mudouJogo = (dados.tipo !== j.tipo) || (dados.url || null) !== j.url || (dados.html && dados.arquivo_hash !== j.arquivo_hash) || normal(dados.nome) !== normal(j.nome) || (dados.classificacao || 'L') !== (j.classificacao || 'L') || (dados.descritores || []).join() !== (j.descritores || []).join();
       Object.assign(j, campos, { tipo: dados.tipo, url: dados.tipo === 'link' ? dados.url : null });
       if (dados.tipo === 'arquivo' && dados.html) { j.html = dados.html; j.arquivo_hash = dados.arquivo_hash; }
+      if (dados.novidades !== undefined) j.novidades = dados.novidades;
       if (mudouJogo) { j.situacao = 'revisao'; j.autoria_ok = j.tipo === 'arquivo'; j.alertas = []; j.motivo = null; }
+      else if (j.situacao === 'publicado') j.atualizado_em = Date.now();   // detalhe mudou: já conta como atualização
       salvar(); return j;
     },
     async excluirJogo(id) { const u = exigirLogin(); const j = pegaJogo(id); if (!j || (j.dono !== u.id && u.papel !== 'professor')) throw new Error('Jogo não encontrado.'); db.jogos = db.jogos.filter((x) => x.id !== id); delete db.votos[id]; delete db.reacoes[id]; db.comentarios = db.comentarios.filter((c) => c.jogo_id !== id); salvar(); },
@@ -761,7 +800,7 @@ function criarModoTeste() {
       salvar();
     },
     async fila() { if (!ehProf()) throw new Error('Só professor.'); return db.jogos.filter((j) => j.situacao !== 'publicado').map((j) => ({ ...stats(j), autor_email: autorDe(j.dono)?.email, turma: autorDe(j.dono)?.turma })); },
-    async decidir(id, situacao, motivo, classe) { if (!ehProf()) throw new Error('Só professor.'); const j = pegaJogo(id); j.situacao = situacao; j.motivo = motivo || null; if (classe) Object.assign(j, classe, { classificacao_ok: true }); if (situacao === 'publicado') j.publicado_em = Date.now(); salvar(); },
+    async decidir(id, situacao, motivo, classe) { if (!ehProf()) throw new Error('Só professor.'); const j = pegaJogo(id); j.situacao = situacao; j.motivo = motivo || null; if (classe) Object.assign(j, classe, { classificacao_ok: true }); if (situacao === 'publicado') { if (j.publicado_em) j.atualizado_em = Date.now(); else j.publicado_em = Date.now(); } salvar(); },
     async todosOsJogos() { if (!ehProf()) throw new Error('Só professor.'); return db.jogos.map((j) => ({ ...stats(j), situacao: j.situacao, classificacao_ok: !!j.classificacao_ok })); },
     async classificar(id, classe) { if (!ehProf()) throw new Error('Só professor.'); Object.assign(pegaJogo(id), classe, { classificacao_ok: true }); salvar(); },
     async definirVinculo(id, campos) { if (!ehProf()) throw new Error('Só professor.'); const u = autorDe(id); if (u) { Object.assign(u, campos); if (u.vinculo !== 'colaborador') Object.assign(u, { nome_completo: null, funcao: null }); } salvar(); },
@@ -825,7 +864,7 @@ async function criarModoSupabase(cfg) {
     async esqueciSenha(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); return {}; },
     async confirmarRecuperacao(email, codigo) { ok(await sb.auth.verifyOtp({ email, token: codigo.trim(), type: 'recovery' })); await carregarPerfil(); },
     async novaSenha(senha) { ok(await sb.auth.updateUser({ password: senha })); },
-    async salvarPerfil(p) { const u = exigirLogin(); const campos = { nome_criador: p.nome_criador.trim() }; if (p.vinculo) Object.assign(campos, { vinculo: p.vinculo, turma_id: p.turma_id || null, turma: p.turma_id ? undefined : p.turma, escola: p.escola, nivel: p.nivel, ano: p.ano, nome_completo: p.nome_completo, funcao: p.funcao, ...(p.vinculo === 'outro' ? { instituicao: p.instituicao } : {}) }); if (p.nascimento) campos.nascimento = p.nascimento; if (p.pais) Object.assign(campos, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade }); Object.keys(campos).forEach((k) => campos[k] === undefined && delete campos[k]); ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
+    async salvarPerfil(p) { const u = exigirLogin(); const campos = { nome_criador: p.nome_criador.trim() }; if (p.vinculo) Object.assign(campos, { vinculo: p.vinculo, turma_id: p.turma_id || null, turma: p.turma_id ? undefined : p.turma, escola: p.escola, escola_inep: p.escola_inep || null, nivel: p.nivel, ano: p.ano, nome_completo: p.nome_completo, funcao: p.funcao, ...(p.vinculo === 'outro' ? { instituicao: p.instituicao } : {}) }); if (p.nascimento) campos.nascimento = p.nascimento; if (p.pais) Object.assign(campos, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade }); Object.keys(campos).forEach((k) => campos[k] === undefined && delete campos[k]); ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
     async sair() { await sb.auth.signOut(); sessaoAtual = null; perfilAtual = null; },
     async listarJogos() { return ok(await sb.from('jogos_publicos').select('*')).map((j) => ({ ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} })); },
     async jogo(id) {
@@ -841,7 +880,7 @@ async function criarModoSupabase(cfg) {
     async todosOsNomes() { return ok(await sb.rpc('nomes_de_jogos')) || []; },
     async salvarJogo(id, dados) {
       const u = exigirLogin();
-      const campos = { nome: dados.nome, genero: dados.genero, tela: dados.tela, como_jogar: dados.como_jogar, equipe: dados.equipe || null, tipo: dados.tipo, url: dados.tipo === 'link' ? dados.url : null, classificacao: dados.classificacao || 'L', descritores: dados.descritores || [] };
+      const campos = { nome: dados.nome, genero: dados.genero, tela: dados.tela, como_jogar: dados.como_jogar, equipe: dados.equipe || null, ...(dados.novidades !== undefined ? { novidades: dados.novidades } : {}), tipo: dados.tipo, url: dados.tipo === 'link' ? dados.url : null, classificacao: dados.classificacao || 'L', descritores: dados.descritores || [] };
       if (dados.tipo === 'arquivo' && dados.html) {
         campos.arquivo_path = `${u.id}/jogos/${uid()}.html`;
         campos.arquivo_hash = dados.arquivo_hash;
@@ -873,8 +912,12 @@ async function criarModoSupabase(cfg) {
     async decidir(id, situacao, motivo, classe) { ok(await sb.from('jogos').update({ situacao, motivo: motivo || null, ...(classe ? { ...classe, classificacao_ok: true } : {}) }).eq('id', id)); },
     async todosOsJogos() { const r = ok(await sb.from('jogos').select('id, nome, situacao, classificacao, descritores, classificacao_ok, capa_url, genero, autor:perfis(nome_criador)').order('nome')); return r.map((j) => ({ ...j, autor: j.autor?.nome_criador })); },
     async classificar(id, classe) { ok(await sb.from('jogos').update({ ...classe, classificacao_ok: true }).eq('id', id)); },
-    async completarCadastro(p) { const u = exigirLogin(); const c = {}; if (p.nascimento) c.nascimento = p.nascimento; if (p.pais) Object.assign(c, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade }); if (p.vinculo) Object.assign(c, { vinculo: p.vinculo, turma_id: p.turma_id || null, turma: p.turma_id ? undefined : p.turma, escola: p.escola, nivel: p.nivel, ano: p.ano, nome_completo: p.nome_completo, funcao: p.funcao, ...(p.vinculo === 'outro' ? { instituicao: p.instituicao } : {}) }); Object.keys(c).forEach((k) => c[k] === undefined && delete c[k]); ok(await sb.from('perfis').update(c).eq('id', u.id)); await carregarPerfil(); },
+    async completarCadastro(p) { const u = exigirLogin(); const c = {}; if (p.nascimento) c.nascimento = p.nascimento; if (p.pais) Object.assign(c, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade }); if (p.vinculo) Object.assign(c, { vinculo: p.vinculo, turma_id: p.turma_id || null, turma: p.turma_id ? undefined : p.turma, escola: p.escola, escola_inep: p.escola_inep || null, nivel: p.nivel, ano: p.ano, nome_completo: p.nome_completo, funcao: p.funcao, ...(p.vinculo === 'outro' ? { instituicao: p.instituicao } : {}) }); Object.keys(c).forEach((k) => c[k] === undefined && delete c[k]); ok(await sb.from('perfis').update(c).eq('id', u.id)); await carregarPerfil(); },
     async listarTurmas() { return ok(await sb.from('turmas').select('id,nome,ativa').order('nome')) || []; },
+    async listarGeneros() { return ok(await sb.from('generos').select('nome,situacao,sugerido_por,criado_em').order('nome')) || []; },
+    async sugerirGenero(nome) { return ok(await sb.rpc('sugerir_genero', { p_nome: nome })); },
+    async decidirGenero(nome, aprovar, trocarPor) { ok(await sb.rpc('decidir_genero', { p_nome: nome, p_aprovar: aprovar, p_trocar_por: trocarPor || null })); },
+    async comentariosDosJogos(ids) { if (!ids.length) return []; return ok(await sb.from('comentarios_publicos').select('*').in('jogo_id', ids).order('criado_em', { ascending: false }).limit(30)) || []; },
     async adicionarTurmas(nomes) { const linhas = [...new Set(nomes.map(maiusculas).filter((n) => n.length >= 2))].map((nome) => ({ nome })); if (linhas.length) ok(await sb.from('turmas').upsert(linhas, { onConflict: 'nome', ignoreDuplicates: true })); },
     async alterarTurma(id, ativa) { ok(await sb.from('turmas').update({ ativa }).eq('id', id)); },
     async excluirTurma(id) { ok(await sb.from('turmas').delete().eq('id', id)); },
@@ -1055,9 +1098,14 @@ function ligarVinculo(form, p = {}) {
         if (!l.pais || !l.cidade) { dica.textContent = 'Escolha antes a sua cidade, logo acima, para ver as escolas sugeridas.'; return; }
         const chave = [l.pais, l.estado, l.cidade].join('|'); if (chave === ultimaCidade) return; ultimaCidade = chave;
         try {
-          const lista = await api.escolasDaCidade(l.pais, l.estado || '', l.cidade);
-          const dl = cx.querySelector('#escolas-sugestoes'); if (dl) dl.innerHTML = lista.map((e) => `<option value="${esc(e)}">`).join('');
-          dica.textContent = lista.length ? `Comece a digitar: ${lista.length === 1 ? 'há 1 escola sugerida' : `há ${lista.length} escolas sugeridas`} na sua cidade. Se a sua não aparecer, escreva o nome completo.` : 'Ainda não há escolas cadastradas na sua cidade. Escreva o nome completo da sua.';
+          const [oficiais, digitadas] = await Promise.all([l.pais === 'BR' ? escolasInep(l.estado, l.cidade) : [], api.escolasDaCidade(l.pais, l.estado || '', l.cidade).catch(() => [])]);
+          form.escola._inep = oficiais;
+          const extras = digitadas.filter((n) => !oficiais.some((e) => e[1] === n));
+          const dl = cx.querySelector('#escolas-sugestoes');
+          if (dl) dl.innerHTML = oficiais.map((e) => `<option value="${esc(e[1])}">${esc(REDE[e[2]] || '')}</option>`).join('') + extras.map((n) => `<option value="${esc(n)}">`).join('');
+          dica.textContent = oficiais.length ? `Comece a digitar e escolha na lista oficial do INEP (${oficiais.length} escolas na sua cidade). Se a sua não aparecer, escreva o nome completo.`
+            : extras.length ? `Comece a digitar: há ${extras.length === 1 ? '1 escola sugerida' : extras.length + ' escolas sugeridas'} na sua cidade. Se a sua não aparecer, escreva o nome completo.`
+              : 'Escreva o nome completo da sua escola.';
         } catch (e) { dica.textContent = 'Escreva o nome completo da escola.'; }
       };
       form.escola.addEventListener('focus', sugerir);
@@ -1078,10 +1126,20 @@ function ligarVinculo(form, p = {}) {
   };
   sel.addEventListener('change', montar); montar();
 }
+// lista oficial do INEP por estado (escolas/ES.json); se o estado não tiver arquivo, fica só a digitação
+const escolasCache = {};
+const chaveCidade = (x) => (x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+async function escolasInep(uf, cidade) {
+  if (!uf || !cidade) return [];
+  if (!escolasCache[uf]) escolasCache[uf] = fetch(`escolas/${uf}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const dados = await escolasCache[uf];
+  return dados ? (dados.municipios[chaveCidade(cidade)] || []) : [];
+}
+const REDE = { M: 'municipal', E: 'estadual', F: 'federal', P: 'particular' };
 const lerVinculo = (f) => {
   const v = f.vinculo.value, r = { vinculo: v, turma_id: null, turma: null, escola: null, nivel: null, ano: null, nome_completo: null, funcao: null };
   if (v === 'jovem_aprendiz') { if (f.turma_id) r.turma_id = f.turma_id.value; else r.turma = maiusculas(f.turma.value); }
-  if (v === 'outra_escola') Object.assign(r, { escola: maiusculas(f.escola.value), nivel: f.nivel.value, ano: f.ano && f.ano.value ? +f.ano.value : null });
+  if (v === 'outra_escola') { const nome = maiusculas(f.escola.value); const achada = (f.escola._inep || []).find((e) => e[1] === nome); Object.assign(r, { escola: nome, escola_inep: achada ? achada[0] : null, nivel: f.nivel.value, ano: f.ano && f.ano.value ? +f.ano.value : null }); }
   if (v === 'colaborador') Object.assign(r, { nome_completo: maiusculas(f.nome_completo.value), funcao: maiusculas(f.funcao.value === 'outra' ? f.funcao_outra.value : f.funcao.value) });
   if (v === 'outro') r.instituicao = maiusculas(f.instituicao?.value || '') || null;
   return r;
@@ -1091,8 +1149,9 @@ const minhaIdade = () => idadeDe(sessao?.perfil?.nascimento);
 
 function desenharTopo() {
   const c = $('#contas');
-  if (!sessao) c.innerHTML = `<a class="btn" href="#/entrar/entrar">Entrar</a><a class="btn lar" href="#/entrar/criar">Cadastrar e enviar jogo</a>`;
-  else c.innerHTML = `${ehProfessor() ? '<a class="btn" href="#/professor">Professor</a>' : ''}<a class="btn lar" href="#/painel">Meus jogos</a><button class="btn" type="button" data-acao="sair">Sair</button>`;
+  const jogos = `<a class="btn btn-jogos" href="#/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg> Jogos</a>`;
+  if (!sessao) c.innerHTML = `${jogos}<a class="btn" href="#/entrar/entrar">Entrar</a><a class="btn lar" href="#/entrar/criar">Cadastrar e enviar jogo</a>`;
+  else c.innerHTML = `${jogos}${ehProfessor() ? '<a class="btn" href="#/professor">Professor</a>' : ''}<a class="btn lar" href="#/perfil">Meu perfil</a><button class="btn" type="button" data-acao="sair">Sair</button>`;
   marcarAtivo();
   $('#faixa').innerHTML = api.modo === 'teste' ? `<div class="faixa-teste"><b>Modo teste:</b> os dados ficam só neste navegador. <button type="button" data-acao="zerar">Zerar dados de teste</button></div>` : '';
 }
@@ -1101,10 +1160,15 @@ function desenharTopo() {
 // destaca no topo o botão da página aberta
 function marcarAtivo() {
   const pag = (location.hash || '#/').split('/')[1] || '';
-  document.querySelectorAll('#contas a').forEach((a) => { const alvo = (a.getAttribute('href') || '').split('/')[1] || ''; if (alvo && alvo === pag) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const pagina = pag === 'painel' ? 'perfil' : pag;
+  document.querySelectorAll('#contas a').forEach((a) => { const alvo = (a.getAttribute('href') || '').split('/')[1] || ''; if (alvo === pagina) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const casa = $('#btn-casa'); if (casa) casa.hidden = !pag;
 }
+const DIAS_SELO_ATUALIZADO = 15;
+const recemAtualizado = (j) => !!j.atualizado_em && Date.now() - new Date(j.atualizado_em).getTime() < DIAS_SELO_ATUALIZADO * 864e5;
+const dataCurta = (d) => new Date(d).toLocaleDateString('pt-BR');
 function cardJogo(j, i = 0) {
-  return `<a class="card" style="--i:${i % 12}" href="#/jogo/${esc(j.id)}"><span class="capa-caixa"><img class="capa" src="${esc(capa(j))}" alt="">${seloClasse(j.classificacao, 'no-card')}${j.pode_jogar === false ? '<span class="tranca-card">🔒 ' + idadeMinima(j.classificacao) + '+</span>' : ''}</span><span class="info">
+  return `<a class="card" style="--i:${i % 12}" href="#/jogo/${esc(j.id)}"><span class="capa-caixa"><img class="capa" src="${esc(capa(j))}" alt="">${seloClasse(j.classificacao, 'no-card')}${j.pode_jogar === false ? '<span class="tranca-card">🔒 ' + idadeMinima(j.classificacao) + '+</span>' : ''}${recemAtualizado(j) ? '<span class="selo-atualizado">✨ Atualizado</span>' : ''}</span><span class="info">
 <span style="display:flex;gap:6px;flex-wrap:wrap"><span class="selo">${esc(j.genero)}</span><span class="selo" style="background:#F4F6F9;color:#3A4250">${esc(j.tela)}</span></span>
 <b>${esc(j.nome)}</b><span class="muted">por ${esc(j.autor)}</span>
 <span class="card-rodape"><span>${j.votos ? `<span class="estrela">★</span> <b>${fmt(j.media)}</b> <span class="muted">(${j.votos})</span>` : '<span class="muted">Sem votos</span>'}</span><span class="jogadas">▶︎ ${fmtJogadas(j.jogadas)}</span></span></span></a>`;
@@ -1131,7 +1195,7 @@ ${destaque ? `<section class="hero"><div class="txt"><span class="pilula-hero">$
 <p class="hero-meta">${destaque.votos ? `<span><span class="estrela-hero">★</span> <b>${fmt(destaque.media)}</b> (${destaque.votos} votos)</span>` : ''}<span>${esc(destaque.genero)}</span><span>por ${esc(destaque.autor)}</span><span>▶︎ ${fmtJogadas(destaque.jogadas)}</span><span>${seloClasse(destaque.classificacao)}</span></p>
 <div><a class="btn lar hero-btn" href="#/jogo/${esc(destaque.id)}">▶︎ Jogar agora</a></div></div>
 <div class="arte"><img src="${esc(capa(destaque))}" alt="Capa de ${esc(destaque.nome)}"></div></section>` : ''}
-<section class="secao" aria-label="Filtros"><div class="chips">${['Todos', ...GENEROS].map((n) => chip(n, n === g, 'genero')).join('')}</div>
+<section class="secao" aria-label="Filtros"><div class="chips">${['Todos', ...GENEROS.filter((x) => todos.some((jj) => jj.genero === x) || x === g)].map((n) => chip(n, n === g, 'genero')).join('')}</div>
 <div class="chips" style="align-items:center"><span style="font-weight:700;font-size:14px;margin-right:4px">Tela:</span>${['Todos', 'Celular', 'Computador'].map((n) => chip(n, n === t, 'tela')).join('')}</div></section>
 ${estado.busca ? `<p style="margin:0">Busca: <b>${esc(estado.busca)}</b> · ${filtrados.length} jogo(s)</p>` : ''}
 <section class="secao"><div class="secao-topo"><h2>Ranking</h2><div class="chips chave" role="group" aria-label="Ordenar ranking">${['Estrelas', 'Mais jogados'].map((n) => chip(n, n === estado.ordem, 'ordem')).join('')}</div></div>
@@ -1150,7 +1214,7 @@ async function telaJogo(id) {
   let nota = 0; try { nota = sessao && !meu ? await api.minhaNota(j.id) : 0; } catch (e) { /* sem internet */ }
   const reac = minhaReacao(j.id);
   const situacao = j.situacao && j.situacao !== 'publicado' ? `<p class="selo ${j.situacao === 'devolvido' ? 'dev' : 'rev'}" style="font-size:14px">Prévia: este jogo está "${nomeSituacao(j.situacao)}" e não aparece na vitrine.</p>` : '';
-  app.innerHTML = `${situacao}<div class="jogo">
+  app.innerHTML = `<a class="voltar-jogos" href="#/">← Voltar aos jogos</a>${situacao}<div class="jogo">
 <section class="palco">
 <div class="tela-jogo ${vertical ? 'vertical' : 'horizontal'}" id="tela-jogo"><p style="color:#fff">Carregando o jogo…</p></div>
 <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center">
@@ -1160,6 +1224,7 @@ async function telaJogo(id) {
 <aside>
 <div style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="selo">${esc(j.genero)}</span></span>
 <h1 class="it" style="font-size:38px;line-height:1.1">${esc(j.nome)}</h1>
+${j.atualizado_em ? `<div class="aviso-atualizado"><b>✨ Atualizado em ${dataCurta(j.atualizado_em)}</b>${j.novidades ? `<span>${esc(j.novidades)}</span>` : '<span>O criador melhorou este jogo.</span>'}</div>` : ''}
 <p style="margin:0" class="muted">por <b>${esc(j.autor)}</b>${j.equipe ? ` · equipe: ${esc(j.equipe)}` : ''}</p></div>
 <div class="caixa classe-caixa">${seloClasse(j.classificacao, 'grande')}<div><b>${textoClasse(j.classificacao)}</b>${(j.descritores || []).length ? `<span>Contém: ${(j.descritores || []).map(esc).join(', ')}</span>` : ''}${j.classificacao_ok ? '' : '<small>Indicada pelo criador; o professor ainda vai conferir.</small>'}</div></div>
 <div class="caixa" style="padding:16px"><h2 style="font-size:17px">Como jogar</h2><p style="margin:6px 0 0">${esc(j.como_jogar)}</p></div>
@@ -1424,25 +1489,46 @@ async function telaPainel() {
   if (!sessao) { location.hash = '#/entrar'; return; }
   if (!perfilCompleto()) return telaPerfil();
   const jogos = await api.meusJogos(); const total = jogos.length; const p = sessao.perfil;
+  const publicados = jogos.filter((j) => j.situacao === 'publicado');
+  let comentarios = []; try { comentarios = await api.comentariosDosJogos(publicados.map((j) => j.id)); } catch (e) { /* sem comentários */ }
+  const nomeDo = (id) => (jogos.find((j) => j.id === id) || {}).nome || '';
+  const qtdComent = (id) => comentarios.filter((c) => c.jogo_id === id).length;
+  const totJogadas = publicados.reduce((t, j) => t + (+j.jogadas || 0), 0), totVotos = publicados.reduce((t, j) => t + (+j.votos || 0), 0);
+  const media = totVotos ? publicados.reduce((t, j) => t + (+j.media || 0) * (+j.votos || 0), 0) / totVotos : 0;
   const linhaMeta = `<meta name="senat-games" content="${p.codigo_autoria}">`;
-  $('#app').innerHTML = `
-<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between">
-<div style="display:flex;flex-direction:column;gap:8px;flex:1 1 340px"><h1 class="it" style="font-size:34px">Meus jogos</h1>
-<p style="margin:0;font-size:18px"><b style="font-size:28px;color:#002969">${total}</b> de ${LIMITE} jogos enviados · ${esc(p.nome_criador)} · ${esc(p.turma || '')}</p>
-<div class="barra" role="img" aria-label="${total} de ${LIMITE} jogos"><div style="width:${total * 10}%"></div></div></div>
-${total < LIMITE ? `<a class="btn lar" style="min-height:52px;font-size:17px" href="#/enviar">+ Enviar novo jogo</a>` : `<p style="margin:0;max-width:360px;padding:12px 14px;background:#FFE4D1;border-radius:2px;color:#002969"><b>Limite atingido.</b> Substitua ou exclua um jogo para enviar outro.</p>`}
-</div>
-<div class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">Seu código de autoria (para jogos por link)</h2>
-<p style="margin:0;font-size:15px">Cole esta linha dentro do <b>&lt;head&gt;</b> do index.html de cada jogo publicado no Vercel e publique de novo:</p>
-<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><code class="meta" style="flex:1 1 320px">${esc(linhaMeta)}</code><button class="btn" type="button" data-acao="copiar" data-valor="${esc(linhaMeta)}">Copiar</button></div></div>
-${total ? `<div class="rolar"><table class="tabela"><thead><tr><th>Jogo</th><th>Situação</th><th>Nota</th><th>Ações</th></tr></thead><tbody>
-${jogos.map((j) => `<tr><td><span class="mini-capa">${j.capa_url ? `<img src="${esc(j.capa_url)}" alt="">` : `<a href="#/enviar/${esc(j.id)}">+ capa</a>`}</span><b style="color:#002969">${esc(j.nome)}</b>${j.capa_url ? '' : ' <span class="selo dev">sem capa</span>'}<br><span class="muted">${esc(j.genero)} · ${esc(j.tela)} · ${j.tipo === 'link' ? 'link' : 'arquivo'}</span></td>
-<td><span class="selo ${classeSituacao(j.situacao)}">${nomeSituacao(j.situacao)}</span>${j.motivo ? `<br><span class="muted">${esc(j.motivo)}</span>` : ''}${j.tipo === 'link' ? `<br><span class="muted">${api.modo === 'teste' ? 'autoria: conferida só no modo real' : j.autoria_ok ? '✓ autoria verificada' : '✗ autoria não verificada'}</span>` : ''}${(j.alertas || []).length ? `<br><span class="muted">${j.alertas.length} alerta(s) para o professor</span>` : ''}</td>
-<td>${j.votos ? `${fmt(j.media)} ★ · ${j.votos} votos` : '—'}</td>
-<td><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn peq" href="#/jogo/${esc(j.id)}">Ver</a><a class="btn peq" href="#/enviar/${esc(j.id)}">Editar ou substituir</a>${j.tipo === 'link' ? `<button class="btn peq" type="button" data-acao="verificar" data-valor="${esc(j.id)}">Verificar</button>` : ''}<button class="btn peq perigo" type="button" data-acao="excluir" data-valor="${esc(j.id)}" data-nome="${esc(j.nome)}">Excluir</button></span>
+  const kpi = (v, rot) => `<div class="kpi"><b>${v}</b><span>${rot}</span></div>`;
+  const local = p.cidade ? textoLocal(p) : 'Local não informado';
+  $('#app').innerHTML = `<a class="voltar-jogos" href="#/">← Voltar aos jogos</a>
+<section class="perfil-topo caixa"><div class="avatar grande" aria-hidden="true">${esc((p.nome_criador || '?').charAt(0).toUpperCase())}</div>
+<div class="perfil-dados"><h1 class="it" style="font-size:32px">${esc(p.nome_criador)}</h1>
+<span>${esc(textoVinculo(p) || 'Vínculo não informado')}</span><span class="muted">${local}${p.criado_em ? ' · na plataforma desde ' + dataCurta(p.criado_em) : ''}</span></div>
+<button class="btn" type="button" data-acao="abrir-meus-dados">Editar meus dados</button></section>
+<div class="kpis">${kpi(`${publicados.length}<small> de ${total}</small>`, 'jogos publicados')}${kpi(totVotos ? fmt(media) + ' ★' : '–', 'nota média dos seus jogos')}${kpi(totVotos.toLocaleString('pt-BR'), 'avaliações recebidas')}${kpi(totJogadas.toLocaleString('pt-BR'), 'jogadas')}${kpi(comentarios.length, 'comentários')}</div>
+<section style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between"><div class="secao-topo" style="flex:1"><h2>Meus jogos</h2><span class="muted">${total} de ${LIMITE} enviados</span></div>
+${total < LIMITE ? `<a class="btn lar" style="min-height:48px" href="#/enviar">+ Enviar novo jogo</a>` : '<span class="selo dev">Limite de 10 jogos atingido</span>'}</div>
+${total ? `<div class="rolar"><table class="tabela"><thead><tr><th>Jogo</th><th>Situação</th><th class="num">Nota</th><th class="num">Jogadas</th><th class="num">Comentários</th><th>Ações</th></tr></thead><tbody>
+${jogos.map((j) => `<tr><td><span class="mini-capa">${j.capa_url ? `<img src="${esc(j.capa_url)}" alt="">` : `<a href="#/enviar/${esc(j.id)}">+ capa</a>`}</span><b style="color:#002969">${esc(j.nome)}</b>${recemAtualizado(j) ? ' <span class="selo ok">✨ atualizado</span>' : ''}<br><span class="muted">${esc(j.genero)} · ${esc(j.tela)} · ${j.tipo === 'link' ? 'link' : 'arquivo'}</span></td>
+<td><span class="selo ${classeSituacao(j.situacao)}">${nomeSituacao(j.situacao)}</span>${j.motivo ? `<br><span class="muted">${esc(j.motivo)}</span>` : ''}${j.tipo === 'link' ? `<br><span class="muted">${api.modo === 'teste' ? 'autoria: conferida só no modo real' : j.autoria_ok ? '✓ autoria verificada' : '✗ autoria não verificada'}</span>` : ''}</td>
+<td class="num">${j.votos ? `${fmt(j.media)} ★ <span class="muted">(${j.votos})</span>` : '–'}</td><td class="num">${(+j.jogadas || 0).toLocaleString('pt-BR')}</td><td class="num">${qtdComent(j.id)}</td>
+<td><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn peq" href="#/jogo/${esc(j.id)}">Ver</a><a class="btn peq" href="#/enviar/${esc(j.id)}">Editar ou atualizar</a>${j.tipo === 'link' ? `<button class="btn peq" type="button" data-acao="verificar" data-valor="${esc(j.id)}">Verificar</button>` : ''}<button class="btn peq perigo" type="button" data-acao="excluir" data-valor="${esc(j.id)}">Excluir</button></span>
 <div id="excluir-${esc(j.id)}"></div></td></tr>`).join('')}
 </tbody></table></div>` : '<div class="vazio">Você ainda não enviou jogos. Toque em <b>+ Enviar novo jogo</b>.</div>'}
-<p class="muted" style="margin:0">Substituir troca o jogo e mantém as estrelas e os comentários (volta para revisão). Excluir apaga tudo. Jogos em revisão também contam no limite.</p>`;
+<p class="muted" style="margin:0">Atualizar o jogo mantém as estrelas e os comentários e mostra o selo "Atualizado" para os jogadores. Trocar o arquivo, o link ou o nome volta para revisão do professor.</p></section>
+<section class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">Comentários nos seus jogos</h2>
+${comentarios.length ? comentarios.slice(0, 10).map((c) => `<div class="comentario"><b>${esc(c.autor_nome || 'Criador')}</b> em <a href="#/jogo/${esc(c.jogo_id)}">${esc(nomeDo(c.jogo_id))}</a><span class="muted"> · ${dataCurta(c.criado_em)}</span><p style="margin:4px 0 0">${esc(c.texto)}</p></div>`).join('') : '<p class="muted" style="margin:0">Ainda não há comentários nos seus jogos publicados.</p>'}</section>
+<details class="caixa" id="meus-dados"><summary><h2 style="font-size:20px;display:inline">Meus dados</h2> <span class="muted">· toque para editar</span></summary>
+<form id="form-meus-dados" style="display:flex;flex-direction:column;gap:14px;margin-top:14px">
+<label class="campo">Nome de criador<input name="nome_criador" required minlength="2" maxlength="30" value="${esc(p.nome_criador || '')}"><span class="dica">É o nome que aparece nos seus jogos.</span></label>
+<p class="dica" style="margin:0">E-mail: <b>${esc(sessao.email || '')}</b>${p.nascimento ? ` · Idade registrada: <b>${idadeDe(p.nascimento)} anos</b> (para corrigir, fale com o professor)` : ''}</p>
+${p.papel === 'professor' ? '' : camposLocal(p) + camposVinculo(p)}
+<button class="btn lar" type="submit" style="align-self:flex-start;min-height:48px">Salvar meus dados</button></form></details>
+<details class="caixa"><summary><h2 style="font-size:18px;display:inline">Código de autoria (para jogos por link)</h2></summary>
+<p style="margin:10px 0;font-size:15px">Cole esta linha dentro do <b>&lt;head&gt;</b> do index.html de cada jogo publicado no Vercel e publique de novo:</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><code class="meta" style="flex:1 1 320px">${esc(linhaMeta)}</code><button class="btn" type="button" data-acao="copiar" data-valor="${esc(linhaMeta)}">Copiar</button></div></details>`;
+  const fd = $('#form-meus-dados');
+  if (fd.pais) ligarCamposLocal(fd, p);
+  if (fd.vinculo) ligarVinculo(fd, p);
 }
 
 async function telaEnviar(id) {
@@ -1468,10 +1554,12 @@ async function telaEnviar(id) {
 <section class="caixa" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:20px">Sobre o jogo</h2>
 <div class="form-grade">
 <label class="campo">Nome do jogo<input name="nome" class="maiusculo" required minlength="2" maxlength="30" value="${esc((j?.nome || '').toUpperCase())}" placeholder="EX.: PEGA CAIXA" autocapitalize="characters"><span class="dica">Fica salvo em letras maiúsculas.</span></label>
-<label class="campo">Gênero<select name="genero">${GENEROS.map((x) => `<option${x === j?.genero ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+<label class="campo">Gênero<select name="genero">${GENEROS.map((x) => `<option${x === j?.genero ? ' selected' : ''}>${x}</option>`).join('')}${j?.genero && !GENEROS.includes(j.genero) ? `<option selected value="${esc(j.genero)}">${esc(j.genero)} (aguardando o professor)</option>` : ''}<option value="__outro">Outro: sugerir um gênero novo</option></select></label>
+<label class="campo campo-genero-outro" hidden>Qual gênero?<input name="genero_outro" maxlength="30" placeholder="Ex.: Pescaria"><span class="dica">O professor decide se ele entra na lista do site. Até lá, o jogo aparece em "Todos".</span></label>
 <label class="campo">Tela<select name="tela">${TELAS.map((x) => `<option value="${x}"${x === j?.tela ? ' selected' : ''}>${x === 'Celular' ? 'Celular (vertical)' : x === 'Computador' ? 'Computador (horizontal)' : 'Os dois'}</option>`).join('')}</select></label>
 <label class="campo">Equipe (opcional)<input name="equipe" maxlength="120" placeholder="Nomes de criador dos colegas" value="${esc(j?.equipe || '')}"></label></div>
 <label class="campo">Como jogar (objetivo e controles)<textarea name="como_jogar" rows="2" required minlength="10" maxlength="200">${esc(j?.como_jogar || '')}</textarea></label>
+${j ? `<label class="campo">O que mudou nesta versão? (opcional)<input name="novidades" maxlength="200" value="${esc(j.novidades || '')}" placeholder="Ex.: nova fase, mais música, correção no pulo"><span class="dica">Aparece para os jogadores com o selo "Atualizado".</span></label>` : ''}
 </section>
 <section class="caixa" style="display:flex;flex-direction:column;gap:12px" id="classe-envio"><h2 style="font-size:20px">Classificação indicativa</h2>
 <p style="margin:0;font-size:15px">Marque o que aparece no seu jogo. O site calcula a idade indicada (padrão do governo, ClassInd) e o professor confere ao aprovar. Jogos de 14 anos ou mais só abrem para contas com essa idade.</p>
@@ -1498,7 +1586,7 @@ async function telaEnviar(id) {
 
 async function telaProfessor(aba = 'fila') {
   if (!ehProfessor()) { $('#app').innerHTML = '<div class="vazio">Área só para professores.</div>'; return; }
-  const abas = { fila: 'Fila de revisão', classificacao: 'Classificação', denuncias: 'Denúncias', contas: 'Contas', turmas: 'Turmas', relatorio: 'Relatório' };
+  const abas = { fila: 'Fila de revisão', classificacao: 'Classificação', denuncias: 'Denúncias', contas: 'Contas', turmas: 'Turmas', generos: 'Gêneros', relatorio: 'Relatório' };
   const editorClasse = (j) => `<span class="editor-classe" data-id="${esc(j.id)}"><select data-campo="classe" aria-label="Classificação de ${esc(j.nome)}">${CLASSES.map((c) => `<option value="${c}"${c === (j.classificacao || 'L') ? ' selected' : ''}>${c === 'L' ? 'Livre' : c + ' anos'}</option>`).join('')}</select><input data-campo="descritores" value="${esc((j.descritores || []).join(', '))}" placeholder="Conteúdos (ex.: Violência, Sangue)"></span>`;
   let corpo = '';
   if (aba === 'fila') {
@@ -1521,6 +1609,18 @@ ${j.motivo ? `<p class="muted" style="margin:0">Motivo registrado: ${esc(j.motiv
 <div class="rolar"><table class="tabela"><thead><tr><th>Jogo</th><th>Atual</th><th>Ajustar</th><th></th></tr></thead><tbody>${js.map((j) => `<tr><td><a href="#/jogo/${esc(j.id)}"><b>${esc(j.nome)}</b></a><br><span class="muted">${esc(j.autor || '')} · ${nomeSituacao(j.situacao)}</span></td>
 <td>${seloClasse(j.classificacao)} ${j.classificacao_ok ? '<span class="selo ok">conferida</span>' : '<span class="selo rev">a conferir</span>'}<br><span class="muted">${(j.descritores || []).map(esc).join(', ')}</span></td>
 <td>${editorClasse(j)}</td><td><button class="btn peq prim" type="button" data-acao="classificar" data-valor="${esc(j.id)}">Confirmar</button></td></tr>`).join('')}</tbody></table></div>`;
+  } else if (aba === 'generos') {
+    const [gs, jogos] = await Promise.all([api.listarGeneros(), api.todosOsJogos()]);
+    const usos = (n) => jogos.filter((x) => x.genero === n).length;
+    const aprovados = gs.filter((x) => x.situacao === 'aprovado'), pendentes = gs.filter((x) => x.situacao === 'pendente');
+    corpo = `<section class="caixa" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:20px">Sugestões esperando você</h2>
+${pendentes.length ? pendentes.map((x) => `<div class="linha-genero"><b>${esc(x.nome)}</b><span class="muted">${usos(x.nome)} ${usos(x.nome) === 1 ? 'jogo usa' : 'jogos usam'}</span>
+<span class="acoes-genero"><button class="btn peq lar" type="button" data-acao="genero-aprovar" data-valor="${esc(x.nome)}">Aprovar</button>
+<select id="troca-${esc(x.nome)}" aria-label="Trocar os jogos por">${aprovados.map((a) => `<option>${esc(a.nome)}</option>`).join('')}</select><button class="btn peq" type="button" data-acao="genero-recusar" data-valor="${esc(x.nome)}">Recusar e trocar</button></span></div>`).join('') : '<p class="muted" style="margin:0">Nenhuma sugestão nova. Quando um aluno escolher "Outro" no gênero, ela aparece aqui.</p>'}
+</section>
+<section class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">Gêneros do site (${aprovados.length})</h2>
+<p class="muted" style="margin:0">Na vitrine aparecem só os gêneros que já têm jogo publicado.</p>
+<div class="chips">${aprovados.map((a) => `<span class="selo">${esc(a.nome)} · ${usos(a.nome)}</span>`).join('')}</div></section>`;
   } else if (aba === 'turmas') {
     const [turmas, contas] = await Promise.all([api.listarTurmas(), api.contas()]);
     estado.turmas = turmas;
@@ -1628,7 +1728,7 @@ async function desenharRota(mesmaPagina) {
       else if (estado.cadastro.passo === 'criar') estado.cadastro = { passo: 'entrar', email: '' };
       telaEntrar();
     }
-    else if (pag === 'painel') await telaPainel();
+    else if (pag === 'painel' || pag === 'perfil') await telaPainel();
     else if (pag === 'enviar') await telaEnviar(arg);
     else if (pag === 'professor') await telaProfessor(arg || 'fila');
     else if (pag === 'regras') telaRegras();
@@ -1729,6 +1829,9 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'salvar-nascimento') { await api.definirNascimento(v, $('#nasc-' + v).value); avisar('Data de nascimento salva.'); telaProfessor('contas'); }
     else if (acao === 'devolver') { const m = $('#motivo-' + v).value.trim(); if (!m) { avisar('Escreva o motivo para o aluno.', true); return; } await api.decidir(v, 'devolvido', m); avisar('Jogo devolvido ao aluno.'); telaProfessor('fila'); }
     else if (acao === 'ocultar-jogo') { await api.decidir(v, 'oculto', 'Retirado pelo professor após denúncia'); avisar('Jogo tirado da vitrine.'); telaProfessor('denuncias'); }
+    else if (acao === 'abrir-meus-dados') { const d = $('#meus-dados'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    else if (acao === 'genero-aprovar') { await api.decidirGenero(v, true); GENEROS = [...new Set([...GENEROS, v])].sort((a, b) => a.localeCompare(b, 'pt-BR')); avisar(`"${v}" entrou na lista de gêneros.`); await telaProfessor('generos'); }
+    else if (acao === 'genero-recusar') { const troca = document.getElementById('troca-' + v)?.value; await api.decidirGenero(v, false, troca); avisar(`Sugestão recusada. Os jogos foram para "${troca}".`); await telaProfessor('generos'); }
     else if (acao === 'turma-ativa') { await api.alterarTurma(el.dataset.id, v === '1'); await telaProfessor('turmas'); }
     else if (acao === 'turma-excluir') { await api.excluirTurma(el.dataset.id); avisar('Turma excluída.'); await telaProfessor('turmas'); }
     else if (acao === 'rel-dias') { estado.relDias = +v; telaProfessor('relatorio'); }
@@ -1766,6 +1869,7 @@ document.addEventListener('submit', async (ev) => {
     else if (f.id === 'form-esqueci') { const email = emailOk(); const r = await api.esqueciSenha(email); estado.cadastro = { passo: 'recuperar', email, codigoTeste: r.codigoTeste }; await transicao(() => desenharEntrar(estado.cadastro)); }
     else if (f.id === 'form-recuperar') { await api.confirmarRecuperacao(estado.cadastro.email, f.codigo.value); await atualizarSessao(); estado.cadastro = { passo: 'nova-senha', email: estado.cadastro.email }; desenharEntrar(estado.cadastro); }
     else if (f.id === 'form-nova-senha') { senhaOk(); await api.novaSenha(f.senha.value); avisar('Senha salva! Da próxima vez, entre com e-mail e senha.'); await depoisDeEntrar(); }
+    else if (f.id === 'form-meus-dados') { await api.salvarPerfil({ nome_criador: f.nome_criador.value, ...(f.pais ? lerCamposLocal(f) : {}), ...(f.vinculo ? lerVinculo(f) : {}) }); await atualizarSessao(); avisar('Dados salvos.'); await telaPainel(); }
     else if (f.id === 'form-turmas') { const nomes = f.lista.value.split(/\n+/); await api.adicionarTurmas(nomes); avisar('Turmas adicionadas.'); await telaProfessor('turmas'); }
     else if (f.id === 'form-local') { conferirNascimento(f); await api.completarCadastro({ ...(f.nascimento ? { nascimento: f.nascimento.value } : {}), ...(f.vinculo ? lerVinculo(f) : {}), ...(f.pais ? lerCamposLocal(f) : {}) }); fecharPedidoLocal(); await atualizarSessao(); avisar('Obrigado! Cadastro completo.'); }
     else if (f.id === 'form-perfil') { conferirNascimento(f); await api.salvarPerfil({ nome_criador: f.nome_criador.value, nascimento: f.nascimento ? f.nascimento.value : null, ...(f.vinculo ? lerVinculo(f) : {}), ...(f.pais ? lerCamposLocal(f) : {}) }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/'; }
@@ -1897,11 +2001,19 @@ document.addEventListener('change', async (e) => {
     msg.textContent = 'Assim vai aparecer na vitrine. Para trocar, toque na imagem.';
   } catch (err) { avisar(err.message, true); e.target.value = ''; }
 });
+// gênero "Outro": mostra o campo para escrever a sugestão
+document.addEventListener('change', (e) => {
+  if (e.target.name !== 'genero' || !e.target.form) return;
+  const cx = e.target.form.querySelector('.campo-genero-outro'); if (!cx) return;
+  cx.hidden = e.target.value !== '__outro'; cx.querySelector('input').required = !cx.hidden;
+});
 async function enviarJogo(f) {
   const id = f.dataset.id || null, tipo = f.dataset.tipo;
   const descritores = [...f.querySelectorAll('input[name=descritor]:checked')].map((x) => x.value);
   if (descritores.includes('Nudez ou sexo')) throw new Error('Jogos com nudez ou conteúdo sexual não são permitidos no Senat Games.');
-  const dados = { tipo, nome: maiusculas(f.nome.value), genero: f.genero.value, tela: f.tela.value, como_jogar: f.como_jogar.value.trim(), equipe: f.equipe.value.trim(), classificacao: classeDasRespostas(descritores), descritores };
+  let genero = f.genero.value;
+  if (genero === '__outro') { const sug = (f.genero_outro.value || '').trim(); if (sug.length < 2) throw new Error('Escreva o gênero que você quer sugerir.'); genero = await api.sugerirGenero(sug); if (!GENEROS.includes(genero)) avisar(`Gênero "${genero}" enviado para o professor aprovar.`); }
+  const dados = { tipo, nome: maiusculas(f.nome.value), genero, novidades: f.novidades ? f.novidades.value.trim() || null : undefined, tela: f.tela.value, como_jogar: f.como_jogar.value.trim(), equipe: f.equipe.value.trim(), classificacao: classeDasRespostas(descritores), descritores };
   if (tipo === 'link') {
     dados.url = f.url.value.trim().replace(/\/$/, '');
     if (!linkValido(dados.url)) throw new Error('Cole um link que comece com https:// e termine em .vercel.app (ou .github.io).');
@@ -1929,7 +2041,7 @@ async function enviarJogo(f) {
   let r = { autoria_ok: jogo.autoria_ok, alertas: [] };
   try { r = await api.verificar(jogo.id); } catch (e) { avisar('Jogo enviado, mas a verificação não respondeu. Use "Verificar" no painel.', true); }
   avisar(tipo === 'link' && !r.autoria_ok && api.modo !== 'teste' ? 'Jogo enviado! Mas o código de autoria não foi encontrado: cole a linha no <head> e toque em Verificar no painel.' : 'Jogo enviado para o professor revisar!');
-  location.hash = '#/painel';
+  location.hash = '#/perfil';
 }
 
 // ================== início ==================
@@ -1943,6 +2055,7 @@ async function iniciar() {
     if (sessao && !perfilCompleto() && api.modo === 'supabase' && estado.cadastro.passo !== 'nova-senha') location.hash = '#/entrar';
     else if (evento === 'SIGNED_IN' && sessao) { const v = pegarVolta(); if (v) location.hash = v; }   // entrou pelo Google: volta ao jogo
   });
+  try { const gs = (await api.listarGeneros()).filter((g) => g.situacao === 'aprovado').map((g) => g.nome); if (gs.length) GENEROS = gs.sort((a, b) => a.localeCompare(b, 'pt-BR')); } catch (e) { /* fica a lista padrão */ }
   await atualizarSessao();
   if (sessao && !perfilCompleto()) location.hash = '#/entrar';
   addEventListener('hashchange', rota);

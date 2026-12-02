@@ -509,3 +509,14 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- COLABORADOR CONFIRMADO PELO PROFESSOR (dez/2026) — migração "colaborador_confirmado_pelo_professor"
 -- perfis.vinculo_ok: a função do colaborador só vale com true. proteger_perfil(): quem não é professor não se
 -- confirma, e se mudar vínculo ou função volta para false. No relatório aparece "colaborador_pendente".
+
+-- ===== 02/12/2026: escolas_inep_vira_arquivo =====
+-- A lista oficial de escolas (INEP, Catálogo de Escolas) fica no arquivo estático escolas/<UF>.json,
+-- não no banco. perfis.escola_inep guarda o código INEP quando o aluno escolhe uma escola da lista.
+
+-- ===== 02/12/2026: generos_e_jogo_atualizado =====
+-- generos(nome pk, situacao aprovado|pendente|recusado, sugerido_por, criado_em) com RLS; 22 gêneros aprovados.
+-- sugerir_genero(p_nome): aluno sugere (máx. 3 pendentes); decidir_genero(p_nome, p_aprovar, p_trocar_por): só professor.
+-- jogos.atualizado_em e jogos.novidades (até 200 letras). regras_jogo marca atualizado_em quando um jogo publicado
+-- muda detalhes ou é republicado pelo professor; mudar arquivo/link/nome volta para revisão.
+-- jogos_publicos passa a mostrar atualizado_em e novidades.
