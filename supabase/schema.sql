@@ -488,3 +488,10 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- relatorio_regioes(): ganhou total.paises e a lista "paises".
 -- O minuto para votar só começa depois do primeiro toque dentro do jogo (controle no site).
 -- ============================================================
+
+-- ============================================================
+-- VÍNCULO DO USUÁRIO (dez/2026) — migração "vinculo_do_usuario"
+-- perfis.vinculo: 'jovem_aprendiz' | 'outra_escola' | 'colaborador' | 'outro'. Turma só é obrigatória
+-- para Jovem Aprendiz (controle no site). relatorio_regioes() ganhou a lista "vinculos".
+-- O site pede num pop-up obrigatório o que faltar: nascimento, vínculo/turma e local.
+-- ============================================================

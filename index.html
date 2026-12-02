@@ -358,6 +358,8 @@ footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
 .estrelas.votado span{font-size:34px;color:#D3D9E4}.estrelas.votado span.cheia{color:var(--laranja)}
 .confirma-voto{display:flex;flex-direction:column;gap:8px;background:#FFF5EC;border:1px solid #FFD2B0;border-radius:12px;padding:10px 12px;font-size:15px}
 .confirma-botoes{display:flex;gap:8px;flex-wrap:wrap}.confirma-botoes .btn{min-height:40px}
+
+.campo[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -640,24 +642,31 @@ function criarModoTeste() {
       if (nome.length < 2 || nome.length > 30) throw new Error('O nome de criador precisa ter de 2 a 30 letras.');
       if (db.usuarios.some((x) => x.id !== u.id && normal(x.nome_criador) === normal(nome))) throw new Error('Esse nome de criador já existe. Escolha outro.');
       if (p.nascimento && !u.nascimento) { const i = idadeDe(p.nascimento); if (i === null || i < 5 || i > 95) throw new Error('Data de nascimento inválida.'); u.nascimento = p.nascimento; }
-      u.nome_criador = nome; u.turma = (p.turma || '').toUpperCase();
+      u.nome_criador = nome;
+      if (p.vinculo !== undefined) { if (p.vinculo && !VINCULOS[p.vinculo]) throw new Error('Vínculo inválido.'); u.vinculo = p.vinculo; u.turma = p.turma ? p.turma.toUpperCase() : null; }
       if (p.pais) aplicarLocal(u, p);
       salvar(); avisarSessao();
     },
-    async salvarLocal(p) { const u = exigirLogin(); aplicarLocal(u, p); salvar(); avisarSessao(); },
+    async completarCadastro(p) {
+      const u = exigirLogin();
+      if (p.nascimento && !u.nascimento) u.nascimento = p.nascimento;
+      if (p.vinculo) { if (!VINCULOS[p.vinculo]) throw new Error('Vínculo inválido.'); u.vinculo = p.vinculo; u.turma = p.turma ? p.turma.toUpperCase() : null; }
+      if (p.pais) aplicarLocal(u, p);
+      salvar(); avisarSessao();
+    },
     async registrarAcesso() { const u = eu(); if (!u) return; db.acessos = db.acessos || {}; const d = new Date().toISOString().slice(0, 10); const l = db.acessos[u.id] = db.acessos[u.id] || []; if (!l.includes(d)) { l.push(d); salvar(); } },
     async relatorio(dias) {
       if (!ehProf()) throw new Error('Só o professor vê o relatório.');
       const desde = new Date(Date.now() - (dias - 1) * 864e5).toISOString().slice(0, 10);
-      const base = db.usuarios.filter((u) => u.papel !== 'professor').map((u) => { const pais = u.pais || (u.estado ? 'BR' : '—'); return { pais, estado: pais === 'BR' ? (u.estado || '—') : '—', regiao: u.regiao || 'NÃO INFORMADA', cidade: u.cidade || 'NÃO INFORMADA', instituicao: u.instituicao || 'NÃO INFORMADA',
+      const base = db.usuarios.filter((u) => u.papel !== 'professor').map((u) => { const pais = u.pais || (u.estado ? 'BR' : '—'); return { pais, vinculo: u.vinculo || '—', estado: pais === 'BR' ? (u.estado || '—') : '—', regiao: u.regiao || 'NÃO INFORMADA', cidade: u.cidade || 'NÃO INFORMADA', instituicao: u.instituicao || 'NÃO INFORMADA',
         acessos: ((db.acessos || {})[u.id] || []).filter((d) => d >= desde).length,
         segundos: Object.entries(db.tempo || {}).filter(([k]) => k.endsWith('|' + u.id)).reduce((t, [, v]) => t + v.s, 0),
         jogos: db.jogos.filter((j) => j.dono === u.id && j.situacao === 'publicado').length }; });
-      const agrupar = (lista, chave) => Object.values(lista.reduce((m, b) => { const k = chave(b); const g = m[k] || (m[k] = { pais: b.pais, estado: b.estado, regiao: b.regiao, cidade: b.cidade, instituicao: b.instituicao, contas: 0, ativas: 0, acessos: 0, minutos: 0, jogos: 0, _s: 0 }); g.contas++; g.ativas += b.acessos > 0 ? 1 : 0; g.acessos += b.acessos; g._s += b.segundos; g.minutos = Math.round(g._s / 60); g.jogos += b.jogos; return m; }, {})).sort((x, y) => y.contas - x.contas);
+      const agrupar = (lista, chave) => Object.values(lista.reduce((m, b) => { const k = chave(b); const g = m[k] || (m[k] = { vinculo: b.vinculo, pais: b.pais, estado: b.estado, regiao: b.regiao, cidade: b.cidade, instituicao: b.instituicao, contas: 0, ativas: 0, acessos: 0, minutos: 0, jogos: 0, _s: 0 }); g.contas++; g.ativas += b.acessos > 0 ? 1 : 0; g.acessos += b.acessos; g._s += b.segundos; g.minutos = Math.round(g._s / 60); g.jogos += b.jogos; return m; }, {})).sort((x, y) => y.contas - x.contas);
       const t = agrupar(base, () => 'todos')[0] || { contas: 0, ativas: 0, acessos: 0, minutos: 0, jogos: 0 };
       const comLocal = base.filter((b) => b.pais !== '—'), lugar = (b) => b.pais + '|' + b.estado + '|' + b.regiao + '|' + b.cidade;
       return { desde, total: { ...t, sem_local: base.length - comLocal.length, paises: new Set(comLocal.map((b) => b.pais)).size, estados: new Set(comLocal.filter((b) => b.estado !== '—').map((b) => b.estado)).size, cidades: new Set(comLocal.map(lugar)).size },
-        paises: agrupar(base, (b) => b.pais), estados: agrupar(base.filter((b) => b.pais === 'BR' || b.pais === '—'), (b) => b.estado), cidades: agrupar(comLocal, lugar), instituicoes: agrupar(base.filter((b) => b.instituicao !== 'NÃO INFORMADA'), (b) => b.instituicao + '|' + lugar(b)) };
+        vinculos: agrupar(base, (b) => b.vinculo).map((g) => g), paises: agrupar(base, (b) => b.pais), estados: agrupar(base.filter((b) => b.pais === 'BR' || b.pais === '—'), (b) => b.estado), cidades: agrupar(comLocal, lugar), instituicoes: agrupar(base.filter((b) => b.instituicao !== 'NÃO INFORMADA'), (b) => b.instituicao + '|' + lugar(b)) };
     },
     async sair() { db.sessao = null; salvar(); avisarSessao(); },
     async listarJogos() { return db.jogos.filter((j) => j.situacao === 'publicado' && !autorDe(j.dono)?.bloqueado).map(stats); },
@@ -795,7 +804,7 @@ async function criarModoSupabase(cfg) {
     async esqueciSenha(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); return {}; },
     async confirmarRecuperacao(email, codigo) { ok(await sb.auth.verifyOtp({ email, token: codigo.trim(), type: 'recovery' })); await carregarPerfil(); },
     async novaSenha(senha) { ok(await sb.auth.updateUser({ password: senha })); },
-    async salvarPerfil(p) { const u = exigirLogin(); const campos = { nome_criador: p.nome_criador.trim(), turma: p.turma }; if (p.nascimento) campos.nascimento = p.nascimento; if (p.pais) Object.assign(campos, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade, instituicao: p.instituicao }); ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
+    async salvarPerfil(p) { const u = exigirLogin(); const campos = { nome_criador: p.nome_criador.trim() }; if (p.vinculo !== undefined) Object.assign(campos, { vinculo: p.vinculo, turma: p.turma }); if (p.nascimento) campos.nascimento = p.nascimento; if (p.pais) Object.assign(campos, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade, instituicao: p.instituicao }); ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
     async sair() { await sb.auth.signOut(); sessaoAtual = null; perfilAtual = null; },
     async listarJogos() { return ok(await sb.from('jogos_publicos').select('*')).map((j) => ({ ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} })); },
     async jogo(id) {
@@ -843,7 +852,7 @@ async function criarModoSupabase(cfg) {
     async decidir(id, situacao, motivo, classe) { ok(await sb.from('jogos').update({ situacao, motivo: motivo || null, ...(classe ? { ...classe, classificacao_ok: true } : {}) }).eq('id', id)); },
     async todosOsJogos() { const r = ok(await sb.from('jogos').select('id, nome, situacao, classificacao, descritores, classificacao_ok, capa_url, genero, autor:perfis(nome_criador)').order('nome')); return r.map((j) => ({ ...j, autor: j.autor?.nome_criador })); },
     async classificar(id, classe) { ok(await sb.from('jogos').update({ ...classe, classificacao_ok: true }).eq('id', id)); },
-    async salvarLocal(p) { const u = exigirLogin(); ok(await sb.from('perfis').update({ pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade, instituicao: p.instituicao }).eq('id', u.id)); await carregarPerfil(); },
+    async completarCadastro(p) { const u = exigirLogin(); const c = {}; if (p.nascimento) c.nascimento = p.nascimento; if (p.vinculo) Object.assign(c, { vinculo: p.vinculo, turma: p.turma }); if (p.pais) Object.assign(c, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade, instituicao: p.instituicao }); ok(await sb.from('perfis').update(c).eq('id', u.id)); await carregarPerfil(); },
     async registrarAcesso() { if (sessaoAtual) ok(await sb.rpc('registrar_acesso')); },
     async relatorio(dias) { return ok(await sb.rpc('relatorio_regioes', { p_dias: dias })); },
     async definirNascimento(id, data) { ok(await sb.from('perfis').update({ nascimento: data || null }).eq('id', id)); },
@@ -955,7 +964,38 @@ const lerCamposLocal = (f) => {
 // texto curto do local: "SERRA – ES" ou "LISBOA – LISBOA, Portugal"
 const textoLocal = (x) => (!x.pais || x.pais === 'BR' ? `${esc(x.cidade || '')} – ${esc(x.estado || '')}` : `${esc(x.cidade || '')}${x.regiao && x.regiao !== 'NÃO INFORMADA' ? ' – ' + esc(x.regiao) : ''}, ${esc(nomePais(x.pais))}`);
 const localCompleto = () => { if (!sessao || sessao.perfil?.papel === 'professor') return true; const p = sessao.perfil || {}; const pais = p.pais || (p.estado ? 'BR' : ''); return !!pais && !!p.cidade && !!p.instituicao && (pais !== 'BR' || !!p.estado); };
-const perfilCompleto = () => !!sessao?.perfil?.nome_criador && (!!sessao.perfil.nascimento || sessao.perfil.papel === 'professor');
+const perfilCompleto = () => !!sessao?.perfil?.nome_criador;
+// quem é a pessoa na plataforma
+const VINCULOS = { jovem_aprendiz: 'Jovem Aprendiz (SEST SENAT)', outra_escola: 'Aluno de outra escola', colaborador: 'Colaborador SEST SENAT', outro: 'Outro' };
+const precisaTurma = (v) => v === 'jovem_aprendiz';
+const temTurma = (v) => v === 'jovem_aprendiz' || v === 'outra_escola';
+const textoVinculo = (u) => (u.vinculo ? (temTurma(u.vinculo) && u.turma ? `${VINCULOS[u.vinculo]} · ${u.turma}` : VINCULOS[u.vinculo]) : (u.turma || ''));
+// o que ainda falta no cadastro (o pop-up pede só isso)
+const faltasCadastro = (p = sessao?.perfil || {}) => (p.papel === 'professor' ? [] : [
+  !p.nascimento && 'nascimento',
+  (!p.vinculo || (precisaTurma(p.vinculo) && !p.turma)) && 'vinculo',
+  !localCompleto() && 'local',
+].filter(Boolean));
+const cadastroCompleto = () => !sessao || faltasCadastro().length === 0;
+const campoNascimento = () => `<label class="campo">Data de nascimento<input type="date" name="nascimento" required max="${new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10)}" min="1930-01-01"><span class="dica">Não aparece para ninguém, e só o professor pode mudar depois.</span></label>`;
+const camposVinculo = (p = {}) => {
+  const v = p.vinculo || (p.turma ? 'jovem_aprendiz' : '');
+  return `<label class="campo">Quem é você na plataforma?<select name="vinculo" required><option value="">Escolha uma opção</option>${Object.entries(VINCULOS).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+<label class="campo campo-turma"${temTurma(v) ? '' : ' hidden'}><span class="rot-turma">${precisaTurma(v) ? 'Turma' : 'Turma ou série (se quiser)'}</span><input name="turma" class="maiusculo" maxlength="40"${precisaTurma(v) ? ' required minlength="2"' : ''} value="${esc((p.turma || '').toUpperCase())}" placeholder="EX.: JOVEM APRENDIZ 2026 - TARDE"><span class="dica">Fica salvo em letras maiúsculas.</span></label>`;
+};
+// mostra/esconde a turma conforme o vínculo escolhido
+function ligarVinculo(form) {
+  const sel = form.vinculo; if (!sel) return;
+  const atualizar = () => {
+    const v = sel.value, cx = form.querySelector('.campo-turma'), inp = form.turma;
+    cx.hidden = !temTurma(v); cx.querySelector('.rot-turma').textContent = precisaTurma(v) ? 'Turma' : 'Turma ou série (se quiser)';
+    inp.required = precisaTurma(v); if (precisaTurma(v)) inp.minLength = 2; else inp.removeAttribute('minlength');
+    if (!temTurma(v)) inp.value = '';
+  };
+  sel.addEventListener('change', atualizar); atualizar();
+}
+const lerVinculo = (f) => ({ vinculo: f.vinculo.value, turma: temTurma(f.vinculo.value) ? (f.turma.value.trim().replace(/\s+/g, ' ').toUpperCase() || null) : null });
+const conferirNascimento = (f) => { if (f.nascimento) { const i = idadeDe(f.nascimento.value); if (i === null || i < 5 || i > 95) throw new Error('Confira a data de nascimento.'); } };
 const minhaIdade = () => idadeDe(sessao?.perfil?.nascimento);
 
 function desenharTopo() {
@@ -1076,7 +1116,7 @@ ${!sessao ? `<span>Entre com a sua conta para jogar. A conta precisa ter ${preci
   fr.title = 'Jogo ' + j.nome; fr.allow = 'fullscreen; autoplay; gamepad'; fr.setAttribute('allowfullscreen', '');
   if (j.tipo === 'link') { fr.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-popups'); fr.src = j.url; }
   else { fr.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); try { fr.srcdoc = comShim(await api.conteudoArquivo(j)); } catch (e) { palco.innerHTML = `<p style="color:#fff">${esc(e.message)}</p>`; return; } }
-  palco.innerHTML = '<button type="button" class="sair-cheia" data-acao="sair-tela-cheia" aria-label="Sair da tela cheia">✕<span class="txt"> Sair da tela cheia</span></button>'; palco.appendChild(fr);
+  palco.innerHTML = ''; palco.appendChild(fr);
   if (horizontal) lembrarDeGirar(palco, j.id);
   estado.jogoTocado = false;
   vigiarToque(palco, fr);
@@ -1157,6 +1197,7 @@ function lembrarDeGirar(palco, id) {
   const atualizar = () => {
     if (!location.hash.startsWith('#/jogo/' + id) || !document.body.contains(palco)) { mq.removeEventListener('change', atualizar); return; }
     let aviso = palco.querySelector('.lembrete-giro');
+    if (mq.matches && emTelaCheia()) { sairTelaCheia(); return; }   // virou para em pé: volta ao site
     if (mq.matches && !fechado) {
       if (!aviso) { aviso = document.createElement('div'); aviso.className = 'lembrete-giro'; aviso.innerHTML = '<span>↻ Gire o celular para ver melhor</span><button type="button" aria-label="Fechar aviso">✕</button>'; aviso.querySelector('button').onclick = () => { fechado = true; aviso.remove(); }; palco.appendChild(aviso); }
     } else aviso?.remove();
@@ -1210,7 +1251,7 @@ function telaEntrar() {
   const app = $('#app'); const c = estado.cadastro;
   if (c.passo === 'nova-senha' && sessao) return desenharEntrar(c);
   if (sessao && !perfilCompleto()) return telaPerfil();
-  if (sessao) { location.hash = pegarVolta() || '#/painel'; return; }
+  if (sessao) { location.hash = pegarVolta() || '#/'; return; }
   desenharEntrar(c);
 }
 function desenharEntrar(c) {
@@ -1265,7 +1306,7 @@ function telaPerfil() {
 <h1>Quase lá, criador!</h1>
 <p style="margin:0;font-size:18px">Escolha como o seu nome vai aparecer nos jogos que você publicar.</p>
 <div class="previa-criador" aria-live="polite"><div class="avatar" id="pv-letra">${esc((p.nome_criador || '?').trim().charAt(0).toUpperCase() || '?')}</div>
-<div><span class="muted" style="color:#C9D6EA">Assim aparece na vitrine</span><b id="pv-nome">${esc(p.nome_criador || 'Seu nome de criador')}</b><small id="pv-turma">${esc((p.turma || 'SUA TURMA').toUpperCase())}</small></div></div>
+<div><span class="muted" style="color:#C9D6EA">Assim aparece na vitrine</span><b id="pv-nome">${esc(p.nome_criador || 'Seu nome de criador')}</b><small id="pv-turma">${esc(textoVinculo(p).toUpperCase() || 'JOVEM APRENDIZ · SUA TURMA')}</small></div></div>
 <p class="muted" style="color:#C9D6EA;margin:0">Programa Jovem Aprendiz · SEST SENAT</p></div>
 <div class="lado-form">
 <span class="selo ok" style="align-self:flex-start">✓ E-mail confirmado · ${esc(sessao.email)}</span>
@@ -1273,18 +1314,18 @@ function telaPerfil() {
 <form id="form-perfil" style="display:flex;flex-direction:column;gap:16px">
 <label class="campo">Nome de criador<input name="nome_criador" required minlength="2" maxlength="30" autocomplete="nickname" value="${esc(p.nome_criador || '')}" placeholder="Ex.: Ana Clara"><span class="dica">Só o primeiro nome ou um apelido. Não use sobrenome.</span></label>
 ${p.nascimento ? `<p class="dica" style="margin:0">Idade registrada: <b>${idadeDe(p.nascimento)} anos</b>. Para corrigir, fale com o professor.</p>` : `<label class="campo">Data de nascimento<input type="date" name="nascimento" required max="${new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10)}" min="1930-01-01"><span class="dica">Não aparece para ninguém, e só o professor pode mudar depois.</span></label>`}
-<label class="campo">Turma<input name="turma" class="maiusculo" required minlength="2" maxlength="40" value="${esc((p.turma || '').toUpperCase())}" placeholder="EX.: JOVEM APRENDIZ 2026 - TARDE"><span class="dica">Escreva como o professor passou. Fica salvo em letras maiúsculas.</span></label>
-${p.papel === 'professor' ? '' : camposLocal(p)}
+${p.papel === 'professor' ? '' : camposVinculo(p) + camposLocal(p)}
 <label class="aceite"><input type="checkbox" required><span>Li e aceito as <a href="#/regras" target="_blank">regras da comunidade</a></span></label>
-<button class="btn lar" type="submit" style="min-height:52px;font-size:17px">Salvar e ir ao painel →</button></form></div></div>`;
+<button class="btn lar" type="submit" style="min-height:52px;font-size:17px">Salvar e ver os jogos →</button></form></div></div>`;
   // Prévia ao vivo enquanto digita
   const f = $('#form-perfil');
   if (f.pais) ligarCamposLocal(f, p);
+  ligarVinculo(f);
   f.addEventListener('input', () => {
-    const n = f.nome_criador.value.trim(), t = f.turma.value.trim().toUpperCase();
+    const n = f.nome_criador.value.trim(), t = f.vinculo ? textoVinculo(lerVinculo(f)).toUpperCase() : '';
     $('#pv-nome').textContent = n || 'Seu nome de criador';
     $('#pv-letra').textContent = n ? n.charAt(0).toUpperCase() : '?';
-    $('#pv-turma').textContent = t || 'SUA TURMA';
+    $('#pv-turma').textContent = t || 'JOVEM APRENDIZ · SUA TURMA';
   });
 }
 
@@ -1397,7 +1438,7 @@ ${j.motivo ? `<p class="muted" style="margin:0">Motivo registrado: ${esc(j.motiv
 <td><span style="display:flex;gap:6px;flex-wrap:wrap">${d.comentario_id ? `<button class="btn peq" type="button" data-acao="ocultar-comentario" data-valor="${esc(d.comentario_id)}" data-oculto="1">Esconder comentário</button>` : `<button class="btn peq" type="button" data-acao="ocultar-jogo" data-valor="${esc(d.jogo_id)}">Tirar jogo da vitrine</button>`}<button class="btn peq" type="button" data-acao="resolver" data-valor="${esc(d.id)}">Marcar como resolvida</button></span></td></tr>`).join('')}</tbody></table></div>` : '<div class="vazio">Nenhuma denúncia aberta.</div>';
   } else {
     const cs = await api.contas();
-    corpo = `<div class="rolar"><table class="tabela"><thead><tr><th>Criador</th><th>E-mail</th><th>Turma</th><th>Local</th><th>Nascimento</th><th>Jogos</th><th>Ações</th></tr></thead><tbody>${cs.map((u) => `<tr><td><b>${esc(u.nome_criador || '(sem perfil)')}</b>${u.papel === 'professor' ? ' <span class="selo">professor</span>' : ''}</td><td>${esc(u.email)}</td><td>${esc(u.turma || '')}</td><td>${u.cidade ? `${textoLocal(u)}<br><span class="muted">${esc(u.instituicao || '')}</span>` : (u.papel === 'professor' ? '' : '<span class="selo dev">falta</span>')}</td>
+    corpo = `<div class="rolar"><table class="tabela"><thead><tr><th>Criador</th><th>E-mail</th><th>Vínculo</th><th>Local</th><th>Nascimento</th><th>Jogos</th><th>Ações</th></tr></thead><tbody>${cs.map((u) => `<tr><td><b>${esc(u.nome_criador || '(sem perfil)')}</b>${u.papel === 'professor' ? ' <span class="selo">professor</span>' : ''}</td><td>${esc(u.email)}</td><td>${u.papel === 'professor' ? 'Professor' : u.vinculo || u.turma ? esc(textoVinculo(u)) : '<span class="selo dev">falta</span>'}</td><td>${u.cidade ? `${textoLocal(u)}<br><span class="muted">${esc(u.instituicao || '')}</span>` : (u.papel === 'professor' ? '' : '<span class="selo dev">falta</span>')}</td>
 <td><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" id="nasc-${esc(u.id)}" value="${esc(u.nascimento || '')}" style="min-height:36px;max-width:150px">${u.nascimento ? `<span class="muted">${idadeDe(u.nascimento)} anos</span>` : '<span class="selo dev">falta</span>'}<button class="btn peq" type="button" data-acao="salvar-nascimento" data-valor="${esc(u.id)}">Salvar</button></span></td><td>${u.jogos}</td>
 <td>${u.papel === 'professor' ? '' : `<button class="btn peq ${u.bloqueado ? '' : 'perigo'}" type="button" data-acao="bloquear" data-valor="${esc(u.id)}" data-bloq="${u.bloqueado ? '0' : '1'}">${u.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>`}</td></tr>`).join('')}</tbody></table></div>`;
   }
@@ -1420,6 +1461,7 @@ async function htmlRelatorio() {
 <div class="chips chave" role="group" aria-label="Período">${[7, 30, 90, 365].map((d) => `<button class="btn${d === dias ? ' on' : ''}" type="button" data-acao="rel-dias" data-valor="${d}" aria-pressed="${d === dias}">${d === 365 ? '1 ano' : d + ' dias'}</button>`).join('')}</div></div>
 <div class="kpis">${tile(t.contas, 'contas de alunos')}${tile(t.ativas, `entraram nos últimos ${dias} dias`)}${tile(t.acessos, 'acessos no período')}${tile(t.minutos, 'minutos jogados')}${temExterior ? tile(t.paises, 'países') : ''}${tile(t.estados, 'estados do Brasil')}${tile(t.cidades, 'cidades')}${tile(t.sem_local, 'sem local informado', 'o pop-up pede no próximo acesso')}</div>
 ${temExterior ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por país</h2></div>${tabela(paises, [['País', (x) => `<b>${esc(nomePais(x.pais))}</b>`], ...numeros])}</section>` : ''}
+${(r.vinculos || []).length ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por vínculo</h2></div>${tabela([...r.vinculos].sort((x, y) => (x.vinculo === '—') - (y.vinculo === '—') || y.contas - x.contas), [['Vínculo', (x) => `<b>${x.vinculo === '—' ? 'Não informado' : esc(VINCULOS[x.vinculo] || x.vinculo)}</b>`], ...numeros])}</section>` : ''}
 <section class="caixa rel-bloco"><div class="secao-topo"><h2>Por estado</h2><span class="muted">Toque num estado para ver as cidades</span></div>
 <div class="barras">${estados.map((e) => `<button type="button" class="barra-linha${e.estado === uf ? ' on' : ''}" data-acao="rel-uf" data-valor="${e.estado === uf || e.estado === '—' ? '' : esc(e.estado)}"${e.estado === '—' ? ' disabled' : ''}><span class="rot">${e.estado === '—' ? 'Sem local' : `${esc(ESTADOS[e.estado] || e.estado)} <small>${esc(e.estado)}</small>`}</span><span class="trilho"><span style="width:${Math.max(2, e.contas / maxE * 100)}%"></span></span><span class="val">${n(e.contas)} ${+e.contas === 1 ? 'conta' : 'contas'} · ${n(e.acessos)} acessos</span></button>`).join('') || '<p class="muted">Sem dados ainda.</p>'}</div></section>
 <section class="caixa rel-bloco"><div class="secao-topo"><h2>Por cidade${uf ? ` – ${esc(ESTADOS[uf])}` : ''}</h2>${uf ? '<button class="btn peq" type="button" data-acao="rel-uf" data-valor="">Ver todos os estados</button>' : ''}</div>
@@ -1496,20 +1538,22 @@ async function atualizarSessao() {
   sessao = await api.sessao(); desenharTopo();
   if (!sessao) { fecharPedidoLocal(); return; }
   api.registrarAcesso().catch(() => {});
-  if (perfilCompleto() && !localCompleto()) abrirPedidoLocal();
+  if (perfilCompleto() && !cadastroCompleto()) abrirPedidoLocal();
 }
 // Pop-up: contas antigas precisam informar estado, cidade e instituição
 function abrirPedidoLocal() {
   if ($('#pedido-local')) return;
-  const p = sessao.perfil || {};
+  const p = sessao.perfil || {}; const faltas = faltasCadastro(p);
   const fundo = document.createElement('div'); fundo.id = 'pedido-local'; fundo.className = 'modal-fundo';
   fundo.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="pl-titulo">
 <h2 id="pl-titulo">Complete seu cadastro</h2>
-<p class="muted" style="margin:0">Olá, ${esc(p.nome_criador || 'criador')}! Conte onde você estuda ou trabalha. Leva 10 segundos e ajuda o professor a acompanhar a plataforma.</p>
-<form id="form-local" style="display:flex;flex-direction:column;gap:14px">${camposLocal(p)}<button class="btn lar" type="submit" style="min-height:50px">Salvar e continuar</button></form></div>`;
+<p class="muted" style="margin:0">Olá, ${esc(p.nome_criador || 'criador')}! Faltam alguns dados no seu cadastro. Leva menos de 1 minuto e só depois dá para continuar.</p>
+<form id="form-local" style="display:flex;flex-direction:column;gap:14px">${faltas.includes('nascimento') ? campoNascimento() : ''}${faltas.includes('vinculo') ? camposVinculo(p) : ''}${faltas.includes('local') ? camposLocal(p) : ''}<button class="btn lar" type="submit" style="min-height:50px">Salvar e continuar</button></form></div>`;
   document.body.appendChild(fundo);
-  ligarCamposLocal($('#form-local'), p);
-  setTimeout(() => $('#form-local [name=estado]')?.focus(), 50);
+  const fl = $('#form-local');
+  if (fl.pais) ligarCamposLocal(fl, p);
+  ligarVinculo(fl);
+  setTimeout(() => fl.querySelector('input,select')?.focus(), 50);
 }
 function fecharPedidoLocal() { $('#pedido-local')?.remove(); }
 
@@ -1597,7 +1641,7 @@ document.addEventListener('submit', async (ev) => {
       if (f.senha2 && f.senha.value !== f.senha2.value) throw new Error('As duas senhas estão diferentes.');
     };
     const emailOk = () => { const e = f.email.value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) throw new Error('Digite um e-mail válido, por exemplo nome@gmail.com.'); return e; };
-    const depoisDeEntrar = async () => { estado.cadastro = { passo: 'entrar', email: '' }; await atualizarSessao(); if (perfilCompleto()) location.hash = pegarVolta() || '#/painel'; else { location.hash = '#/entrar'; telaPerfil(); } };
+    const depoisDeEntrar = async () => { estado.cadastro = { passo: 'entrar', email: '' }; await atualizarSessao(); if (perfilCompleto()) location.hash = pegarVolta() || '#/'; else { location.hash = '#/entrar'; telaPerfil(); } };
     if (f.id === 'form-entrar') {
       const email = emailOk(); if (!f.senha.value) throw new Error('Digite sua senha.');
       try { await api.entrarSenha(email, f.senha.value); }
@@ -1615,8 +1659,8 @@ document.addEventListener('submit', async (ev) => {
     else if (f.id === 'form-esqueci') { const email = emailOk(); const r = await api.esqueciSenha(email); estado.cadastro = { passo: 'recuperar', email, codigoTeste: r.codigoTeste }; await transicao(() => desenharEntrar(estado.cadastro)); }
     else if (f.id === 'form-recuperar') { await api.confirmarRecuperacao(estado.cadastro.email, f.codigo.value); await atualizarSessao(); estado.cadastro = { passo: 'nova-senha', email: estado.cadastro.email }; desenharEntrar(estado.cadastro); }
     else if (f.id === 'form-nova-senha') { senhaOk(); await api.novaSenha(f.senha.value); avisar('Senha salva! Da próxima vez, entre com e-mail e senha.'); await depoisDeEntrar(); }
-    else if (f.id === 'form-local') { await api.salvarLocal(lerCamposLocal(f)); await atualizarSessao(); fecharPedidoLocal(); avisar('Obrigado! Dados salvos.'); }
-    else if (f.id === 'form-perfil') { if (f.nascimento) { const i = idadeDe(f.nascimento.value); if (i === null || i < 5 || i > 95) throw new Error('Confira a data de nascimento.'); } await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value.trim().replace(/\s+/g, ' ').toUpperCase(), nascimento: f.nascimento ? f.nascimento.value : null, ...(f.pais ? lerCamposLocal(f) : {}) }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/painel'; }
+    else if (f.id === 'form-local') { conferirNascimento(f); await api.completarCadastro({ ...(f.nascimento ? { nascimento: f.nascimento.value } : {}), ...(f.vinculo ? lerVinculo(f) : {}), ...(f.pais ? lerCamposLocal(f) : {}) }); fecharPedidoLocal(); await atualizarSessao(); avisar('Obrigado! Cadastro completo.'); }
+    else if (f.id === 'form-perfil') { conferirNascimento(f); await api.salvarPerfil({ nome_criador: f.nome_criador.value, nascimento: f.nascimento ? f.nascimento.value : null, ...(f.vinculo ? lerVinculo(f) : {}), ...(f.pais ? lerCamposLocal(f) : {}) }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/'; }
     else if (f.id === 'form-comentario') { const id = location.hash.split('/')[2]; await api.comentar(id, f.texto.value.trim()); avisar('Comentário publicado.'); await telaJogo(id); }
     else if (f.id === 'form-denuncia') { const id = location.hash.split('/')[2]; await api.denunciar(id, f.dataset.comentario || null, f.motivo.value); $('#denuncia').innerHTML = '<p class="muted">Denúncia enviada. Obrigado! O professor vai olhar.</p>'; }
     else if (f.classList.contains('form-excluir')) {
@@ -1695,7 +1739,8 @@ setTimeout(verificarVersao, 8000); setInterval(verificarVersao, 5 * 60000);
 function telaCheia() {
   const palco = $('#tela-jogo'); if (!palco) return;
   const pedir = palco.requestFullscreen || palco.webkitRequestFullscreen;
-  const modoJanela = () => { palco.classList.add('cheia'); document.body.classList.add('sem-rolar'); };
+  // sem tela cheia de verdade (iPhone): ocupa a janela e o gesto de "voltar" sai dela
+  const modoJanela = () => { palco.classList.add('cheia'); document.body.classList.add('sem-rolar'); if (!history.state?.cheia) history.pushState({ cheia: 1 }, ''); };
   if (pedir) {
     try {
       const r = pedir.call(palco, { navigationUI: 'hide' });
@@ -1704,13 +1749,17 @@ function telaCheia() {
   } else modoJanela();
   palco.querySelector('iframe')?.focus();
 }
-function sairTelaCheia() {
+function sairTelaCheia(porVoltar = false) {
   const palco = $('#tela-jogo');
+  if (!porVoltar && history.state?.cheia) { if (!sairTelaCheia.voltando) { sairTelaCheia.voltando = true; history.back(); } return; }   // o "voltar" chama de novo (uma vez só)
+  sairTelaCheia.voltando = false;
   if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   palco?.classList.remove('cheia'); document.body.classList.remove('sem-rolar');
   try { screen.orientation?.unlock?.(); } catch (e) { /* sem suporte */ }
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#tela-jogo.cheia')) sairTelaCheia(); });
+addEventListener('popstate', () => { if ($('#tela-jogo.cheia')) sairTelaCheia(true); });
+const emTelaCheia = () => !!(document.fullscreenElement || document.webkitFullscreenElement || $('#tela-jogo.cheia'));
 window.addEventListener('hashchange', () => document.body.classList.remove('sem-rolar'));
 // Sair com uma tela de carregamento curta (fica menos "seco")
 async function sairDaConta() {
