@@ -479,3 +479,12 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- CLASSIFICAÇÃO SÓ COMO AVISO (dez/2026) — migração "classificacao_so_aviso"
 -- pode_jogar() agora devolve sempre true: ninguém é bloqueado por idade. O selo e a lista de conteúdos
 -- continuam aparecendo. Para voltar ao bloqueio, restaurar a versão de "pode_jogar_sem_nulo".
+
+-- ============================================================
+-- PAÍS E VOTO DEFINITIVO (dez/2026) — migração "pais_e_voto_definitivo"
+-- perfis.pais (ISO 3166-1, 2 letras) e perfis.regiao (fora do Brasil). Contas antigas com estado ficaram 'BR'.
+--   No Brasil: estado (UF) + cidade do IBGE. Fora: regiao (lista ISO 3166-2 em regioes.json) + cidade digitada.
+-- votar(): cada conta vota uma vez por jogo; a nota não pode ser mudada.
+-- relatorio_regioes(): ganhou total.paises e a lista "paises".
+-- O minuto para votar só começa depois do primeiro toque dentro do jogo (controle no site).
+-- ============================================================

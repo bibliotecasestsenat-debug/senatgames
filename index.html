@@ -353,6 +353,11 @@ footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
 .toque-cheia small{font-size:13px;color:#4A2A10}
 .dica-app{display:flex;align-items:flex-start;gap:10px;background:var(--gelo);border:1px solid var(--borda);border-radius:12px;padding:10px 6px 10px 14px;font-size:14px;color:var(--tinta)}
 .dica-app svg{vertical-align:-3px;color:var(--azul)}.dica-app button{flex:none;background:none;border:0;width:36px;height:36px;font-size:16px;cursor:pointer;color:var(--texto)}
+
+/* voto definitivo */
+.estrelas.votado span{font-size:34px;color:#D3D9E4}.estrelas.votado span.cheia{color:var(--laranja)}
+.confirma-voto{display:flex;flex-direction:column;gap:8px;background:#FFF5EC;border:1px solid #FFD2B0;border-radius:12px;padding:10px 12px;font-size:15px}
+.confirma-botoes{display:flex;gap:8px;flex-wrap:wrap}.confirma-botoes .btn{min-height:40px}
 </style>
 </head>
 <body>
@@ -564,6 +569,12 @@ function dadosIniciais() {
 }
 function criarModoTeste() {
   const CHAVE = 'sg_teste_v1';
+  // mesmas regras do banco: Brasil usa estado; fora do Brasil usa região
+  const aplicarLocal = (u, p) => {
+    if (!/^[A-Z]{2}$/.test(p.pais || '')) throw new Error('País inválido.');
+    if (p.pais === 'BR' && !ESTADOS[p.estado]) throw new Error('Estado inválido.');
+    Object.assign(u, { pais: p.pais, estado: p.pais === 'BR' ? p.estado : null, regiao: p.pais === 'BR' ? null : maiusculas(p.regiao || '') || null, cidade: maiusculas(p.cidade), instituicao: maiusculas(p.instituicao) });
+  };
   let db = ler(CHAVE, null) || memoria.db || dadosIniciais();
   const salvar = () => { memoria.db = db; guardar(CHAVE, db); };
   salvar();
@@ -630,23 +641,23 @@ function criarModoTeste() {
       if (db.usuarios.some((x) => x.id !== u.id && normal(x.nome_criador) === normal(nome))) throw new Error('Esse nome de criador já existe. Escolha outro.');
       if (p.nascimento && !u.nascimento) { const i = idadeDe(p.nascimento); if (i === null || i < 5 || i > 95) throw new Error('Data de nascimento inválida.'); u.nascimento = p.nascimento; }
       u.nome_criador = nome; u.turma = (p.turma || '').toUpperCase();
-      if (p.estado) { if (!ESTADOS[p.estado]) throw new Error('Estado inválido.'); Object.assign(u, { estado: p.estado, cidade: maiusculas(p.cidade), instituicao: maiusculas(p.instituicao) }); }
+      if (p.pais) aplicarLocal(u, p);
       salvar(); avisarSessao();
     },
-    async salvarLocal(p) { const u = exigirLogin(); if (!ESTADOS[p.estado]) throw new Error('Estado inválido.'); Object.assign(u, { estado: p.estado, cidade: maiusculas(p.cidade), instituicao: maiusculas(p.instituicao) }); salvar(); avisarSessao(); },
+    async salvarLocal(p) { const u = exigirLogin(); aplicarLocal(u, p); salvar(); avisarSessao(); },
     async registrarAcesso() { const u = eu(); if (!u) return; db.acessos = db.acessos || {}; const d = new Date().toISOString().slice(0, 10); const l = db.acessos[u.id] = db.acessos[u.id] || []; if (!l.includes(d)) { l.push(d); salvar(); } },
     async relatorio(dias) {
       if (!ehProf()) throw new Error('Só o professor vê o relatório.');
       const desde = new Date(Date.now() - (dias - 1) * 864e5).toISOString().slice(0, 10);
-      const base = db.usuarios.filter((u) => u.papel !== 'professor').map((u) => ({ estado: u.estado || '—', cidade: u.cidade || 'NÃO INFORMADA', instituicao: u.instituicao || 'NÃO INFORMADA',
+      const base = db.usuarios.filter((u) => u.papel !== 'professor').map((u) => { const pais = u.pais || (u.estado ? 'BR' : '—'); return { pais, estado: pais === 'BR' ? (u.estado || '—') : '—', regiao: u.regiao || 'NÃO INFORMADA', cidade: u.cidade || 'NÃO INFORMADA', instituicao: u.instituicao || 'NÃO INFORMADA',
         acessos: ((db.acessos || {})[u.id] || []).filter((d) => d >= desde).length,
         segundos: Object.entries(db.tempo || {}).filter(([k]) => k.endsWith('|' + u.id)).reduce((t, [, v]) => t + v.s, 0),
-        jogos: db.jogos.filter((j) => j.dono === u.id && j.situacao === 'publicado').length }));
-      const agrupar = (lista, chave) => Object.values(lista.reduce((m, b) => { const k = chave(b); const g = m[k] || (m[k] = { estado: b.estado, cidade: b.cidade, instituicao: b.instituicao, contas: 0, ativas: 0, acessos: 0, minutos: 0, jogos: 0, _s: 0 }); g.contas++; g.ativas += b.acessos > 0 ? 1 : 0; g.acessos += b.acessos; g._s += b.segundos; g.minutos = Math.round(g._s / 60); g.jogos += b.jogos; return m; }, {})).sort((x, y) => y.contas - x.contas);
+        jogos: db.jogos.filter((j) => j.dono === u.id && j.situacao === 'publicado').length }; });
+      const agrupar = (lista, chave) => Object.values(lista.reduce((m, b) => { const k = chave(b); const g = m[k] || (m[k] = { pais: b.pais, estado: b.estado, regiao: b.regiao, cidade: b.cidade, instituicao: b.instituicao, contas: 0, ativas: 0, acessos: 0, minutos: 0, jogos: 0, _s: 0 }); g.contas++; g.ativas += b.acessos > 0 ? 1 : 0; g.acessos += b.acessos; g._s += b.segundos; g.minutos = Math.round(g._s / 60); g.jogos += b.jogos; return m; }, {})).sort((x, y) => y.contas - x.contas);
       const t = agrupar(base, () => 'todos')[0] || { contas: 0, ativas: 0, acessos: 0, minutos: 0, jogos: 0 };
-      const comLocal = base.filter((b) => b.estado !== '—');
-      return { desde, total: { ...t, sem_local: base.length - comLocal.length, estados: new Set(comLocal.map((b) => b.estado)).size, cidades: new Set(comLocal.map((b) => b.estado + b.cidade)).size },
-        estados: agrupar(base, (b) => b.estado), cidades: agrupar(comLocal, (b) => b.estado + '|' + b.cidade), instituicoes: agrupar(base.filter((b) => b.instituicao !== 'NÃO INFORMADA'), (b) => b.instituicao + '|' + b.estado + '|' + b.cidade) };
+      const comLocal = base.filter((b) => b.pais !== '—'), lugar = (b) => b.pais + '|' + b.estado + '|' + b.regiao + '|' + b.cidade;
+      return { desde, total: { ...t, sem_local: base.length - comLocal.length, paises: new Set(comLocal.map((b) => b.pais)).size, estados: new Set(comLocal.filter((b) => b.estado !== '—').map((b) => b.estado)).size, cidades: new Set(comLocal.map(lugar)).size },
+        paises: agrupar(base, (b) => b.pais), estados: agrupar(base.filter((b) => b.pais === 'BR' || b.pais === '—'), (b) => b.estado), cidades: agrupar(comLocal, lugar), instituicoes: agrupar(base.filter((b) => b.instituicao !== 'NÃO INFORMADA'), (b) => b.instituicao + '|' + lugar(b)) };
     },
     async sair() { db.sessao = null; salvar(); avisarSessao(); },
     async listarJogos() { return db.jogos.filter((j) => j.situacao === 'publicado' && !autorDe(j.dono)?.bloqueado).map(stats); },
@@ -699,6 +710,7 @@ function criarModoTeste() {
       if (!u) throw new Error('Entre na sua conta para dar estrelas.');
       if (u.bloqueado) throw new Error('Sua conta está bloqueada. Fale com o professor.');
       if (j.dono === u.id) throw new Error('Você não pode avaliar o próprio jogo.');
+      if ((db.votos[id] || {})['conta:' + u.id]) throw new Error('Você já avaliou este jogo. A nota não pode ser mudada.');
       if (((db.tempo || {})[id + '|' + u.id] || {}).s < SEGUNDOS_PARA_AVALIAR || !((db.tempo || {})[id + '|' + u.id])) throw new Error('Jogue pelo menos 1 minuto antes de avaliar.');
       db.votos[id] = db.votos[id] || {}; db.votos[id]['conta:' + u.id] = { e: estrelas, t: Date.now() }; salvar();
     },
@@ -783,7 +795,7 @@ async function criarModoSupabase(cfg) {
     async esqueciSenha(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); return {}; },
     async confirmarRecuperacao(email, codigo) { ok(await sb.auth.verifyOtp({ email, token: codigo.trim(), type: 'recovery' })); await carregarPerfil(); },
     async novaSenha(senha) { ok(await sb.auth.updateUser({ password: senha })); },
-    async salvarPerfil(p) { const u = exigirLogin(); const campos = { nome_criador: p.nome_criador.trim(), turma: p.turma }; if (p.nascimento) campos.nascimento = p.nascimento; if (p.estado) Object.assign(campos, { estado: p.estado, cidade: p.cidade, instituicao: p.instituicao }); ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
+    async salvarPerfil(p) { const u = exigirLogin(); const campos = { nome_criador: p.nome_criador.trim(), turma: p.turma }; if (p.nascimento) campos.nascimento = p.nascimento; if (p.pais) Object.assign(campos, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade, instituicao: p.instituicao }); ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
     async sair() { await sb.auth.signOut(); sessaoAtual = null; perfilAtual = null; },
     async listarJogos() { return ok(await sb.from('jogos_publicos').select('*')).map((j) => ({ ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} })); },
     async jogo(id) {
@@ -831,7 +843,7 @@ async function criarModoSupabase(cfg) {
     async decidir(id, situacao, motivo, classe) { ok(await sb.from('jogos').update({ situacao, motivo: motivo || null, ...(classe ? { ...classe, classificacao_ok: true } : {}) }).eq('id', id)); },
     async todosOsJogos() { const r = ok(await sb.from('jogos').select('id, nome, situacao, classificacao, descritores, classificacao_ok, capa_url, genero, autor:perfis(nome_criador)').order('nome')); return r.map((j) => ({ ...j, autor: j.autor?.nome_criador })); },
     async classificar(id, classe) { ok(await sb.from('jogos').update({ ...classe, classificacao_ok: true }).eq('id', id)); },
-    async salvarLocal(p) { const u = exigirLogin(); ok(await sb.from('perfis').update({ estado: p.estado, cidade: p.cidade, instituicao: p.instituicao }).eq('id', u.id)); await carregarPerfil(); },
+    async salvarLocal(p) { const u = exigirLogin(); ok(await sb.from('perfis').update({ pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade, instituicao: p.instituicao }).eq('id', u.id)); await carregarPerfil(); },
     async registrarAcesso() { if (sessaoAtual) ok(await sb.rpc('registrar_acesso')); },
     async relatorio(dias) { return ok(await sb.rpc('relatorio_regioes', { p_dias: dias })); },
     async definirNascimento(id, data) { ok(await sb.from('perfis').update({ nascimento: data || null }).eq('id', id)); },
@@ -886,28 +898,63 @@ async function cidadesDe(uf) {
   return lista;
 }
 // campos Estado → Cidade → Instituição (usados no cadastro e no pop-up)
-const camposLocal = (p = {}) => `<div class="local-grade">
-<label class="campo">Estado<select name="estado" required><option value="">Escolha o estado</option>${Object.entries(ESTADOS).map(([uf, n]) => `<option value="${uf}"${uf === p.estado ? ' selected' : ''}>${n} (${uf})</option>`).join('')}</select></label>
-<label class="campo">Cidade<span class="cidade-caixa"><select name="cidade" required disabled><option value="">${p.estado ? 'Carregando…' : 'Escolha antes o estado'}</option></select></span></label></div>
-<label class="campo">Instituição onde estuda ou trabalha<input name="instituicao" class="maiusculo" required minlength="3" maxlength="120" value="${esc(p.instituicao || '')}" placeholder="EX.: SEST SENAT SERRA"><span class="dica">Escola, unidade do SEST SENAT ou empresa. Fica salvo em letras maiúsculas.</span></label>`;
-function ligarCamposLocal(form, cidadeAtual) {
-  const uf = form.estado;
-  const carregar = async (escolhida) => {
-    const caixa = form.querySelector('.cidade-caixa');
-    if (!uf.value) { caixa.innerHTML = '<select name="cidade" required disabled><option value="">Escolha antes o estado</option></select>'; return; }
-    caixa.innerHTML = '<select name="cidade" required disabled><option value="">Carregando cidades…</option></select>';
-    try {
-      const lista = await cidadesDe(uf.value);
-      caixa.innerHTML = `<select name="cidade" required><option value="">Escolha a cidade</option>${lista.map((c) => `<option${c === escolhida ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
-    } catch (e) {   // sem conexão com o IBGE: deixa digitar
-      caixa.innerHTML = `<input name="cidade" class="maiusculo" required minlength="2" maxlength="60" value="${esc(escolhida || '')}" placeholder="DIGITE A CIDADE">`;
-    }
-  };
-  uf.addEventListener('change', () => carregar(''));
-  if (uf.value) carregar(cidadeAtual || '');
+// países (código ISO); o nome em português vem do próprio navegador
+const PAISES = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+const nomePais = (() => { let d = null; try { d = new Intl.DisplayNames(['pt-BR'], { type: 'region' }); } catch (e) { /* navegador antigo */ } return (cc) => (cc === 'BR' ? 'Brasil' : (d && d.of(cc)) || cc); })();
+const listaPaises = () => ['BR', ...PAISES.filter((c) => c !== 'BR').sort((a, b) => nomePais(a).localeCompare(nomePais(b), 'pt-BR'))];
+// regiões (estado/província/condado) dos outros países: lista ISO 3166-2, baixada só quando precisa
+let regioesCache = null;
+async function regioesDe(cc) {
+  if (!regioesCache) regioesCache = fetch('regioes.json').then((r) => (r.ok ? r.json() : { regioes: {} })).catch(() => ({ regioes: {} }));
+  return ((await regioesCache).regioes || {})[cc] || [];
 }
-const lerCamposLocal = (f) => ({ estado: f.estado.value, cidade: maiusculas(f.cidade.value), instituicao: maiusculas(f.instituicao.value) });
-const localCompleto = () => !sessao || sessao.perfil?.papel === 'professor' || (!!sessao.perfil?.estado && !!sessao.perfil?.cidade && !!sessao.perfil?.instituicao);
+const paisDe = (p) => p.pais || (p.estado ? 'BR' : 'BR');
+const camposLocal = (p = {}) => `<label class="campo">País<select name="pais" required>${listaPaises().map((c) => `<option value="${c}"${c === paisDe(p) ? ' selected' : ''}>${esc(nomePais(c))}</option>`).join('')}</select></label>
+<div class="local-grade local-caixa"></div>
+<label class="campo">Instituição onde estuda ou trabalha<input name="instituicao" class="maiusculo" required minlength="3" maxlength="120" value="${esc(p.instituicao || '')}" placeholder="EX.: SEST SENAT SERRA"><span class="dica">Escola, unidade do SEST SENAT ou empresa. Fica salvo em letras maiúsculas.</span></label>`;
+function ligarCamposLocal(form, atual = {}) {
+  const pais = form.pais, caixa = form.querySelector('.local-caixa');
+  // Brasil: estado → cidades do IBGE
+  const brasil = (uf, cidade) => {
+    caixa.innerHTML = `<label class="campo">Estado<select name="estado" required><option value="">Escolha o estado</option>${Object.entries(ESTADOS).map(([sg, n]) => `<option value="${sg}"${sg === uf ? ' selected' : ''}>${n} (${sg})</option>`).join('')}</select></label>
+<label class="campo">Cidade<span class="cidade-caixa"><select name="cidade" required disabled><option value="">Escolha antes o estado</option></select></span></label>`;
+    const est = form.querySelector('[name=estado]');
+    const carregar = async (escolhida) => {
+      const cx = form.querySelector('.cidade-caixa');
+      if (!est.value) { cx.innerHTML = '<select name="cidade" required disabled><option value="">Escolha antes o estado</option></select>'; return; }
+      cx.innerHTML = '<select name="cidade" required disabled><option value="">Carregando cidades…</option></select>';
+      try {
+        const lista = await cidadesDe(est.value);
+        cx.innerHTML = `<select name="cidade" required><option value="">Escolha a cidade</option>${lista.map((c) => `<option${c === escolhida ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
+      } catch (e) {   // sem conexão com o IBGE: deixa digitar
+        cx.innerHTML = `<input name="cidade" class="maiusculo" required minlength="2" maxlength="60" value="${esc(escolhida || '')}" placeholder="DIGITE A CIDADE">`;
+      }
+    };
+    est.addEventListener('change', () => carregar(''));
+    if (uf) carregar(cidade || '');
+  };
+  // outros países: região da lista ISO (ou digitada) e cidade digitada
+  const exterior = async (cc, regiao, cidade) => {
+    caixa.innerHTML = '<label class="campo">Estado, província ou condado<select disabled><option>Carregando…</option></select></label><span></span>';
+    const lista = await regioesDe(cc);
+    if (pais.value !== cc) return;   // trocou de país enquanto carregava
+    const campoRegiao = lista.length
+      ? `<select name="regiao" required><option value="">Escolha a região</option>${lista.map((r) => `<option${maiusculas(r) === regiao ? ' selected' : ''} value="${esc(r)}">${esc(r)}</option>`).join('')}</select>`
+      : `<input name="regiao" class="maiusculo" maxlength="80" value="${esc(regiao || '')}" placeholder="SE HOUVER">`;
+    caixa.innerHTML = `<label class="campo">Estado, província ou condado${campoRegiao}</label>
+<label class="campo">Cidade<input name="cidade" class="maiusculo" required minlength="2" maxlength="60" value="${esc(cidade || '')}" placeholder="DIGITE A CIDADE"></label>`;
+  };
+  const montar = (cc, a2 = {}) => (cc === 'BR' ? brasil(a2.estado, a2.cidade) : exterior(cc, a2.regiao, a2.cidade));
+  pais.addEventListener('change', () => montar(pais.value));
+  montar(pais.value, paisDe(atual) === pais.value ? atual : {});
+}
+const lerCamposLocal = (f) => {
+  const pais = f.pais.value, br = pais === 'BR';
+  return { pais, estado: br ? f.estado.value : null, regiao: br ? null : maiusculas(f.regiao?.value || '') || null, cidade: maiusculas(f.cidade.value), instituicao: maiusculas(f.instituicao.value) };
+};
+// texto curto do local: "SERRA – ES" ou "LISBOA – LISBOA, Portugal"
+const textoLocal = (x) => (!x.pais || x.pais === 'BR' ? `${esc(x.cidade || '')} – ${esc(x.estado || '')}` : `${esc(x.cidade || '')}${x.regiao && x.regiao !== 'NÃO INFORMADA' ? ' – ' + esc(x.regiao) : ''}, ${esc(nomePais(x.pais))}`);
+const localCompleto = () => { if (!sessao || sessao.perfil?.papel === 'professor') return true; const p = sessao.perfil || {}; const pais = p.pais || (p.estado ? 'BR' : ''); return !!pais && !!p.cidade && !!p.instituicao && (pais !== 'BR' || !!p.estado); };
 const perfilCompleto = () => !!sessao?.perfil?.nome_criador && (!!sessao.perfil.nascimento || sessao.perfil.papel === 'professor');
 const minhaIdade = () => idadeDe(sessao?.perfil?.nascimento);
 
@@ -989,9 +1036,12 @@ async function telaJogo(id) {
 <div id="placar">${htmlPlacar(j)}</div>
 ${j.situacao && j.situacao !== 'publicado' ? '<p class="muted" style="margin:0">A avaliação abre quando o jogo for publicado.</p>' : j.pode_jogar === false ? '<p class="muted" style="margin:0">A avaliação é só para quem pode jogar este jogo.</p>' : meu ? '<p class="muted" style="margin:0">Você não pode avaliar o próprio jogo.</p>' : `
 <h2 style="font-size:17px">Sua nota</h2>
-${sessao ? `<div class="estrelas" id="estrelas">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${n <= nota ? 'cheia' : ''}" data-acao="votar" data-valor="${n}" aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
+${sessao && nota ? `<div class="estrelas trancadas votado" aria-label="Você deu ${nota} de 5 estrelas">${[1, 2, 3, 4, 5].map((n) => `<span class="${n <= nota ? 'cheia' : ''}">★</span>`).join('')}</div>
+<p class="muted" style="margin:0">Você deu <b>${nota} ${nota === 1 ? 'estrela' : 'estrelas'}</b>. A avaliação é definitiva.</p>`
+  : sessao ? `<div class="estrelas" id="estrelas">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${n <= nota ? 'cheia' : ''}" data-acao="votar" data-valor="${n}" aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
 <div class="barra-voto" aria-hidden="true"><span id="barra-voto"></span></div>
-<p class="muted" style="margin:0" id="aviso-voto">Para avaliar, jogue pelo menos 1 minuto.</p>`
+<p class="muted" style="margin:0" id="aviso-voto">Toque no jogo para começar a contar o tempo.</p>
+<div class="confirma-voto" id="confirma-voto" hidden></div>`
   : `<div class="estrelas trancadas" aria-hidden="true">${'<span>★</span>'.repeat(5)}</div>
 <p class="muted" style="margin:0">Para dar estrelas, entre na sua conta. Assim cada pessoa vota uma vez só e o ranking fica justo.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn prim peq" href="#/entrar/entrar" data-acao="lembrar-volta">Entrar</a><a class="btn peq" href="#/entrar/criar" data-acao="lembrar-volta">Criar conta</a></div>`}
@@ -1028,6 +1078,8 @@ ${!sessao ? `<span>Entre com a sua conta para jogar. A conta precisa ter ${preci
   else { fr.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); try { fr.srcdoc = comShim(await api.conteudoArquivo(j)); } catch (e) { palco.innerHTML = `<p style="color:#fff">${esc(e.message)}</p>`; return; } }
   palco.innerHTML = '<button type="button" class="sair-cheia" data-acao="sair-tela-cheia" aria-label="Sair da tela cheia">✕<span class="txt"> Sair da tela cheia</span></button>'; palco.appendChild(fr);
   if (horizontal) lembrarDeGirar(palco, j.id);
+  estado.jogoTocado = false;
+  vigiarToque(palco, fr);
   ajudarSemBarra(palco);
   // conta a jogada (1 por aparelho a cada 30 min; o criador não conta) e atualiza o número na tela
   if (j.situacao === 'publicado' || !j.situacao) api.registrarJogada(j.id).then((n) => { const pl = $('#placar'); if (n != null && pl && location.hash.startsWith('#/jogo/' + j.id)) { const h = htmlPlacar({ ...j, jogadas: n }); if (pl.dataset.h !== h) { pl.innerHTML = h; pl.dataset.h = h; } } }).catch(() => {});
@@ -1061,16 +1113,38 @@ const ehCelular = () => matchMedia('(pointer: coarse) and (max-width: 1024px), (
 const temTelaCheia = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 const comoApp = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
 const ehIphone = () => /iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && !temTelaCheia());
+// percebe o primeiro toque/clique DENTRO do jogo (o site não vê o resto do que acontece lá dentro)
+function marcarToque() { if (estado.jogoTocado) return; estado.jogoTocado = true; document.dispatchEvent(new Event('sg-jogo-tocado')); }
+function vigiarToque(palco, fr) {
+  const dentro = () => document.activeElement === fr;
+  const aoSairDaJanela = () => setTimeout(() => { if (dentro()) marcarToque(); }, 0);   // clicar no jogo tira o foco da página
+  addEventListener('blur', aoSairDaJanela);
+  const vigia = setInterval(() => {
+    if (!document.body.contains(fr)) { clearInterval(vigia); removeEventListener('blur', aoSairDaJanela); return; }
+    if (dentro()) marcarToque();
+  }, 400);
+  // jogos enviados como arquivo abrem no mesmo site: dá para ouvir o toque direto
+  const ouvir = () => { try { const d = fr.contentDocument; if (!d) return; ['pointerdown', 'touchstart', 'keydown', 'mousedown'].forEach((t) => d.addEventListener(t, marcarToque, { once: true, capture: true })); } catch (e) { /* jogo de outro site: usa o foco */ } };
+  fr.addEventListener('load', ouvir); ouvir();
+}
 function ajudarSemBarra(palco) {
-  if (!ehCelular() || comoApp()) return;
-  if (temTelaCheia()) {
+  if (!ehCelular()) return;
+  if (temTelaCheia() && !comoApp()) {
     // Android: o primeiro toque no jogo já abre em tela cheia (o navegador exige um toque)
     const capa = document.createElement('button');
     capa.type = 'button'; capa.className = 'toque-cheia';
     capa.innerHTML = '<span><b>Toque para jogar em tela cheia</b><small>Some a barra do navegador</small></span>';
-    capa.onclick = () => { capa.remove(); telaCheia(); };
+    capa.onclick = () => { capa.remove(); marcarToque(); telaCheia(); };
     palco.appendChild(capa);
-  } else if (ehIphone() && !ler('sg_dica_app', false)) {
+  } else {
+    // celular sem tela cheia (iPhone): um toque para começar, que já conta como início do jogo
+    const capa = document.createElement('button');
+    capa.type = 'button'; capa.className = 'toque-cheia';
+    capa.innerHTML = '<span><b>▶︎ Toque para começar</b></span>';
+    capa.onclick = () => { capa.remove(); marcarToque(); };
+    palco.appendChild(capa);
+  }
+  if (!temTelaCheia() && !comoApp() && ehIphone() && !ler('sg_dica_app', false)) {
     // iPhone: o Safari não deixa esconder a barra; como app instalado ela some
     const dica = document.createElement('div'); dica.className = 'dica-app';
     dica.innerHTML = `<span><b>Jogue sem a barra do navegador:</b> toque em <svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="Compartilhar"><path d="M8 11V1M4.5 4.5 8 1l3.5 3.5M5 7H2v10h12V7h-3"/></svg> Compartilhar e depois em <b>Adicionar à Tela de Início</b>. O Senat Games vira um app no seu celular.</span><button type="button" aria-label="Fechar dica">✕</button>`;
@@ -1095,6 +1169,7 @@ function iniciarTempoDeJogo(id, nota, estrelas) {
   let servidor = 0, local = 0, ultimoPulso = 0, liberado = false;
   const mostrar = () => {
     const av = $('#aviso-voto'), barra = $('#barra-voto'); if (!av) return;
+    if (!liberado && !estado.jogoTocado && servidor < SEGUNDOS_PARA_AVALIAR) { av.textContent = 'Toque no jogo para começar a contar o tempo.'; if (barra) barra.style.width = (servidor / SEGUNDOS_PARA_AVALIAR * 100) + '%'; return; }
     const seg = Math.min(SEGUNDOS_PARA_AVALIAR, Math.max(servidor, local));
     if (barra) barra.style.width = (seg / SEGUNDOS_PARA_AVALIAR * 100) + '%';
     if (liberado) return;   // depois de liberar, o texto fica com a mensagem do voto
@@ -1106,15 +1181,19 @@ function iniciarTempoDeJogo(id, nota, estrelas) {
     try { const s = await api.pulsoJogada(id); if (s != null) { servidor = s; local = Math.max(local, s); } } catch (e) { /* sem internet: tenta no próximo */ }
     if (!liberado && servidor >= SEGUNDOS_PARA_AVALIAR) {
       mostrar(); liberado = true; botoes.forEach((b) => { b.disabled = false; }); estrelas.parentElement?.querySelector('.barra-voto')?.classList.add('ok');
-      const av = $('#aviso-voto'); if (av) av.textContent = nota ? `Sua nota: ${nota} de 5. Pode mudar quando quiser.` : 'Pronto! Toque nas estrelas para dar sua nota.';
+      const av = $('#aviso-voto'); if (av) av.textContent = 'Pronto! Toque nas estrelas para dar sua nota.';
     }
     mostrar();
   };
   clearInterval(estado.cronometro);
-  api.meuTempo(id).then((s) => { servidor = local = s || 0; pulso(); }).catch(() => pulso());
+  // só manda o primeiro pulso quando o aluno tocar no jogo (ou se já tiver o minuto de outra vez)
+  api.meuTempo(id).then((s) => { servidor = local = s || 0; if (servidor >= SEGUNDOS_PARA_AVALIAR || estado.jogoTocado) pulso(); else mostrar(); }).catch(() => mostrar());
+  const aoTocar = () => { if (!liberado && aberto()) pulso(); };
+  document.addEventListener('sg-jogo-tocado', aoTocar, { once: true });
   estado.cronometro = setInterval(() => {
     if (!aberto()) { clearInterval(estado.cronometro); return; }
     if (document.hidden) { mostrar(); return; }          // aba escondida não conta
+    if (!estado.jogoTocado && !liberado) { mostrar(); return; }   // ainda não tocou no jogo
     local++;
     const precisa = !liberado && local >= SEGUNDOS_PARA_AVALIAR && Date.now() - ultimoPulso > 3000;
     if (Date.now() - ultimoPulso >= 15000 || precisa) pulso(); else mostrar();
@@ -1200,7 +1279,7 @@ ${p.papel === 'professor' ? '' : camposLocal(p)}
 <button class="btn lar" type="submit" style="min-height:52px;font-size:17px">Salvar e ir ao painel →</button></form></div></div>`;
   // Prévia ao vivo enquanto digita
   const f = $('#form-perfil');
-  if (f.estado) ligarCamposLocal(f, p.cidade);
+  if (f.pais) ligarCamposLocal(f, p);
   f.addEventListener('input', () => {
     const n = f.nome_criador.value.trim(), t = f.turma.value.trim().toUpperCase();
     $('#pv-nome').textContent = n || 'Seu nome de criador';
@@ -1318,7 +1397,7 @@ ${j.motivo ? `<p class="muted" style="margin:0">Motivo registrado: ${esc(j.motiv
 <td><span style="display:flex;gap:6px;flex-wrap:wrap">${d.comentario_id ? `<button class="btn peq" type="button" data-acao="ocultar-comentario" data-valor="${esc(d.comentario_id)}" data-oculto="1">Esconder comentário</button>` : `<button class="btn peq" type="button" data-acao="ocultar-jogo" data-valor="${esc(d.jogo_id)}">Tirar jogo da vitrine</button>`}<button class="btn peq" type="button" data-acao="resolver" data-valor="${esc(d.id)}">Marcar como resolvida</button></span></td></tr>`).join('')}</tbody></table></div>` : '<div class="vazio">Nenhuma denúncia aberta.</div>';
   } else {
     const cs = await api.contas();
-    corpo = `<div class="rolar"><table class="tabela"><thead><tr><th>Criador</th><th>E-mail</th><th>Turma</th><th>Local</th><th>Nascimento</th><th>Jogos</th><th>Ações</th></tr></thead><tbody>${cs.map((u) => `<tr><td><b>${esc(u.nome_criador || '(sem perfil)')}</b>${u.papel === 'professor' ? ' <span class="selo">professor</span>' : ''}</td><td>${esc(u.email)}</td><td>${esc(u.turma || '')}</td><td>${u.estado ? `${esc(u.cidade || '')} – ${esc(u.estado)}<br><span class="muted">${esc(u.instituicao || '')}</span>` : (u.papel === 'professor' ? '' : '<span class="selo dev">falta</span>')}</td>
+    corpo = `<div class="rolar"><table class="tabela"><thead><tr><th>Criador</th><th>E-mail</th><th>Turma</th><th>Local</th><th>Nascimento</th><th>Jogos</th><th>Ações</th></tr></thead><tbody>${cs.map((u) => `<tr><td><b>${esc(u.nome_criador || '(sem perfil)')}</b>${u.papel === 'professor' ? ' <span class="selo">professor</span>' : ''}</td><td>${esc(u.email)}</td><td>${esc(u.turma || '')}</td><td>${u.cidade ? `${textoLocal(u)}<br><span class="muted">${esc(u.instituicao || '')}</span>` : (u.papel === 'professor' ? '' : '<span class="selo dev">falta</span>')}</td>
 <td><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" id="nasc-${esc(u.id)}" value="${esc(u.nascimento || '')}" style="min-height:36px;max-width:150px">${u.nascimento ? `<span class="muted">${idadeDe(u.nascimento)} anos</span>` : '<span class="selo dev">falta</span>'}<button class="btn peq" type="button" data-acao="salvar-nascimento" data-valor="${esc(u.id)}">Salvar</button></span></td><td>${u.jogos}</td>
 <td>${u.papel === 'professor' ? '' : `<button class="btn peq ${u.bloqueado ? '' : 'perigo'}" type="button" data-acao="bloquear" data-valor="${esc(u.id)}" data-bloq="${u.bloqueado ? '0' : '1'}">${u.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>`}</td></tr>`).join('')}</tbody></table></div>`;
   }
@@ -1332,19 +1411,21 @@ async function htmlRelatorio() {
   const r = await api.relatorio(dias); const t = r.total || {};
   const n = (x) => (+x || 0).toLocaleString('pt-BR');
   const estados = [...(r.estados || [])].sort((x, y) => (x.estado === '—') - (y.estado === '—') || y.contas - x.contas), cidades = (r.cidades || []).filter((c) => !uf || c.estado === uf), insts = (r.instituicoes || []).filter((c) => !uf || c.estado === uf);
+  const paises = (r.paises || []).filter((x) => x.pais !== '—'); const temExterior = paises.some((x) => x.pais !== 'BR');
   const maxE = Math.max(1, ...estados.map((e) => +e.contas));
   const tile = (v, rot, dica) => `<div class="kpi"><b>${n(v)}</b><span>${rot}</span>${dica ? `<small>${dica}</small>` : ''}</div>`;
   const tabela = (lista, cols) => lista.length ? `<div class="rolar"><table class="tabela"><thead><tr>${cols.map((c) => `<th${c[2] ? ' class="num"' : ''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${lista.map((x) => `<tr>${cols.map((c) => `<td${c[2] ? ' class="num"' : ''}>${c[1](x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="muted" style="margin:0">Ainda não há contas com esses dados.</p>';
   const numeros = [['Contas', (x) => n(x.contas), 1], [`Ativas (${dias} dias)`, (x) => n(x.ativas), 1], ['Acessos', (x) => n(x.acessos), 1], ['Minutos jogados', (x) => n(x.minutos), 1], ['Jogos publicados', (x) => n(x.jogos), 1]];
   return `<div class="rel-topo"><p class="muted" style="margin:0">Acessos = dias em que cada conta entrou na plataforma. A conta do professor não entra nos números.</p>
 <div class="chips chave" role="group" aria-label="Período">${[7, 30, 90, 365].map((d) => `<button class="btn${d === dias ? ' on' : ''}" type="button" data-acao="rel-dias" data-valor="${d}" aria-pressed="${d === dias}">${d === 365 ? '1 ano' : d + ' dias'}</button>`).join('')}</div></div>
-<div class="kpis">${tile(t.contas, 'contas de alunos')}${tile(t.ativas, `entraram nos últimos ${dias} dias`)}${tile(t.acessos, 'acessos no período')}${tile(t.minutos, 'minutos jogados')}${tile(t.estados, 'estados')}${tile(t.cidades, 'cidades')}${tile(t.sem_local, 'sem local informado', 'o pop-up pede no próximo acesso')}</div>
+<div class="kpis">${tile(t.contas, 'contas de alunos')}${tile(t.ativas, `entraram nos últimos ${dias} dias`)}${tile(t.acessos, 'acessos no período')}${tile(t.minutos, 'minutos jogados')}${temExterior ? tile(t.paises, 'países') : ''}${tile(t.estados, 'estados do Brasil')}${tile(t.cidades, 'cidades')}${tile(t.sem_local, 'sem local informado', 'o pop-up pede no próximo acesso')}</div>
+${temExterior ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por país</h2></div>${tabela(paises, [['País', (x) => `<b>${esc(nomePais(x.pais))}</b>`], ...numeros])}</section>` : ''}
 <section class="caixa rel-bloco"><div class="secao-topo"><h2>Por estado</h2><span class="muted">Toque num estado para ver as cidades</span></div>
 <div class="barras">${estados.map((e) => `<button type="button" class="barra-linha${e.estado === uf ? ' on' : ''}" data-acao="rel-uf" data-valor="${e.estado === uf || e.estado === '—' ? '' : esc(e.estado)}"${e.estado === '—' ? ' disabled' : ''}><span class="rot">${e.estado === '—' ? 'Sem local' : `${esc(ESTADOS[e.estado] || e.estado)} <small>${esc(e.estado)}</small>`}</span><span class="trilho"><span style="width:${Math.max(2, e.contas / maxE * 100)}%"></span></span><span class="val">${n(e.contas)} ${+e.contas === 1 ? 'conta' : 'contas'} · ${n(e.acessos)} acessos</span></button>`).join('') || '<p class="muted">Sem dados ainda.</p>'}</div></section>
 <section class="caixa rel-bloco"><div class="secao-topo"><h2>Por cidade${uf ? ` – ${esc(ESTADOS[uf])}` : ''}</h2>${uf ? '<button class="btn peq" type="button" data-acao="rel-uf" data-valor="">Ver todos os estados</button>' : ''}</div>
-${tabela(cidades, [['Cidade', (x) => `<b>${esc(x.cidade)}</b>`], ['UF', (x) => esc(x.estado)], ...numeros])}</section>
+${tabela(cidades, [['Cidade', (x) => `<b>${esc(x.cidade)}</b>`], ['Local', (x) => (x.pais === 'BR' ? esc(x.estado) : `${x.regiao && x.regiao !== 'NÃO INFORMADA' ? esc(x.regiao) + ', ' : ''}${esc(nomePais(x.pais))}`)], ...numeros])}</section>
 <section class="caixa rel-bloco"><div class="secao-topo"><h2>Por instituição${uf ? ` – ${esc(ESTADOS[uf])}` : ''}</h2></div>
-${tabela(insts, [['Instituição', (x) => `<b>${esc(x.instituicao)}</b>`], ['Cidade', (x) => `${esc(x.cidade)} – ${esc(x.estado)}`], ...numeros])}</section>`;
+${tabela(insts, [['Instituição', (x) => `<b>${esc(x.instituicao)}</b>`], ['Cidade', (x) => textoLocal(x)], ...numeros])}</section>`;
 }
 
 function telaRegras() {
@@ -1427,7 +1508,7 @@ function abrirPedidoLocal() {
 <p class="muted" style="margin:0">Olá, ${esc(p.nome_criador || 'criador')}! Conte onde você estuda ou trabalha. Leva 10 segundos e ajuda o professor a acompanhar a plataforma.</p>
 <form id="form-local" style="display:flex;flex-direction:column;gap:14px">${camposLocal(p)}<button class="btn lar" type="submit" style="min-height:50px">Salvar e continuar</button></form></div>`;
   document.body.appendChild(fundo);
-  ligarCamposLocal($('#form-local'), p.cidade);
+  ligarCamposLocal($('#form-local'), p);
   setTimeout(() => $('#form-local [name=estado]')?.focus(), 50);
 }
 function fecharPedidoLocal() { $('#pedido-local')?.remove(); }
@@ -1457,10 +1538,21 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'reenviar') { const r = await api.reenviarConfirmacao(estado.cadastro.email); estado.cadastro.codigoTeste = r.codigoTeste; avisar('Enviamos um novo e-mail.'); desenharEntrar(estado.cadastro); }
     else if (acao === 'lembrar-volta') { lembrarVolta(location.hash); location.hash = el.getAttribute('href'); }
     else if (acao === 'votar') {
+      // a nota é definitiva: primeiro pede confirmação
+      const n = +v; const cx = $('#confirma-voto');
+      document.querySelectorAll('#estrelas button').forEach((b, i) => b.classList.toggle('cheia', i < n));
+      cx.hidden = false;
+      cx.innerHTML = `<span>Dar <b>${n} ${n === 1 ? 'estrela' : 'estrelas'}</b>? Depois não dá para mudar.</span><span class="confirma-botoes"><button class="btn lar" type="button" data-acao="confirmar-voto" data-valor="${n}">Confirmar</button><button class="btn" type="button" data-acao="cancelar-voto">Escolher outra</button></span>`;
+    }
+    else if (acao === 'cancelar-voto') { $('#confirma-voto').hidden = true; document.querySelectorAll('#estrelas button').forEach((b) => b.classList.remove('cheia')); }
+    else if (acao === 'confirmar-voto') {
       const n = +v; const id = location.hash.split('/')[2];
       await api.votar(id, n);
-      document.querySelectorAll('#estrelas button').forEach((b, i) => b.classList.toggle('cheia', i < n));
-      $('#aviso-voto').textContent = `Valeu! Sua nota: ${n} de 5. Pode mudar quando quiser.`;
+      const caixaEstrelas = $('#estrelas');
+      caixaEstrelas.outerHTML = `<div class="estrelas trancadas votado" aria-label="Você deu ${n} de 5 estrelas">${[1, 2, 3, 4, 5].map((k) => `<span class="${k <= n ? 'cheia' : ''}">★</span>`).join('')}</div>`;
+      $('#confirma-voto')?.remove(); $('.barra-voto')?.remove();
+      $('#aviso-voto').innerHTML = `Valeu! Você deu <b>${n} ${n === 1 ? 'estrela' : 'estrelas'}</b>. A avaliação é definitiva.`;
+      clearInterval(estado.cronometro);
     }
     else if (acao === 'reagir') { const id = location.hash.split('/')[2]; await api.reagir(id, v); guardarReacaoLocal(id, v); await telaJogo(id); }
     else if (acao === 'abrir-menu') { alternarTopo('menu-aberto', el); }
@@ -1524,7 +1616,7 @@ document.addEventListener('submit', async (ev) => {
     else if (f.id === 'form-recuperar') { await api.confirmarRecuperacao(estado.cadastro.email, f.codigo.value); await atualizarSessao(); estado.cadastro = { passo: 'nova-senha', email: estado.cadastro.email }; desenharEntrar(estado.cadastro); }
     else if (f.id === 'form-nova-senha') { senhaOk(); await api.novaSenha(f.senha.value); avisar('Senha salva! Da próxima vez, entre com e-mail e senha.'); await depoisDeEntrar(); }
     else if (f.id === 'form-local') { await api.salvarLocal(lerCamposLocal(f)); await atualizarSessao(); fecharPedidoLocal(); avisar('Obrigado! Dados salvos.'); }
-    else if (f.id === 'form-perfil') { if (f.nascimento) { const i = idadeDe(f.nascimento.value); if (i === null || i < 5 || i > 95) throw new Error('Confira a data de nascimento.'); } await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value.trim().replace(/\s+/g, ' ').toUpperCase(), nascimento: f.nascimento ? f.nascimento.value : null, ...(f.estado ? lerCamposLocal(f) : {}) }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/painel'; }
+    else if (f.id === 'form-perfil') { if (f.nascimento) { const i = idadeDe(f.nascimento.value); if (i === null || i < 5 || i > 95) throw new Error('Confira a data de nascimento.'); } await api.salvarPerfil({ nome_criador: f.nome_criador.value, turma: f.turma.value.trim().replace(/\s+/g, ' ').toUpperCase(), nascimento: f.nascimento ? f.nascimento.value : null, ...(f.pais ? lerCamposLocal(f) : {}) }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/painel'; }
     else if (f.id === 'form-comentario') { const id = location.hash.split('/')[2]; await api.comentar(id, f.texto.value.trim()); avisar('Comentário publicado.'); await telaJogo(id); }
     else if (f.id === 'form-denuncia') { const id = location.hash.split('/')[2]; await api.denunciar(id, f.dataset.comentario || null, f.motivo.value); $('#denuncia').innerHTML = '<p class="muted">Denúncia enviada. Obrigado! O professor vai olhar.</p>'; }
     else if (f.classList.contains('form-excluir')) {
