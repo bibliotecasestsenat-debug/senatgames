@@ -475,3 +475,7 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 
 -- NOME DO JOGO EM CAIXA ALTA (dez/2026) — migração "nome_do_jogo_maiusculo"
 -- gatilho nome_jogo_maiusculo: nome sempre em maiúsculas, sem espaços duplicados. Jogos antigos convertidos.
+
+-- CLASSIFICAÇÃO SÓ COMO AVISO (dez/2026) — migração "classificacao_so_aviso"
+-- pode_jogar() agora devolve sempre true: ninguém é bloqueado por idade. O selo e a lista de conteúdos
+-- continuam aparecendo. Para voltar ao bloqueio, restaurar a versão de "pode_jogar_sem_nulo".

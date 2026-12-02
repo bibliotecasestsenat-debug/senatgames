@@ -408,7 +408,8 @@ const PERGUNTAS_CLASSE = [
 ];
 const classeDasRespostas = (lista) => { const m = Math.max(0, ...lista.map((d) => PERGUNTAS_CLASSE.find((q) => q.d === d)?.i || 0)); return m ? String(m) : 'L'; };
 const idadeDe = (nasc) => { if (!nasc) return null; const n = new Date(nasc + 'T12:00:00'), h = new Date(); let a = h.getFullYear() - n.getFullYear(); if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) a--; return a; };
-const podeJogarLocal = (c, dono, u) => idadeMinima(c) <= LIVRE_SEM_CONTA || !!(u && (u.id === dono || u.papel === 'professor' || (idadeDe(u.nascimento) ?? -1) >= idadeMinima(c)));
+// classificação é só aviso: todos podem jogar (o bloqueio por idade foi desligado em dez/2026)
+const podeJogarLocal = () => true;
 // ranking justo: só entra com MIN_VOTOS votos; M_CONFIANCA = quantos votos "médios" cada jogo começa tendo
 const MIN_VOTOS = 5;
 const LIMITE = 10, M_CONFIANCA = 10, SEGUNDOS_PARA_AVALIAR = 60, MAX_ARQUIVO = 5 * 1024 * 1024, MAX_CAPA = 15 * 1024 * 1024;
@@ -1157,7 +1158,7 @@ function telaPerfil() {
 <h2 style="font-size:28px">Seu perfil de criador</h2>
 <form id="form-perfil" style="display:flex;flex-direction:column;gap:16px">
 <label class="campo">Nome de criador<input name="nome_criador" required minlength="2" maxlength="30" autocomplete="nickname" value="${esc(p.nome_criador || '')}" placeholder="Ex.: Ana Clara"><span class="dica">Só o primeiro nome ou um apelido. Não use sobrenome.</span></label>
-${p.nascimento ? `<p class="dica" style="margin:0">Idade registrada: <b>${idadeDe(p.nascimento)} anos</b>. Para corrigir, fale com o professor.</p>` : `<label class="campo">Data de nascimento<input type="date" name="nascimento" required max="${new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10)}" min="1930-01-01"><span class="dica">Serve para liberar os jogos certos para a sua idade. Não aparece para ninguém, e só o professor pode mudar depois.</span></label>`}
+${p.nascimento ? `<p class="dica" style="margin:0">Idade registrada: <b>${idadeDe(p.nascimento)} anos</b>. Para corrigir, fale com o professor.</p>` : `<label class="campo">Data de nascimento<input type="date" name="nascimento" required max="${new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10)}" min="1930-01-01"><span class="dica">Não aparece para ninguém, e só o professor pode mudar depois.</span></label>`}
 <label class="campo">Turma<input name="turma" class="maiusculo" required minlength="2" maxlength="40" value="${esc((p.turma || '').toUpperCase())}" placeholder="EX.: JOVEM APRENDIZ 2026 - TARDE"><span class="dica">Escreva como o professor passou. Fica salvo em letras maiúsculas.</span></label>
 ${p.papel === 'professor' ? '' : camposLocal(p)}
 <label class="aceite"><input type="checkbox" required><span>Li e aceito as <a href="#/regras" target="_blank">regras da comunidade</a></span></label>
