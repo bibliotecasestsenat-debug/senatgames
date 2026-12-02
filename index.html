@@ -382,6 +382,16 @@ footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
 .kpi b small{font-size:14px;font-weight:600;color:#5A6475}
 details.caixa summary{cursor:pointer;list-style:none}details.caixa summary::-webkit-details-marker{display:none}
 details.caixa summary::before{content:'▸ ';color:var(--azul)}details.caixa[open] summary::before{content:'▾ '}
+
+/* sugestões de escola */
+.auto-escola{position:relative;display:block}
+.auto-escola input{width:100%}
+.lista-escolas{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #C9D6EA;border-radius:12px;box-shadow:0 10px 24px rgba(0,41,105,.16);max-height:280px;overflow-y:auto}
+.lista-escolas li{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:8px;cursor:pointer;font-weight:400}
+.lista-escolas li b{font-weight:600;color:#002969;font-size:15px}
+.lista-escolas li small{color:#5A6475;font-size:12.5px}
+.lista-escolas li mark{background:#FFE2C7;color:inherit;border-radius:3px;padding:0 1px}
+.lista-escolas li:hover,.lista-escolas li[aria-selected=true]{background:#EEF3FB}
 </style>
 </head>
 <body>
@@ -1035,7 +1045,7 @@ const textoLocal = (x) => (!x.pais || x.pais === 'BR' ? `${esc(x.cidade || '')} 
 const localCompleto = () => { if (!sessao || sessao.perfil?.papel === 'professor') return true; const p = sessao.perfil || {}; const pais = p.pais || (p.estado ? 'BR' : ''); return !!pais && !!p.cidade && (pais !== 'BR' || !!p.estado); };
 const perfilCompleto = () => !!sessao?.perfil?.nome_criador;
 // quem é a pessoa na plataforma
-const VINCULOS = { jovem_aprendiz: 'Jovem Aprendiz (SEST SENAT)', outra_escola: 'Aluno de outra escola', colaborador: 'Colaborador SEST SENAT', outro: 'Outro' };
+const VINCULOS = { jovem_aprendiz: 'Aluno SEST SENAT', outra_escola: 'Aluno de outra escola', outro: 'Outro' };
 const FUNCOES = ['ASG', 'Gerente', 'Coordenador de área', 'Portaria', 'Assistente administrativo'];
 const NIVEIS = { fundamental: 'Ensino fundamental', medio: 'Ensino médio', tecnico: 'Curso técnico', superior: 'Ensino superior' };
 const anosDo = (nivel) => (nivel === 'fundamental' ? [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [n, `${n}º ano`]) : nivel === 'medio' ? [1, 2, 3].map((n) => [n, `${n}ª série`]) : []);
@@ -1043,7 +1053,7 @@ const textoAno = (u) => (u.nivel && u.ano ? (u.nivel === 'medio' ? `${u.ano}ª s
 // resumo do vínculo (aparece no painel do professor e na prévia do próprio aluno)
 const textoVinculo = (u) => {
   if (!u.vinculo) return u.turma || '';
-  if (u.vinculo === 'jovem_aprendiz') return ['Jovem Aprendiz', u.turma, TURNOS[u.turno], u.dias].filter(Boolean).join(' · ');
+  if (u.vinculo === 'jovem_aprendiz') return ['Aluno SEST SENAT', u.turma, TURNOS[u.turno], u.dias].filter(Boolean).join(' · ');
   if (u.vinculo === 'outra_escola') return [u.escola, textoAno(u)].filter(Boolean).join(' · ') || VINCULOS.outra_escola;
   if (u.vinculo === 'colaborador') return ['Colaborador', u.funcao].filter(Boolean).join(' · ') + (u.vinculo_ok ? '' : ' (a confirmar)');
   return u.instituicao || 'Outro';
@@ -1084,7 +1094,7 @@ function ligarVinculo(form, p = {}) {
       cx.innerHTML += `<div class="local-grade" style="margin-top:14px"><label class="campo">Turno<select name="turno" required>${opcoes(Object.entries(TURNOS), mesmo ? p.turno : '', 'Escolha o turno')}</select></label>
 <label class="campo">Dias de aula<select name="dias" required>${opcoes(Object.entries(DIAS), mesmo ? p.dias : '', 'Escolha os dias')}</select></label></div>`;
     } else if (v === 'outra_escola') {
-      cx.innerHTML = `<label class="campo">Nome da escola<input name="escola" class="maiusculo" required minlength="3" maxlength="150" list="escolas-sugestoes" autocomplete="off" value="${esc(mesmo ? p.escola || '' : '')}" placeholder="EX.: EEEFM NOVA CARAPINA"><datalist id="escolas-sugestoes"></datalist><span class="dica dica-escola">Escreva o nome completo da escola.</span></label>
+      cx.innerHTML = `<label class="campo">Nome da escola<span class="auto-escola"><input name="escola" class="maiusculo" required minlength="3" maxlength="150" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-escolas" value="${esc(mesmo ? p.escola || '' : '')}" placeholder="EX.: EEEFM NOVA CARAPINA"><ul class="lista-escolas" id="lista-escolas" role="listbox" hidden></ul></span><span class="dica dica-escola">Escreva o nome completo da escola.</span></label>
 <div class="local-grade"><label class="campo">Nível<select name="nivel" required>${opcoes(Object.entries(NIVEIS), mesmo ? p.nivel : '', 'Escolha o nível')}</select></label>
 <label class="campo campo-ano"><span class="rot-ano">Ano ou série</span><select name="ano"></select></label></div>`;
       const nivel = form.nivel, ano = form.ano, campoAno = cx.querySelector('.campo-ano');
@@ -1106,14 +1116,15 @@ function ligarVinculo(form, p = {}) {
           const [oficiais, digitadas] = await Promise.all([l.pais === 'BR' ? escolasInep(l.estado, l.cidade) : [], api.escolasDaCidade(l.pais, l.estado || '', l.cidade).catch(() => [])]);
           form.escola._inep = oficiais;
           const extras = digitadas.filter((n) => !oficiais.some((e) => e[1] === n));
-          const dl = cx.querySelector('#escolas-sugestoes');
-          if (dl) dl.innerHTML = oficiais.map((e) => `<option value="${esc(e[1])}">${esc(REDE[e[2]] || '')}</option>`).join('') + extras.map((n) => `<option value="${esc(n)}">`).join('');
-          dica.textContent = oficiais.length ? `Comece a digitar e escolha na lista oficial do INEP (${oficiais.length} escolas na sua cidade). Se a sua não aparecer, escreva o nome completo.`
+          // lista usada pelas sugestões: nome + rede (municipal, estadual...)
+          form.escola._lista = [...oficiais.map((e) => ({ nome: e[1], rede: REDE[e[2]] || '' })), ...extras.map((n) => ({ nome: n, rede: '' }))];
+          dica.textContent = oficiais.length ? `Digite parte do nome e escolha na lista oficial do INEP (${oficiais.length} escolas na sua cidade). Se a sua não aparecer, escreva o nome completo.`
             : extras.length ? `Comece a digitar: há ${extras.length === 1 ? '1 escola sugerida' : extras.length + ' escolas sugeridas'} na sua cidade. Se a sua não aparecer, escreva o nome completo.`
               : 'Escreva o nome completo da sua escola.';
         } catch (e) { dica.textContent = 'Escreva o nome completo da escola.'; }
       };
       form.escola.addEventListener('focus', sugerir);
+      ligarAutoEscola(form.escola, cx.querySelector('.lista-escolas'));
       form.addEventListener('change', (ev) => { if (['cidade', 'estado', 'pais'].includes(ev.target.name)) sugerir(); });
       sugerir();
     } else if (v === 'colaborador') {
@@ -1139,6 +1150,34 @@ async function escolasInep(uf, cidade) {
   if (!escolasCache[uf]) escolasCache[uf] = fetch(`escolas/${uf}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const dados = await escolasCache[uf];
   return dados ? (dados.municipios[chaveCidade(cidade)] || []) : [];
+}
+// sugestões de escola: só as que têm as palavras digitadas, logo abaixo do campo
+const semAcento = (x) => (x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+function ligarAutoEscola(input, ul) {
+  let itens = [], ativo = -1;
+  const fechar = () => { ul.hidden = true; ativo = -1; input.setAttribute('aria-expanded', 'false'); };
+  const marcar = (i) => { ativo = i; [...ul.children].forEach((li, k) => li.setAttribute('aria-selected', k === i ? 'true' : 'false')); ul.children[i]?.scrollIntoView({ block: 'nearest' }); };
+  const escolher = (i) => { if (!itens[i]) return; input.value = itens[i].nome; fechar(); input.dispatchEvent(new Event('input', { bubbles: true })); fechar(); };
+  const destacar = (nome, palavras) => { let h = esc(nome); palavras.forEach((w) => { const i = semAcento(nome).indexOf(w); if (i >= 0) h = h.replace(esc(nome.slice(i, i + w.length)), (m) => `<mark>${m}</mark>`); }); return h; };
+  const mostrar = () => {
+    const palavras = semAcento(input.value).split(/\s+/).filter((w) => w.length >= 2);
+    const lista = input._lista || [];
+    if (!palavras.length || !lista.length) return fechar();
+    itens = lista.filter((e) => palavras.every((w) => semAcento(e.nome).includes(w))).slice(0, 8);
+    if (!itens.length || (itens.length === 1 && itens[0].nome === input.value)) return fechar();
+    ul.innerHTML = itens.map((e, k) => `<li role="option" id="esc-${k}" aria-selected="false" data-i="${k}"><b>${destacar(e.nome, palavras)}</b>${e.rede ? `<small>Escola ${e.rede}</small>` : ''}</li>`).join('');
+    ul.hidden = false; input.setAttribute('aria-expanded', 'true'); ativo = -1;
+  };
+  input.addEventListener('input', () => { if (!input._escolhendo) mostrar(); });
+  input.addEventListener('keydown', (e) => {
+    if (ul.hidden) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); marcar(Math.min(ativo + 1, itens.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); marcar(Math.max(ativo - 1, 0)); }
+    else if (e.key === 'Enter' && ativo >= 0) { e.preventDefault(); escolher(ativo); }
+    else if (e.key === 'Escape') fechar();
+  });
+  ul.addEventListener('pointerdown', (e) => { const li = e.target.closest('li'); if (!li) return; e.preventDefault(); input._escolhendo = true; escolher(+li.dataset.i); input._escolhendo = false; });
+  input.addEventListener('blur', () => setTimeout(fechar, 120));
 }
 const REDE = { M: 'municipal', E: 'estadual', F: 'federal', P: 'particular' };
 const lerVinculo = (f) => {
@@ -1467,7 +1506,7 @@ function telaPerfil() {
 <h1>Quase lá, criador!</h1>
 <p style="margin:0;font-size:18px">Escolha como o seu nome vai aparecer nos jogos que você publicar.</p>
 <div class="previa-criador" aria-live="polite"><div class="avatar" id="pv-letra">${esc((p.nome_criador || '?').trim().charAt(0).toUpperCase() || '?')}</div>
-<div><span class="muted" style="color:#C9D6EA">Assim aparece na vitrine</span><b id="pv-nome">${esc(p.nome_criador || 'Seu nome de criador')}</b><small id="pv-turma">${esc(textoVinculo(p).toUpperCase() || 'JOVEM APRENDIZ · SEU CURSO')}</small></div></div>
+<div><span class="muted" style="color:#C9D6EA">Assim aparece na vitrine</span><b id="pv-nome">${esc(p.nome_criador || 'Seu nome de criador')}</b><small id="pv-turma">${esc(textoVinculo(p).toUpperCase() || 'ALUNO SEST SENAT · SEU CURSO')}</small></div></div>
 <p class="muted" style="color:#C9D6EA;margin:0">Programa Jovem Aprendiz · SEST SENAT</p></div>
 <div class="lado-form">
 <span class="selo ok" style="align-self:flex-start">✓ E-mail confirmado · ${esc(sessao.email)}</span>
@@ -1486,7 +1525,7 @@ ${p.papel === 'professor' ? '' : camposLocal(p) + camposVinculo(p)}
     const n = f.nome_criador.value.trim(); let t = ''; try { const lv = f.vinculo?.value ? lerVinculo(f) : null; if (lv && lv.turma_id) lv.turma = (turmasAtivas().find((x) => x.id === lv.turma_id) || {}).nome; t = lv ? textoVinculo(lv).toUpperCase() : ''; } catch (e) { /* campos ainda montando */ }
     $('#pv-nome').textContent = n || 'Seu nome de criador';
     $('#pv-letra').textContent = n ? n.charAt(0).toUpperCase() : '?';
-    $('#pv-turma').textContent = t || 'JOVEM APRENDIZ · SEU CURSO';
+    $('#pv-turma').textContent = t || 'ALUNO SEST SENAT · SEU CURSO';
   });
 }
 
@@ -1669,7 +1708,7 @@ async function htmlRelatorio() {
 <div class="chips chave" role="group" aria-label="Período">${[7, 30, 90, 365].map((d) => `<button class="btn${d === dias ? ' on' : ''}" type="button" data-acao="rel-dias" data-valor="${d}" aria-pressed="${d === dias}">${d === 365 ? '1 ano' : d + ' dias'}</button>`).join('')}</div></div>
 <div class="kpis">${tile(t.contas, 'contas de alunos')}${tile(t.ativas, `entraram nos últimos ${dias} dias`)}${tile(t.acessos, 'acessos no período')}${tile(t.minutos, 'minutos jogados')}${temExterior ? tile(t.paises, 'países') : ''}${tile(t.estados, 'estados do Brasil')}${tile(t.cidades, 'cidades')}${tile(t.sem_local, 'sem local informado', 'o pop-up pede no próximo acesso')}</div>
 ${temExterior ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por país</h2></div>${tabela(paises, [['País', (x) => `<b>${esc(nomePais(x.pais))}</b>`], ...numeros])}</section>` : ''}
-${(r.turmas || []).length ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por curso do Jovem Aprendiz</h2></div>${tabela(r.turmas, [['Curso', (x) => `<b>${esc(x.turma)}</b>`], ...numeros])}</section>` : ''}
+${(r.turmas || []).length ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por curso (Aluno SEST SENAT)</h2></div>${tabela(r.turmas, [['Curso', (x) => `<b>${esc(x.turma)}</b>`], ...numeros])}</section>` : ''}
 ${(r.vinculos || []).length ? `<section class="caixa rel-bloco"><div class="secao-topo"><h2>Por vínculo</h2></div>${tabela([...r.vinculos].sort((x, y) => (x.vinculo === '—') - (y.vinculo === '—') || y.contas - x.contas), [['Vínculo', (x) => `<b>${x.vinculo === '—' ? 'Não informado' : x.vinculo === 'colaborador_pendente' ? 'Colaborador SEST SENAT (a confirmar)' : esc(VINCULOS[x.vinculo] || x.vinculo)}</b>`], ...numeros])}</section>` : ''}
 <section class="caixa rel-bloco"><div class="secao-topo"><h2>Por estado</h2><span class="muted">Toque num estado para ver as cidades</span></div>
 <div class="barras">${estados.map((e) => `<button type="button" class="barra-linha${e.estado === uf ? ' on' : ''}" data-acao="rel-uf" data-valor="${e.estado === uf || e.estado === '—' ? '' : esc(e.estado)}"${e.estado === '—' ? ' disabled' : ''}><span class="rot">${e.estado === '—' ? 'Sem local' : `${esc(ESTADOS[e.estado] || e.estado)} <small>${esc(e.estado)}</small>`}</span><span class="trilho"><span style="width:${Math.max(2, e.contas / maxE * 100)}%"></span></span><span class="val">${n(e.contas)} ${+e.contas === 1 ? 'conta' : 'contas'} · ${n(e.acessos)} acessos</span></button>`).join('') || '<p class="muted">Sem dados ainda.</p>'}</div></section>
