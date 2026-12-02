@@ -472,3 +472,6 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 --   (contas, ativas no período, acessos, minutos jogados, jogos publicados). Professor não entra na conta.
 -- O site busca a lista de cidades no IBGE (servicodados.ibge.gov.br) e guarda no aparelho.
 -- ============================================================
+
+-- NOME DO JOGO EM CAIXA ALTA (dez/2026) — migração "nome_do_jogo_maiusculo"
+-- gatilho nome_jogo_maiusculo: nome sempre em maiúsculas, sem espaços duplicados. Jogos antigos convertidos.

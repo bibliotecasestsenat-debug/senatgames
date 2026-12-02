@@ -1155,7 +1155,7 @@ async function telaEnviar(id) {
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><code class="meta" style="flex:1 1 320px">${esc(linhaMeta)}</code><button class="btn" type="button" data-acao="copiar" data-valor="${esc(linhaMeta)}">Copiar</button></div></section>
 <section class="caixa" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:20px">Sobre o jogo</h2>
 <div class="form-grade">
-<label class="campo">Nome do jogo<input name="nome" required minlength="2" maxlength="30" value="${esc(j?.nome || '')}"></label>
+<label class="campo">Nome do jogo<input name="nome" class="maiusculo" required minlength="2" maxlength="30" value="${esc((j?.nome || '').toUpperCase())}" placeholder="EX.: PEGA CAIXA" autocapitalize="characters"><span class="dica">Fica salvo em letras maiúsculas.</span></label>
 <label class="campo">Gênero<select name="genero">${GENEROS.map((x) => `<option${x === j?.genero ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
 <label class="campo">Tela<select name="tela">${TELAS.map((x) => `<option value="${x}"${x === j?.tela ? ' selected' : ''}>${x === 'Celular' ? 'Celular (vertical)' : x === 'Computador' ? 'Computador (horizontal)' : 'Os dois'}</option>`).join('')}</select></label>
 <label class="campo">Equipe (opcional)<input name="equipe" maxlength="120" placeholder="Nomes de criador dos colegas" value="${esc(j?.equipe || '')}"></label></div>
@@ -1551,7 +1551,7 @@ async function enviarJogo(f) {
   const id = f.dataset.id || null, tipo = f.dataset.tipo;
   const descritores = [...f.querySelectorAll('input[name=descritor]:checked')].map((x) => x.value);
   if (descritores.includes('Nudez ou sexo')) throw new Error('Jogos com nudez ou conteúdo sexual não são permitidos no Senat Games.');
-  const dados = { tipo, nome: f.nome.value.trim(), genero: f.genero.value, tela: f.tela.value, como_jogar: f.como_jogar.value.trim(), equipe: f.equipe.value.trim(), classificacao: classeDasRespostas(descritores), descritores };
+  const dados = { tipo, nome: maiusculas(f.nome.value), genero: f.genero.value, tela: f.tela.value, como_jogar: f.como_jogar.value.trim(), equipe: f.equipe.value.trim(), classificacao: classeDasRespostas(descritores), descritores };
   if (tipo === 'link') {
     dados.url = f.url.value.trim().replace(/\/$/, '');
     if (!linkValido(dados.url)) throw new Error('Cole um link que comece com https:// e termine em .vercel.app (ou .github.io).');
