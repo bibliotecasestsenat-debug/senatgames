@@ -320,6 +320,26 @@ footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
   .hero .txt>div:last-child{width:100%}
   .pilula-hero{font-size:12px;padding:3px 10px;background:#FFF1E6;color:#A34A0F;border-color:#FFD2B0}
 }
+
+/* pedir para girar o celular (jogos horizontais) */
+.tela-jogo.girar{min-height:360px;display:flex;align-items:center;justify-content:center}
+.pede-giro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;color:#fff;padding:28px 18px;max-width:340px}
+.pede-giro b{font-size:22px}.pede-giro span{color:#C9D6EA;font-size:15px}
+.giro-botoes{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px}.giro-botoes .btn{width:100%;justify-content:center;min-height:46px}
+.giro-botoes .btn:not(.lar){background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.giro-cel{transform-origin:36px 32px;animation:girar-cel 2.4s ease-in-out infinite}
+@keyframes girar-cel{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.giro-cel{animation:none;transform:rotate(-90deg)}}
+.tela-jogo{position:relative}
+.lembrete-giro{position:absolute;left:8px;right:8px;top:8px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(0,20,55,.88);color:#fff;border:1px solid var(--laranja);border-radius:10px;padding:6px 6px 6px 12px;font-size:14px}
+.lembrete-giro button{background:none;border:0;color:#fff;font-size:16px;width:36px;height:36px;cursor:pointer}
+
+/* celular deitado: topo não fica preso e o jogo cabe na altura da tela */
+@media (orientation:landscape) and (max-height:520px) and (pointer:coarse){
+  header.topo{position:static}
+  .tela-jogo.horizontal{padding:6px}
+  .tela-jogo.horizontal iframe{width:min(100%,calc((100dvh - 16px) * 16 / 9));margin:0 auto;display:block}
+}
 </style>
 </head>
 <body>
@@ -977,16 +997,55 @@ ${!sessao ? `<span>Entre com a sua conta para jogar. A conta precisa ter ${preci
       : `<span>Sua conta tem ${idade ?? '?'} anos. Escolha outro jogo na <a href="#/">vitrine</a>.</span>`}</div>`;
     return;
   }
+  // jogo horizontal no celular em pé: pede para girar antes de abrir
+  const horizontal = j.tela === 'Computador';
+  if (horizontal && celularEmPe()) {
+    const escolha = await esperarGiro(palco, j.id);
+    if (!escolha) return;                                  // saiu da página
+  }
   const fr = document.createElement('iframe');
   fr.title = 'Jogo ' + j.nome; fr.allow = 'fullscreen; autoplay; gamepad'; fr.setAttribute('allowfullscreen', '');
   if (j.tipo === 'link') { fr.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-popups'); fr.src = j.url; }
   else { fr.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); try { fr.srcdoc = comShim(await api.conteudoArquivo(j)); } catch (e) { palco.innerHTML = `<p style="color:#fff">${esc(e.message)}</p>`; return; } }
   palco.innerHTML = '<button type="button" class="sair-cheia" data-acao="sair-tela-cheia" aria-label="Sair da tela cheia">✕<span class="txt"> Sair da tela cheia</span></button>'; palco.appendChild(fr);
+  if (horizontal) lembrarDeGirar(palco, j.id);
   // conta a jogada (1 por aparelho a cada 30 min; o criador não conta) e atualiza o número na tela
   if (j.situacao === 'publicado' || !j.situacao) api.registrarJogada(j.id).then((n) => { const pl = $('#placar'); if (n != null && pl && location.hash.startsWith('#/jogo/' + j.id)) { const h = htmlPlacar({ ...j, jogadas: n }); if (pl.dataset.h !== h) { pl.innerHTML = h; pl.dataset.h = h; } } }).catch(() => {});
   // libera as estrelas só depois de 1 minuto jogando (o servidor confere o tempo)
   const estrelas = $('#estrelas');
   if (estrelas) iniciarTempoDeJogo(j.id, nota, estrelas);
+}
+// ===== Girar o celular para jogos horizontais =====
+const EM_PE = '(orientation: portrait) and (max-width: 820px) and (pointer: coarse)';
+const celularEmPe = () => matchMedia(EM_PE).matches;
+const ICONE_GIRO = '<svg class="giro-icone" width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden="true"><g class="giro-cel"><rect x="24" y="10" width="24" height="44" rx="5" stroke="#fff" stroke-width="3.5"/><path d="M33 47h6" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></g><path d="M12 40a24 24 0 0 0 20 22" stroke="#FF9852" stroke-width="3.5" stroke-linecap="round"/><path d="M27 57l5 5-6 3" stroke="#FF9852" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// mostra o aviso e espera: girou → 'girou'; botões → 'cheia' ou 'assim'; saiu da página → null
+function esperarGiro(palco, id) {
+  return new Promise((ok) => {
+    palco.classList.add('girar');
+    palco.innerHTML = `<div class="pede-giro" role="dialog" aria-label="Gire o celular">${ICONE_GIRO}<b>Gire o celular</b><span>Este jogo é na horizontal. Deite o celular para jogar melhor.</span>
+<span class="giro-botoes"><button type="button" class="btn lar" id="giro-cheia">Jogar em tela cheia</button><button type="button" class="btn" id="giro-assim">Jogar assim mesmo</button></span></div>`;
+    const mq = matchMedia(EM_PE);
+    const fim = (r) => { mq.removeEventListener('change', mudou); clearInterval(vigia); palco.classList.remove('girar'); palco.innerHTML = '<p style="color:#fff">Carregando o jogo…</p>'; ok(r); };
+    let feito = false;
+    const mudou = () => { if (!feito && !mq.matches) { feito = true; fim('girou'); [400, 900].forEach((t) => setTimeout(() => { const pc = $('#tela-jogo'); if (pc) window.scrollTo(0, pc.getBoundingClientRect().top + window.scrollY - 6); }, t)); } };
+    mq.addEventListener('change', mudou);
+    const vigia = setInterval(() => { if (!location.hash.startsWith('#/jogo/' + id)) { mq.removeEventListener('change', mudou); clearInterval(vigia); ok(null); } else mudou(); }, 500);   // confere também a cada meio segundo
+    $('#giro-cheia').onclick = () => { fim('cheia'); telaCheia(); };   // tela cheia precisa do toque do aluno
+    $('#giro-assim').onclick = () => fim('assim');
+  });
+}
+// durante o jogo: se voltar a ficar em pé, mostra um lembrete discreto (pode fechar)
+function lembrarDeGirar(palco, id) {
+  const mq = matchMedia(EM_PE); let fechado = false;
+  const atualizar = () => {
+    if (!location.hash.startsWith('#/jogo/' + id) || !document.body.contains(palco)) { mq.removeEventListener('change', atualizar); return; }
+    let aviso = palco.querySelector('.lembrete-giro');
+    if (mq.matches && !fechado) {
+      if (!aviso) { aviso = document.createElement('div'); aviso.className = 'lembrete-giro'; aviso.innerHTML = '<span>↻ Gire o celular para ver melhor</span><button type="button" aria-label="Fechar aviso">✕</button>'; aviso.querySelector('button').onclick = () => { fechado = true; aviso.remove(); }; palco.appendChild(aviso); }
+    } else aviso?.remove();
+  };
+  mq.addEventListener('change', atualizar); addEventListener('resize', atualizar);
 }
 function iniciarTempoDeJogo(id, nota, estrelas) {
   const botoes = estrelas.querySelectorAll('button'); botoes.forEach((b) => { b.disabled = true; });
