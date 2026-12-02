@@ -520,3 +520,8 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- jogos.atualizado_em e jogos.novidades (até 200 letras). regras_jogo marca atualizado_em quando um jogo publicado
 -- muda detalhes ou é republicado pelo professor; mudar arquivo/link/nome volta para revisão.
 -- jogos_publicos passa a mostrar atualizado_em e novidades.
+
+-- ===== 02/12/2026: turmas_turno_e_dias =====
+-- perfis.turno (MATUTINO|VESPERTINO) e perfis.dias (QS|SEG-SEX|ST) para o Jovem Aprendiz.
+-- Turmas cadastradas: ADM AUDIT, ADM CRJ, LOG AUDIT, MECÂNICA DIESEL, MECÂNICA DIESEL CRJ,
+-- MECÂNICA DIESEL SALA 03, PCP SALA 04.
