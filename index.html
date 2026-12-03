@@ -411,6 +411,65 @@ fieldset.dias-aula legend{font-weight:700;padding:0;margin-bottom:8px}
 .atalho-dia{min-height:34px;padding:0 12px;border:1px solid #C9D6EA;border-radius:99px;background:#F4F7FC;color:var(--azul);font-weight:600;font-size:13.5px;cursor:pointer}
 .atalho-dia:hover{background:#EEF3FB}
 .dias-texto{display:block;margin-top:6px;font-weight:600}
+
+/* avatares (personagens dos jogos) */
+.avatar-img{border-radius:50%;object-fit:contain;background:#EEF3FB;border:2px solid #fff;box-shadow:0 0 0 1px #C9D6EA;flex:none}
+.avatar-letra{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--laranja);color:var(--azul-escuro);font-weight:900;flex:none}
+.avatar-img.mini,.avatar-letra.mini{width:26px;height:26px;font-size:13px;margin-right:6px;vertical-align:middle}
+.avatar-img.grande{width:72px;height:72px}
+.por-autor{display:inline-flex;align-items:center}
+.comentario>.avatar-img.mini,.comentario>.avatar-letra.mini{display:inline-flex}
+.personagem-caixa{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.personagem-caixa img{width:64px;height:64px;object-fit:contain;border-radius:12px;background:#EEF3FB;flex:none}
+.personagem-info{display:flex;flex-direction:column;gap:4px;font-size:14.5px}
+.personagem-msg{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.galeria-avatar{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
+.avatar-opcao{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border:2px solid #E3EAF5;border-radius:14px;background:#fff;cursor:pointer;text-decoration:none;color:inherit}
+.avatar-opcao img,.avatar-opcao .avatar-letra{width:56px;height:56px;object-fit:contain;font-size:24px}
+.avatar-opcao small{font-size:11.5px;line-height:1.2;text-align:center;color:#3A4250;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.avatar-opcao.ativo{border-color:var(--laranja);background:#FFF4EA}
+.avatar-opcao.trancado img{filter:grayscale(1) brightness(.6);opacity:.55}
+.avatar-opcao .cadeado{position:absolute;top:24px;font-size:20px}
+.personagem-envio{display:flex;align-items:center;gap:12px;cursor:pointer}
+.personagem-envio input{position:absolute;opacity:0;width:1px;height:1px}
+.personagem-envio img{width:72px;height:72px;object-fit:contain;border-radius:12px;background:#EEF3FB}
+.personagem-fila{width:56px;height:56px;object-fit:contain;border-radius:10px;background:#EEF3FB;flex:none}
+
+/* avatares desenhados: só a cabeça num círculo */
+.avatar-svg{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#E8EFFA;overflow:hidden;flex:none;box-shadow:0 0 0 2px #fff,0 0 0 3px #C9D6EA}
+.avatar-svg svg{width:100%;height:100%;display:block}
+.avatar-svg.mini,.avatar-letra.mini{width:28px;height:28px;font-size:13px;margin-right:6px;vertical-align:middle}
+.avatar-svg.media{width:44px;height:44px;vertical-align:middle;margin-left:4px}
+.avatar-svg.grande,.avatar-letra.grande{width:80px;height:80px;font-size:32px}
+.avatar-foto img{width:100%;height:100%;object-fit:cover;object-position:50% 0;transform:scale(1.7);transform-origin:50% 12%}
+/* escolher avatar */
+fieldset.escolher-avatar{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+fieldset.escolher-avatar legend{font-weight:700;padding:0;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.av-topo{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.av-previa{width:120px;height:150px;flex:none;border-radius:16px;background:linear-gradient(#EEF3FB,#DCE6F5);display:flex;align-items:center;justify-content:center;text-align:center;padding:6px}
+.av-previa svg{width:100%;height:100%}
+.av-opcoes{display:flex;flex-direction:column;gap:8px;flex:1 1 220px}
+.av-linha{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.av-rotulo{width:58px;font-size:13.5px;font-weight:700;color:#3A4250}
+.av-chip{min-height:34px;padding:0 12px;border:1px solid #C9D6EA;border-radius:99px;background:#fff;color:var(--azul);font-weight:600;font-size:13.5px;cursor:pointer}
+.av-chip[aria-pressed=true]{background:var(--laranja);border-color:var(--laranja);color:var(--azul-escuro)}
+.av-cor{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #C9D6EA;cursor:pointer}
+.av-cor[aria-pressed=true]{box-shadow:0 0 0 3px var(--laranja)}
+.av-perfil{font-size:13px;color:#5A6475;display:flex;align-items:center;gap:6px}
+.av-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:330px;overflow-y:auto;padding:2px}
+.av-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border:2px solid #E3EAF5;border-radius:14px;background:#fff;cursor:pointer;text-decoration:none;color:inherit;font:inherit}
+.av-card .av-desenho{width:64px;height:80px;display:flex;align-items:center;justify-content:center}
+.av-card .av-desenho svg,.av-card .av-desenho img{width:100%;height:100%;object-fit:contain}
+.av-card small{font-size:11.5px;line-height:1.2;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.av-card[aria-pressed=true]{border-color:var(--laranja);background:#FFF4EA}
+.av-livre{position:absolute;top:4px;left:4px;font-size:10px;font-weight:700;background:#E9F6EC;color:#1E6B35;border-radius:99px;padding:1px 6px}
+.av-card.trancado{cursor:default}.av-card.trancado .av-desenho{filter:grayscale(1) brightness(.75);opacity:.5}
+a.av-card.trancado{cursor:pointer}
+.av-card .cadeado{position:absolute;top:28px;font-size:20px}
+.av-falta{font-size:10.5px;color:#9A4A12;font-weight:700;text-align:center}
+.av-carregando{grid-column:1/-1}
+.personagem-desenho{width:64px;height:80px;flex:none;display:flex}
+.personagem-desenho svg,.personagem-desenho img{width:100%;height:100%;object-fit:contain}
 </style>
 </head>
 <body>
@@ -530,6 +589,151 @@ async function prepararCapa(arq) {
     return new File([blob], 'capa.jpg', { type: 'image/jpeg' });
   } finally { URL.revokeObjectURL(url); }
 }
+// personagem: cabe inteiro num quadrado de 256 px, mantendo o fundo transparente
+async function prepararPersonagem(arq) {
+  const url = URL.createObjectURL(arq);
+  try {
+    const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error('Não deu para abrir a imagem do personagem. Tente um PNG.')); i.src = url; });
+    const L = 256, esc2 = Math.min(L / img.width, L / img.height), w = img.width * esc2, h = img.height * esc2;
+    const c = document.createElement('canvas'); c.width = L; c.height = L;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = img.width >= 64; g.drawImage(img, (L - w) / 2, (L - h) / 2, w, h);
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+    return new File([blob], 'personagem.png', { type: 'image/png' });
+  } finally { URL.revokeObjectURL(url); }
+}
+// ===== AVATARES desenhados no site (vetor): troca gênero, pele e cabelo na hora =====
+const PELES = ['#FCDCC4', '#F2C29C', '#DCA17A', '#B97B52', '#8C5A38', '#5C3922'];
+const CABELOS = ['#231A16', '#5A3825', '#A4492B', '#E2B24C'];
+const NOMES_CABELO = ['Preto', 'Castanho', 'Ruivo', 'Loiro'];
+const GENEROS_AV = { f: 'Feminino', m: 'Masculino', n: 'Neutro' };
+// os 4 avatares livres
+const BASES_AV = {
+  estoquista: { nome: 'Estoquista', chapeu: 'capacete', roupa: 'colete', cor: '#FF8A3D' },
+  motorista: { nome: 'Motorista', chapeu: 'bone', roupa: 'camisa', cor: '#1F5FBF' },
+  mecanica: { nome: 'Mecânica', chapeu: 'bandana', roupa: 'macacao', cor: '#4B6584' },
+  gamer: { nome: 'Gamer', chapeu: 'fone', roupa: 'moletom', cor: '#7B4FD6' },
+};
+// personagem de cada jogo: o acessório vem do gênero do jogo e a cor, do próprio jogo
+const TEMA_GENERO = { 'Logística': 'capacete', 'Construção': 'capacete', 'Corrida': 'piloto', 'Ação': 'faixa', 'Luta': 'faixa', 'Esporte': 'faixa', 'Aventura': 'explorador', 'Plataforma': 'bone', 'Simulação': 'bone', 'Terror': 'capuz', 'Nave e tiro': 'espacial', 'Quiz': 'oculos', 'Matemática': 'oculos', 'Educativo': 'oculos', 'Quebra-cabeça': 'oculos', 'Labirinto': 'oculos', 'Memória': 'oculos', 'Música e ritmo': 'fone', 'Arcade': 'fone', 'RPG': 'mago', 'Estratégia': 'coroa', 'Defesa de torre': 'coroa' };
+const CORES_JOGO = ['#E85D75', '#2E9E6B', '#2F7DE1', '#F2A93B', '#8E5BD9', '#1FA3A3', '#D9622B', '#5468D4'];
+const tipoJogoAv = (j) => `g:${j.genero}:${String(j.id || j.jogo_id).slice(0, 8)}:${((j.nome || 'J').match(/[\p{L}\p{N}]/u) || ['J'])[0]}`;
+// código do avatar: "estoquista|f|2|0" ou "g:Gênero:id:Letra|f|2|0"; um link (http/data) é a imagem enviada pelo criador
+const lerCodigoAvatar = (cod) => {
+  if (!cod || /^(https?:|data:|blob:)/.test(cod)) return null;
+  const [tipo, g = 'n', pl = '2', cb = '0'] = String(cod).split('|');
+  const base = { genero: GENEROS_AV[g] ? g : 'n', pele: Math.min(5, Math.max(0, +pl || 0)), cabelo: Math.min(3, Math.max(0, +cb || 0)) };
+  if (tipo.startsWith('g:')) {
+    const [, gen, idc = '', letra = 'J'] = tipo.split(':'); let h = 0; for (const ch of idc) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return { ...base, chapeu: TEMA_GENERO[gen] || 'bone', roupa: 'jogo', cor: CORES_JOGO[h % CORES_JOGO.length], letra: letra.toUpperCase() };
+  }
+  return BASES_AV[tipo] ? { ...base, ...BASES_AV[tipo] } : null;
+};
+function svgAvatar(a, soCabeca) {
+  const O = '#1E2A44', pele = PELES[a.pele], cab = CABELOS[a.cabelo], cor = a.cor;
+  const t = (d, f) => `<path d="${d}" fill="${f}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>`;
+  const c3 = `stroke="${O}" stroke-width="3"`;
+  let s = '';
+  if (a.chapeu === 'capuz') s += `<circle cx="60" cy="54" r="40" fill="${cor}" ${c3}/>`;
+  // cabelo de trás (comprido no feminino, médio no neutro)
+  if (a.genero === 'f') s += t('M28 52 Q26 20 60 19 Q94 20 92 52 L95 104 Q60 114 25 104 Z', cab);
+  else if (a.genero === 'n') s += t('M29 54 Q27 20 60 19 Q93 20 91 54 L92 82 Q60 90 28 82 Z', cab);
+  // pescoço e roupa
+  s += `<rect x="52" y="76" width="16" height="20" fill="${pele}" ${c3}/>`;
+  s += t('M24 152 Q24 100 60 95 Q96 100 96 152 Z', a.roupa === 'colete' ? '#7D8799' : cor);
+  if (a.roupa === 'colete') s += t('M28 152 Q28 104 50 98 L52 152 Z', cor) + t('M92 152 Q92 104 70 98 L68 152 Z', cor) + '<rect x="30" y="122" width="21" height="5" fill="#F4F6FA"/><rect x="69" y="122" width="21" height="5" fill="#F4F6FA"/>';
+  if (a.roupa === 'camisa') s += t('M50 97 L60 110 L70 97 Z', '#fff') + `<rect x="68" y="116" width="12" height="10" rx="2" fill="#F7C948" stroke="${O}" stroke-width="2"/>`;
+  if (a.roupa === 'macacao') s += '<rect x="40" y="96" width="7" height="30" fill="#2F3E55"/><rect x="73" y="96" width="7" height="30" fill="#2F3E55"/>' + t('M38 124 H82 V152 H38 Z', '#2F3E55') + '<path d="M54 134 l10 10 M62 132 a4 4 0 1 0 4 4" stroke="#F7C948" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  if (a.roupa === 'moletom') s += '<path d="M54 100 V116 M66 100 V116" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>' + t('M42 128 H78 L74 146 H46 Z', 'rgba(0,0,0,.18)');
+  if (a.roupa === 'jogo') s += `<circle cx="60" cy="126" r="11" fill="#fff" stroke="${O}" stroke-width="2.5"/><text x="60" y="131" text-anchor="middle" font-size="14" font-weight="900" font-family="system-ui,sans-serif" fill="${cor}">${esc(a.letra)}</text>`;
+  // orelhas, cabeça e cabelo da frente
+  s += `<circle cx="31" cy="57" r="6" fill="${pele}" ${c3}/><circle cx="89" cy="57" r="6" fill="${pele}" ${c3}/><circle cx="60" cy="52" r="30" fill="${pele}" ${c3}/>`;
+  s += a.genero === 'm' ? t('M31 49 Q30 21 60 21 Q90 21 89 49 Q80 35 64 37 Q48 31 31 49 Z', cab)
+    : a.genero === 'f' ? t('M31 52 Q30 20 60 20 Q90 20 89 52 Q78 33 60 35 Q42 33 31 52 Z', cab)
+      : t('M31 50 Q32 20 60 20 Q90 21 89 51 Q72 40 54 30 Q46 43 31 50 Z', cab);
+  // rosto
+  s += `<ellipse cx="49" cy="56" rx="3.4" ry="4.4" fill="${O}"/><ellipse cx="71" cy="56" rx="3.4" ry="4.4" fill="${O}"/><circle cx="50.3" cy="54.3" r="1.2" fill="#fff"/><circle cx="72.3" cy="54.3" r="1.2" fill="#fff"/>`;
+  s += '<circle cx="42" cy="65" r="4.5" fill="#FF6B6B" opacity=".3"/><circle cx="78" cy="65" r="4.5" fill="#FF6B6B" opacity=".3"/>';
+  s += `<path d="M53 68 Q60 74 67 68" fill="none" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>`;
+  if (a.roupa === 'macacao') s += '<ellipse cx="75" cy="68" rx="4" ry="2" fill="#2B2B2B" opacity=".3"/>';
+  if (a.chapeu === 'oculos') s += `<g fill="none" stroke="${O}" stroke-width="2.5"><circle cx="49" cy="56" r="8"/><circle cx="71" cy="56" r="8"/><path d="M57 56 H63"/></g>`;
+  const chapeus = {
+    capacete: t('M27 45 Q28 13 60 13 Q92 13 93 45 Z', '#F7C948') + `<rect x="21" y="41" width="78" height="8" rx="4" fill="#F7C948" ${c3}/><path d="M60 15 V41" stroke="${O}" stroke-width="2"/>`,
+    bone: t('M30 44 Q30 15 60 15 Q90 15 90 44 Z', cor) + t('M60 44 Q86 37 105 45 Q86 52 60 48 Z', cor) + `<circle cx="60" cy="15" r="3" fill="${O}"/>`,
+    bandana: t('M29 42 Q60 30 91 42 L91 49 Q60 38 29 49 Z', '#D63B3B') + t('M89 42 L101 36 L99 47 Z', '#D63B3B'),
+    fone: `<path d="M27 56 Q27 14 60 14 Q93 14 93 56" fill="none" stroke="${O}" stroke-width="8" stroke-linecap="round"/><path d="M27 56 Q27 14 60 14 Q93 14 93 56" fill="none" stroke="${cor}" stroke-width="3.5" stroke-linecap="round"/><rect x="18" y="46" width="14" height="22" rx="6" fill="${cor}" ${c3}/><rect x="88" y="46" width="14" height="22" rx="6" fill="${cor}" ${c3}/>`,
+    piloto: t('M25 70 L25 46 Q25 11 60 11 Q95 11 95 46 L95 70 L87 70 L87 47 Q60 37 33 47 L33 70 Z', cor) + '<path d="M60 12 V38" stroke="#fff" stroke-width="5"/>',
+    faixa: `<rect x="29" y="35" width="62" height="8" rx="3" fill="${cor}" ${c3}/>` + t('M90 37 L104 30 L102 41 Z', cor) + t('M90 41 L103 48 L98 38 Z', cor),
+    explorador: `<ellipse cx="60" cy="38" rx="44" ry="8" fill="#B07A3E" ${c3}/>` + t('M38 38 Q40 13 60 13 Q80 13 82 38 Z', '#C58B4A') + `<rect x="39" y="29" width="42" height="6" fill="${cor}"/>`,
+    capuz: `<path d="M30 74 Q22 18 60 16 Q98 18 90 74" fill="none" stroke="${cor}" stroke-width="9" stroke-linecap="round"/>`,
+    espacial: `<path d="M29 44 Q60 18 91 44" fill="none" stroke="${cor}" stroke-width="6" stroke-linecap="round"/><path d="M60 24 V8" stroke="${O}" stroke-width="3"/><circle cx="60" cy="7" r="5" fill="#FF5A5F" stroke="${O}" stroke-width="2.5"/>`,
+    mago: t('M26 42 L62 0 L94 42 Z', cor) + `<ellipse cx="60" cy="42" rx="38" ry="6" fill="${cor}" ${c3}/><path d="M60 18 l2.5 5 5.5 .8 -4 3.9 .9 5.5 -4.9-2.6 -4.9 2.6 .9-5.5 -4-3.9 5.5-.8z" fill="#F7C948"/>`,
+    coroa: t('M36 34 L36 14 L46 24 L60 10 L74 24 L84 14 L84 34 Z', '#F7C948') + '<circle cx="60" cy="27" r="3" fill="#E85D75"/>',
+  };
+  s += chapeus[a.chapeu] || '';
+  return `<svg viewBox="${soCabeca ? '12 0 96 96' : '0 -4 120 158'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${s}</svg>`;
+}
+// avatar no perfil, nos cartões e nos comentários: SÓ A CABEÇA
+const avatarImg = (cod, nome, cls = '') => {
+  const a = lerCodigoAvatar(cod);
+  if (a) return `<span class="avatar-svg ${cls}">${svgAvatar(a, true)}</span>`;
+  if (cod) return `<span class="avatar-svg avatar-foto ${cls}"><img src="${esc(cod)}" alt=""></span>`;
+  return `<span class="avatar-letra ${cls}" aria-hidden="true">${esc((nome || '?').charAt(0).toUpperCase())}</span>`;
+};
+// corpo inteiro (escolha do avatar e caixa "Personagem do jogo")
+const avatarCorpo = (cod) => { const a = lerCodigoAvatar(cod); return a ? svgAvatar(a, false) : cod ? `<img src="${esc(cod)}" alt="">` : ''; };
+const gpcDe = (p) => `${p.avatar_genero || 'n'}|${p.avatar_pele ?? 2}|${p.avatar_cabelo ?? 0}`;
+// escolher o avatar: 4 livres + personagem de cada jogo (jogar 1 minuto e avaliar destrava)
+const htmlEscolherAvatar = (p = {}) => `<fieldset class="escolher-avatar">
+<legend>Seu avatar <span class="selo">obrigatório</span></legend>
+<input type="hidden" name="avatar_base" value="${esc(p.avatar_jogo ? '' : p.avatar_base || '')}"><input type="hidden" name="avatar_jogo" value="${esc(p.avatar_jogo || '')}">
+<input type="hidden" name="avatar_genero" value="${esc(p.avatar_genero || 'n')}"><input type="hidden" name="avatar_pele" value="${p.avatar_pele ?? 2}"><input type="hidden" name="avatar_cabelo" value="${p.avatar_cabelo ?? 0}">
+<div class="av-topo"><div class="av-previa" aria-hidden="true"></div>
+<div class="av-opcoes">
+<div class="av-linha"><span class="av-rotulo">Gênero</span>${Object.entries(GENEROS_AV).map(([k, n]) => `<button type="button" class="av-chip" data-acao="av-genero" data-valor="${k}">${n}</button>`).join('')}</div>
+<div class="av-linha"><span class="av-rotulo">Pele</span>${PELES.map((c, i) => `<button type="button" class="av-cor" style="background:${c}" data-acao="av-pele" data-valor="${i}" aria-label="Tom de pele ${i + 1}"></button>`).join('')}</div>
+<div class="av-linha"><span class="av-rotulo">Cabelo</span>${CABELOS.map((c, i) => `<button type="button" class="av-cor" style="background:${c}" data-acao="av-cabelo" data-valor="${i}" aria-label="Cabelo ${NOMES_CABELO[i]}"></button>`).join('')}</div>
+<span class="av-perfil">No perfil aparece só a cabeça: <span class="av-cabeca"></span></span>
+</div></div>
+<div class="av-grade">${Object.entries(BASES_AV).map(([k, b]) => `<button type="button" class="av-card" data-acao="av-base" data-valor="${k}" data-tipo="${k}"><span class="av-desenho"></span><small>${b.nome}</small><span class="av-livre">livre</span></button>`).join('')}<span class="av-carregando dica">Carregando personagens dos jogos...</span></div>
+<span class="dica">Personagens dos jogos: jogue 1 minuto e avalie o jogo para desbloquear. Um personagem novo aparece a cada jogo publicado.</span>
+</fieldset>`;
+// desenha prévia, cabeça e cartões com o gênero/pele/cabelo escolhidos
+function desenharEscolhaAvatar(box) {
+  const v = (n) => box.querySelector(`[name=${n}]`).value, gpc = `${v('avatar_genero')}|${v('avatar_pele')}|${v('avatar_cabelo')}`;
+  box.querySelectorAll('.av-card').forEach((c) => {
+    const cod = c.dataset.img || `${c.dataset.tipo}|${gpc}`; const d = c.querySelector('.av-desenho'); if (d.dataset.cod !== cod) { d.innerHTML = avatarCorpo(cod); d.dataset.cod = cod; }
+    const marcado = c.dataset.acao === 'av-base' ? c.dataset.valor === v('avatar_base') : c.dataset.acao === 'av-jogo' && c.dataset.valor === v('avatar_jogo');
+    if (c.dataset.acao) c.setAttribute('aria-pressed', String(marcado));
+  });
+  const escolhido = box.querySelector('.av-card[aria-pressed=true]');
+  const cod = escolhido ? escolhido.dataset.img || `${escolhido.dataset.tipo}|${gpc}` : `gamer|${gpc}`;
+  box.querySelector('.av-previa').innerHTML = escolhido ? avatarCorpo(cod) : '<span class="dica">Escolha um avatar abaixo</span>';
+  box.querySelector('.av-cabeca').innerHTML = escolhido ? avatarImg(cod, '', 'media') : '';
+  [['av-genero', 'avatar_genero'], ['av-pele', 'avatar_pele'], ['av-cabelo', 'avatar_cabelo']].forEach(([a, n]) => box.querySelectorAll(`[data-acao=${a}]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.valor === v(n)))));
+}
+async function ligarEscolherAvatar(box, comLink) {
+  desenharEscolhaAvatar(box);
+  let jogos = []; try { jogos = await api.avataresDosJogos(); } catch (e) { /* sem internet */ }
+  const fim = box.querySelector('.av-carregando'); if (!fim) return;
+  fim.outerHTML = jogos.map((j) => {
+    const tipo = tipoJogoAv(j), img = j.personagem_url ? ` data-img="${esc(j.personagem_url)}"` : '';
+    if (j.desbloqueado) return `<button type="button" class="av-card" data-acao="av-jogo" data-valor="${esc(j.jogo_id)}" data-tipo="${esc(tipo)}"${img}><span class="av-desenho"></span><small>${esc(j.nome)}</small></button>`;
+    const falta = j.segundos >= SEGUNDOS_PARA_AVALIAR ? 'Falta avaliar' : 'Jogue 1 min e avalie';
+    const dentro = `<span class="av-desenho"></span><span class="cadeado">🔒</span><small>${esc(j.nome)}</small><span class="av-falta">${falta}</span>`;
+    return comLink ? `<a class="av-card trancado" href="#/jogo/${esc(j.jogo_id)}" data-tipo="${esc(tipo)}"${img}>${dentro}</a>` : `<span class="av-card trancado" data-tipo="${esc(tipo)}"${img}>${dentro}</span>`;
+  }).join('');
+  desenharEscolhaAvatar(box);
+}
+const lerAvatar = (f) => {
+  const a = { base: f.avatar_base.value || null, jogo: f.avatar_jogo.value || null, genero: f.avatar_genero.value || 'n', pele: +f.avatar_pele.value || 0, cabelo: +f.avatar_cabelo.value || 0 };
+  if (!a.base && !a.jogo) { f.querySelector('.escolher-avatar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); throw new Error('Escolha o seu avatar.'); }
+  return a;
+};
+// mesmo cálculo do banco (avatar_de) para o meu próprio perfil
+const codigoAvatarPerfil = (p, jogos = []) => {
+  if (p.avatar_jogo) { const j = jogos.find((x) => x.jogo_id === p.avatar_jogo); if (j) return j.personagem_url || `${tipoJogoAv(j)}|${gpcDe(p)}`; }
+  return p.avatar_base ? `${p.avatar_base}|${gpcDe(p)}` : null;
+};
 function lerArquivo(f, comoUrl) {
   return new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = falha; comoUrl ? r.readAsDataURL(f) : r.readAsText(f); });
 }
@@ -658,8 +862,9 @@ function criarModoTeste() {
     const reac = {}; Object.values(db.reacoes[j.id] || {}).forEach((f) => { reac[f] = (reac[f] || 0) + 1; });
     const pode = podeJogarLocal(j.classificacao, j.dono, eu());
     return { ...j, jogadas: j.jogadas || 0, classificacao: j.classificacao || 'L', descritores: j.descritores || [], votos: vs.length, media, votos_semana: semana.length, media_semana: mediaS, reacoes: reac, autor: autorDe(j.dono)?.nome_criador || '—',
-      pode_jogar: pode, url: pode ? j.url : null, html: pode ? j.html : null };
+      pode_jogar: pode, url: pode ? j.url : null, html: pode ? j.html : null, autor_avatar: avatarLocal(j.dono) };
   };
+  const avatarLocal = (uid) => { const u = db.usuarios.find((x) => x.id === uid); if (!u) return null; const g = u.avatar_jogo && db.jogos.find((x) => x.id === u.avatar_jogo && x.situacao === 'publicado'); return g ? g.personagem_url || `${tipoJogoAv(g)}|${gpcDe(u)}` : u.avatar_base ? `${u.avatar_base}|${gpcDe(u)}` : null; };
   const pegaJogo = (id) => db.jogos.find((j) => j.id === id);
   const exigirLogin = () => { const u = eu(); if (!u) throw new Error('Entre na sua conta primeiro.'); if (u.bloqueado) throw new Error('Sua conta está bloqueada. Fale com o professor.'); return u; };
   return {
@@ -779,7 +984,7 @@ function criarModoTeste() {
       if (j.situacao !== 'publicado' && !(u && (u.id === j.dono || u.papel === 'professor'))) return null;
       const comentarios = db.comentarios.filter((c) => c.jogo_id === id && (!c.oculto || ehProf())).sort((a, b) => b.criado_em - a.criado_em).map((c) => ({ ...c, autor_nome: autorDe(c.autor)?.nome_criador || '—' }));
       const jh = db.joinhas || {};
-      comentarios.forEach((c) => { const r = jh[c.id] || {}; c.joinhas = Object.values(r).reduce((t, n) => t + n, 0); c.reacoes = Object.keys(r).length; c.meu = !!u && c.autor === u.id; c.minha = u ? r[u.id] || 0 : 0; });
+      comentarios.forEach((c) => { c.autor_avatar = avatarLocal(c.autor); const r = jh[c.id] || {}; c.joinhas = Object.values(r).reduce((t, n) => t + n, 0); c.reacoes = Object.keys(r).length; c.meu = !!u && c.autor === u.id; c.minha = u ? r[u.id] || 0 : 0; });
       return { ...stats(j), comentarios };
     },
     async conteudoArquivo(j) { const x = pegaJogo(j.id); return x && podeJogarLocal(x.classificacao, x.dono, eu()) ? x.html || '' : ''; },
@@ -800,6 +1005,7 @@ function criarModoTeste() {
       if (dados.arquivo_hash && db.jogos.some((j) => j.id !== id && j.arquivo_hash === dados.arquivo_hash)) throw new Error('Um arquivo igual a este já foi enviado.');
       const campos = { nome: dados.nome, genero: dados.genero, tela: dados.tela, como_jogar: dados.como_jogar, equipe: dados.equipe, classificacao: dados.classificacao || 'L', descritores: dados.descritores || [], classificacao_ok: false };
       if (dados.capa_arquivo) campos.capa_url = await lerArquivo(dados.capa_arquivo, true);
+      if (dados.personagem_arquivo) campos.personagem_url = await lerArquivo(dados.personagem_arquivo, true);
       if (!id) {
         if (db.jogos.filter((j) => j.dono === u.id).length >= LIMITE) throw new Error('Limite de 10 jogos atingido. Exclua ou substitua um jogo.');
         const j = { id: uid(), dono: u.id, ...campos, capa_url: campos.capa_url || null, tipo: dados.tipo, url: dados.url || null, html: dados.html || null, arquivo_hash: dados.arquivo_hash || null, situacao: 'revisao', motivo: null, autoria_ok: dados.tipo === 'arquivo', alertas: [], criado_em: Date.now(), publicado_em: null };
@@ -834,6 +1040,21 @@ function criarModoTeste() {
     async minhaNota(id) { const u = eu(); return u ? ((db.votos[id] || {})['conta:' + u.id] || {}).e || 0 : 0; },
     // tempo jogado: só soma o tempo real entre dois pulsos (até 20 s)
     async pulsoJogada(id) { const u = eu(); if (!u) return null; db.tempo = db.tempo || {}; const k = id + '|' + u.id, r = db.tempo[k] || (db.tempo[k] = { s: 0, t: Date.now() }); const d = (Date.now() - r.t) / 1000; if (d <= 20) r.s += Math.floor(d); r.t = Date.now(); salvar(); return r.s; },
+    async avataresDosJogos() {
+      const u = exigirLogin();
+      return db.jogos.filter((j) => j.situacao === 'publicado').map((j) => { const seg = ((db.tempo || {})[j.id + '|' + u.id] || {}).s || 0, avaliou = !!(db.votos[j.id] || {})['conta:' + u.id];
+        return { jogo_id: j.id, nome: j.nome, genero: j.genero, personagem_url: j.personagem_url || null, segundos: seg, avaliou, desbloqueado: j.dono === u.id || (seg >= SEGUNDOS_PARA_AVALIAR && avaliou) }; })
+        .sort((x, y) => y.desbloqueado - x.desbloqueado || x.nome.localeCompare(y.nome));
+    },
+    async usarAvatar(id) {
+      const u = exigirLogin();
+      if (id && !(await api.avataresDosJogos()).some((a) => a.jogo_id === id && a.desbloqueado)) throw new Error('Jogue 1 minuto e avalie esse jogo para desbloquear o personagem.');
+      u.avatar_jogo = id || null; salvar();
+    },
+    async salvarAvatar(a) {
+      const u = exigirLogin(); Object.assign(u, { avatar_genero: a.genero, avatar_pele: a.pele, avatar_cabelo: a.cabelo }); if (a.base) u.avatar_base = a.base;
+      salvar(); await api.usarAvatar(a.jogo || null);
+    },
     async meuTempo(id) { const u = eu(); return u ? (((db.tempo || {})[id + '|' + u.id] || {}).s || 0) : 0; },
     async reagir(id, frase) { db.reacoes[id] = db.reacoes[id] || {}; const ap = aparelho(); if (db.reacoes[id][ap] === frase) delete db.reacoes[id][ap]; else db.reacoes[id][ap] = frase; salvar(); },
     async comentar(id, texto) { const u = exigirLogin(); if (!u.nome_criador) throw new Error('Complete seu perfil antes de comentar.'); db.comentarios.push({ id: uid(), jogo_id: id, autor: u.id, texto, oculto: false, criado_em: Date.now() }); salvar(); },
@@ -921,7 +1142,7 @@ async function criarModoSupabase(cfg) {
       if (j) j = { ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} };
       else if (sessaoAtual) { const r = ok(await sb.from('jogos').select('*, autor:perfis(nome_criador)').eq('id', id).maybeSingle()); if (r) j = (await comEstatisticas([{ ...r, autor: r.autor?.nome_criador }]))[0]; }
       if (!j) return null;
-      j.comentarios = ok(await sb.from('comentarios_publicos').select('id,jogo_id,texto,criado_em,oculto,autor_nome,joinhas,reacoes,meu').eq('jogo_id', id).order('criado_em', { ascending: false })) || [];
+      j.comentarios = ok(await sb.from('comentarios_publicos').select('id,jogo_id,texto,criado_em,oculto,autor_nome,joinhas,reacoes,meu,autor_avatar').eq('jogo_id', id).order('criado_em', { ascending: false })) || [];
       if (sessaoAtual && j.comentarios.length) {   // quantas joinhas EU dei em cada comentário
         const minhas = ok(await sb.from('comentario_joinhas').select('comentario_id,nivel').in('comentario_id', j.comentarios.map((c) => c.id))) || [];
         j.comentarios.forEach((c) => { c.minha = (minhas.find((m) => m.comentario_id === c.id) || {}).nivel || 0; });
@@ -939,6 +1160,7 @@ async function criarModoSupabase(cfg) {
         campos.arquivo_hash = dados.arquivo_hash;
         await subir(campos.arquivo_path, new Blob([dados.html], { type: 'text/plain' }), 'text/plain; charset=utf-8');
       }
+      if (dados.personagem_arquivo) campos.personagem_url = await subir(`${u.id}/personagens/${uid()}.png`, dados.personagem_arquivo, 'image/png');
       if (dados.capa_arquivo) campos.capa_url = await subir(`${u.id}/capas/${uid()}-${dados.capa_arquivo.name.replace(/[^a-z0-9.]/gi, '')}`, dados.capa_arquivo, dados.capa_arquivo.type);
       if (!id) return ok(await sb.from('jogos').insert({ ...campos, dono: u.id }).select().single());
       if (dados.tipo === 'link') campos.arquivo_path = null;
@@ -953,6 +1175,13 @@ async function criarModoSupabase(cfg) {
     async votar(id, estrelas) { exigirLogin(); ok(await sb.rpc('votar', { p_jogo: id, p_estrelas: estrelas })); },
     async minhaNota(id) { if (!sessaoAtual) return 0; return ok(await sb.rpc('minha_nota', { p_jogo: id })) || 0; },
     async pulsoJogada(id) { if (!sessaoAtual) return null; return ok(await sb.rpc('pulso_jogada', { p_jogo: id })); },
+    async avataresDosJogos() { exigirLogin(); return ok(await sb.rpc('avatares_dos_jogos')) || []; },
+    async salvarAvatar(a) {
+      const u = exigirLogin();
+      ok(await sb.from('perfis').update({ avatar_genero: a.genero, avatar_pele: a.pele, avatar_cabelo: a.cabelo, ...(a.base ? { avatar_base: a.base } : {}) }).eq('id', u.id));
+      ok(await sb.rpc('usar_avatar', { p_jogo: a.jogo || null }));
+    },
+    async usarAvatar(id) { exigirLogin(); ok(await sb.rpc('usar_avatar', { p_jogo: id || null })); },
     async meuTempo(id) { if (!sessaoAtual) return 0; return ok(await sb.rpc('meu_tempo', { p_jogo: id })) || 0; },
     async registrarJogada(id) { return ok(await sb.rpc('registrar_jogada', { p_jogo: id, p_aparelho: aparelho() })); },
     async reagir(id, frase) { ok(await sb.rpc('reagir', { p_jogo: id, p_aparelho: aparelho(), p_frase: frase })); },
@@ -973,7 +1202,7 @@ async function criarModoSupabase(cfg) {
     async listarGeneros() { return ok(await sb.from('generos').select('nome,situacao,sugerido_por,criado_em').order('nome')) || []; },
     async sugerirGenero(nome) { return ok(await sb.rpc('sugerir_genero', { p_nome: nome })); },
     async decidirGenero(nome, aprovar, trocarPor) { ok(await sb.rpc('decidir_genero', { p_nome: nome, p_aprovar: aprovar, p_trocar_por: trocarPor || null })); },
-    async comentariosDosJogos(ids) { if (!ids.length) return []; return ok(await sb.from('comentarios_publicos').select('id,jogo_id,texto,criado_em,oculto,autor_nome,joinhas,reacoes,meu').in('jogo_id', ids).order('criado_em', { ascending: false }).limit(30)) || []; },
+    async comentariosDosJogos(ids) { if (!ids.length) return []; return ok(await sb.from('comentarios_publicos').select('id,jogo_id,texto,criado_em,oculto,autor_nome,joinhas,reacoes,meu,autor_avatar').in('jogo_id', ids).order('criado_em', { ascending: false }).limit(30)) || []; },
     async adicionarTurmas(nomes) { const linhas = [...new Set(nomes.map(maiusculas).filter((n) => n.length >= 2))].map((nome) => ({ nome })); if (linhas.length) ok(await sb.from('turmas').upsert(linhas, { onConflict: 'nome', ignoreDuplicates: true })); },
     async alterarTurma(id, ativa) { ok(await sb.from('turmas').update({ ativa }).eq('id', id)); },
     async excluirTurma(id) { ok(await sb.from('turmas').delete().eq('id', id)); },
@@ -1143,6 +1372,7 @@ const faltasCadastro = (p = sessao?.perfil || {}) => (p.papel === 'professor' ? 
   !p.nascimento && 'nascimento',
   !localCompleto() && 'local',
   vinculoIncompleto(p) && 'vinculo',
+  !(p.avatar_base || p.avatar_jogo) && 'avatar',
 ].filter(Boolean));
 const cadastroCompleto = () => !sessao || faltasCadastro().length === 0;
 const campoNascimento = () => `<label class="campo">Data de nascimento<input type="date" name="nascimento" required max="${new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10)}" min="1930-01-01"><span class="dica">Não aparece para ninguém, e só o professor pode mudar depois.</span></label>`;
@@ -1294,7 +1524,7 @@ const dataCurta = (d) => new Date(d).toLocaleDateString('pt-BR');
 function cardJogo(j, i = 0) {
   return `<a class="card" style="--i:${i % 12}" href="#/jogo/${esc(j.id)}"><span class="capa-caixa"><img class="capa" src="${esc(capa(j))}" alt="">${seloClasse(j.classificacao, 'no-card')}${j.pode_jogar === false ? '<span class="tranca-card">🔒 ' + idadeMinima(j.classificacao) + '+</span>' : ''}${recemAtualizado(j) ? '<span class="selo-atualizado">✨ Atualizado</span>' : ''}</span><span class="info">
 <span style="display:flex;gap:6px;flex-wrap:wrap"><span class="selo">${esc(j.genero)}</span><span class="selo" style="background:#F4F6F9;color:#3A4250">${esc(j.tela)}</span></span>
-<b>${esc(j.nome)}</b><span class="muted">por ${esc(j.autor)}</span>
+<b>${esc(j.nome)}</b><span class="muted por-autor">${j.autor_avatar ? avatarImg(j.autor_avatar, j.autor, 'mini') : ''}por ${esc(j.autor)}</span>
 <span class="card-rodape"><span>${j.votos ? `<span class="estrela">★</span> <b>${fmt(j.media)}</b> <span class="muted">(${j.votos})</span>` : '<span class="muted">Sem votos</span>'}</span><span class="jogadas">▶︎ ${fmtJogadas(j.jogadas)}</span></span></span></a>`;
 }
 async function telaInicio(jaBuscados) {
@@ -1336,6 +1566,7 @@ async function telaJogo(id) {
   const meu = sessao && sessao.perfil && j.dono === sessao.perfil.id;
   const vertical = j.tela === 'Celular';
   let nota = 0; try { nota = sessao && !meu ? await api.minhaNota(j.id) : 0; } catch (e) { /* sem internet */ }
+  estado.avaliouJogo = nota > 0; estado.segJogo = 0;
   const reac = minhaReacao(j.id);
   const situacao = j.situacao && j.situacao !== 'publicado' ? `<p class="selo ${j.situacao === 'devolvido' ? 'dev' : 'rev'}" style="font-size:14px">Prévia: este jogo está "${nomeSituacao(j.situacao)}" e não aparece na vitrine.</p>` : '';
   app.innerHTML = `<a class="voltar-jogos" href="#/">← Voltar aos jogos</a>${situacao}<div class="jogo">
@@ -1349,7 +1580,8 @@ async function telaJogo(id) {
 <div style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="selo">${esc(j.genero)}</span></span>
 <h1 class="it" style="font-size:38px;line-height:1.1">${esc(j.nome)}</h1>
 ${j.atualizado_em ? `<div class="aviso-atualizado"><b>✨ Atualizado em ${dataCurta(j.atualizado_em)}</b>${j.novidades ? `<span>${esc(j.novidades)}</span>` : '<span>O criador melhorou este jogo.</span>'}</div>` : ''}
-<p style="margin:0" class="muted">por <b>${esc(j.autor)}</b>${j.equipe ? ` · equipe: ${esc(j.equipe)}` : ''}</p></div>
+<p style="margin:0" class="muted por-autor">${j.autor_avatar ? avatarImg(j.autor_avatar, j.autor, 'mini') : ''}por <b>${esc(j.autor)}</b>${j.equipe ? ` · equipe: ${esc(j.equipe)}` : ''}</p></div>
+${(!j.situacao || j.situacao === 'publicado') ? `<div class="caixa personagem-caixa" id="personagem-box" data-jogo="${esc(j.id)}" data-dono="${meu ? '1' : ''}"><span class="personagem-desenho">${avatarCorpo(j.personagem_url || `${tipoJogoAv(j)}|${gpcDe(sessao?.perfil || {})}`)}</span><div class="personagem-info"><b>Personagem do jogo</b><span class="personagem-msg">Jogue 1 minuto e avalie para ganhar como avatar.</span></div></div>` : ''}
 <div class="caixa classe-caixa">${seloClasse(j.classificacao, 'grande')}<div><b>${textoClasse(j.classificacao)}</b>${(j.descritores || []).length ? `<span>Contém: ${(j.descritores || []).map(esc).join(', ')}</span>` : ''}${j.classificacao_ok ? '' : '<small>Indicada pelo criador; o professor ainda vai conferir.</small>'}</div></div>
 <div class="caixa" style="padding:16px"><h2 style="font-size:17px">Como jogar</h2><p style="margin:6px 0 0">${esc(j.como_jogar)}</p></div>
 <div class="caixa" style="padding:16px;display:flex;flex-direction:column;gap:10px">
@@ -1376,6 +1608,7 @@ ${sessao && perfilCompleto() ? `<form id="form-comentario" style="display:flex;f
   // guarda o que foi desenhado, para a atualização ao vivo comparar
   if ($('#placar')) $('#placar').dataset.h = htmlPlacar(j);
   if ($('#lista-comentarios')) $('#lista-comentarios').dataset.h = htmlComentarios(j);
+  if ($('#personagem-box')) { atualizarPersonagem(0, 0); if (sessao) api.meuTempo(j.id).then((sg) => atualizarPersonagem(sg || 0, sg || 0)).catch(() => {}); }
   // carrega o jogo isolado
   const palco = $('#tela-jogo');
   if (j.pode_jogar === false) {                    // classificação acima da idade: não carrega o jogo
@@ -1484,11 +1717,25 @@ function lembrarDeGirar(palco, id) {
   };
   mq.addEventListener('change', atualizar); addEventListener('resize', atualizar);
 }
+// caixa "Personagem do jogo": mostra quanto falta e o botão para usar como avatar
+function atualizarPersonagem(seg, servidor) {
+  const box = $('#personagem-box'); if (!box) return;
+  servidor = estado.segJogo = Math.max(estado.segJogo || 0, servidor || 0);   // guarda o maior tempo já confirmado
+  const msg = box.querySelector('.personagem-msg'), jogo = box.dataset.jogo;
+  let h;
+  if (!sessao) h = 'Entre na sua conta, jogue 1 minuto e avalie para ganhar este personagem como avatar.';
+  else if (sessao.perfil?.avatar_jogo === jogo) h = '<span class="selo ok">✓ É o seu avatar</span>';
+  else if (!box.dataset.dono && servidor >= SEGUNDOS_PARA_AVALIAR && !estado.avaliouJogo) h = '🔒 Falta só avaliar o jogo (as estrelas) para ganhar este personagem.';
+  else if (box.dataset.dono || (servidor >= SEGUNDOS_PARA_AVALIAR && estado.avaliouJogo)) h = `✨ Desbloqueado! <button type="button" class="btn peq lar" data-acao="usar-avatar" data-valor="${esc(jogo)}">Usar como meu avatar</button>`;
+  else h = `🔒 Jogue mais ${Math.max(1, SEGUNDOS_PARA_AVALIAR - Math.floor(seg))} s e avalie para ganhar como avatar.`;
+  if (msg.dataset.h !== h) { msg.innerHTML = h; msg.dataset.h = h; }
+}
 function iniciarTempoDeJogo(id, nota, estrelas) {
   const botoes = estrelas.querySelectorAll('button'); botoes.forEach((b) => { b.disabled = true; });
   const aberto = () => location.hash.startsWith('#/jogo/' + id) && document.body.contains(estrelas);
   let servidor = 0, local = 0, ultimoPulso = 0, liberado = false;
   const mostrar = () => {
+    atualizarPersonagem(Math.max(servidor, local), servidor);
     const av = $('#aviso-voto'), barra = $('#barra-voto'); if (!av) return;
     if (!liberado && !estado.jogoTocado && servidor < SEGUNDOS_PARA_AVALIAR) { av.textContent = 'Toque no jogo para começar a contar o tempo.'; if (barra) barra.style.width = (servidor / SEGUNDOS_PARA_AVALIAR * 100) + '%'; return; }
     const seg = Math.min(SEGUNDOS_PARA_AVALIAR, Math.max(servidor, local));
@@ -1615,6 +1862,8 @@ async function telaPainel() {
   const jogos = await api.meusJogos(); const total = jogos.length; const p = sessao.perfil;
   const publicados = jogos.filter((j) => j.situacao === 'publicado');
   let comentarios = []; try { comentarios = await api.comentariosDosJogos(publicados.map((j) => j.id)); } catch (e) { /* sem comentários */ }
+  let avatares = []; try { avatares = await api.avataresDosJogos(); } catch (e) { /* sem personagens */ }
+  const meuAvatar = codigoAvatarPerfil(p, avatares);
   const nomeDo = (id) => (jogos.find((j) => j.id === id) || {}).nome || '';
   const qtdComent = (id) => comentarios.filter((c) => c.jogo_id === id).length;
   const totJogadas = publicados.reduce((t, j) => t + (+j.jogadas || 0), 0), totVotos = publicados.reduce((t, j) => t + (+j.votos || 0), 0);
@@ -1623,7 +1872,7 @@ async function telaPainel() {
   const kpi = (v, rot) => `<div class="kpi"><b>${v}</b><span>${rot}</span></div>`;
   const local = p.cidade ? textoLocal(p) : 'Local não informado';
   $('#app').innerHTML = `<a class="voltar-jogos" href="#/">← Voltar aos jogos</a>
-<section class="perfil-topo caixa"><div class="avatar grande" aria-hidden="true">${esc((p.nome_criador || '?').charAt(0).toUpperCase())}</div>
+<section class="perfil-topo caixa">${avatarImg(meuAvatar, p.nome_criador, 'grande')}
 <div class="perfil-dados"><h1 class="it" style="font-size:32px">${esc(p.nome_criador)}</h1>
 <span>${esc(textoVinculo(p) || 'Vínculo não informado')}</span><span class="muted">${local}${p.criado_em ? ' · na plataforma desde ' + dataCurta(p.criado_em) : ''}</span></div>
 <button class="btn" type="button" data-acao="abrir-meus-dados">Editar meus dados</button></section>
@@ -1639,6 +1888,8 @@ ${jogos.map((j) => `<tr><td><span class="mini-capa">${j.capa_url ? `<img src="${
 <div id="excluir-${esc(j.id)}"></div></td></tr>`).join('')}
 </tbody></table></div>` : '<div class="vazio">Você ainda não enviou jogos. Toque em <b>+ Enviar novo jogo</b>.</div>'}
 <p class="muted" style="margin:0">Atualizar o jogo mantém as estrelas e os comentários e mostra o selo "Atualizado" para os jogadores. Trocar o arquivo, o link ou o nome volta para revisão do professor.</p></section>
+<section class="caixa" id="meu-avatar" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:20px">Meu avatar</h2>
+<form id="form-avatar" style="display:flex;flex-direction:column;gap:12px">${htmlEscolherAvatar(p)}<button class="btn lar" type="submit" style="align-self:flex-start;min-height:48px">Salvar avatar</button></form></section>
 <section class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">Comentários nos seus jogos</h2>
 ${comentarios.length ? comentarios.slice(0, 10).map((c) => `<div class="comentario"><b>${esc(c.autor_nome || 'Criador')}</b> em <a href="#/jogo/${esc(c.jogo_id)}">${esc(nomeDo(c.jogo_id))}</a><span class="muted"> · ${dataCurta(c.criado_em)}</span><p style="margin:4px 0 0">${esc(c.texto)}</p>${c.joinhas ? `<span class="joinha-total">👍 ${c.joinhas}</span>` : ''}</div>`).join('') : '<p class="muted" style="margin:0">Ainda não há comentários nos seus jogos publicados.</p>'}</section>
 <details class="caixa" id="meus-dados"><summary><h2 style="font-size:20px;display:inline">Meus dados</h2> <span class="muted">· toque para editar</span></summary>
@@ -1650,6 +1901,7 @@ ${p.papel === 'professor' ? '' : camposLocal(p) + camposVinculo(p)}
 <details class="caixa"><summary><h2 style="font-size:18px;display:inline">Código de autoria (para jogos por link)</h2></summary>
 <p style="margin:10px 0;font-size:15px">Cole esta linha dentro do <b>&lt;head&gt;</b> do index.html de cada jogo publicado no Vercel e publique de novo:</p>
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><code class="meta" style="flex:1 1 320px">${esc(linhaMeta)}</code><button class="btn" type="button" data-acao="copiar" data-valor="${esc(linhaMeta)}">Copiar</button></div></details>`;
+  ligarEscolherAvatar($('#form-avatar .escolher-avatar'), true);
   const fd = $('#form-meus-dados');
   if (fd.pais) ligarCamposLocal(fd, p);
   if (fd.vinculo) ligarVinculo(fd, p);
@@ -1690,6 +1942,10 @@ ${j ? `<label class="campo">O que mudou nesta versão? (opcional)<input name="no
 <div class="perguntas-classe">${PERGUNTAS_CLASSE.map((q) => `<label><input type="checkbox" name="descritor" value="${esc(q.d)}"${(j?.descritores || []).includes(q.d) ? ' checked' : ''}><span>${esc(q.t)}</span><em>${q.i}+</em></label>`).join('')}</div>
 <div class="classe-resultado" id="classe-resultado"></div>
 </section>
+<section class="caixa" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:20px">Personagem do jogo <span class="selo">opcional</span></h2>
+<p class="muted" style="margin:0">Imagem do personagem principal, de preferência PNG com fundo transparente. Quem jogar 1 minuto ganha ele como avatar. Só personagens criados por vocês (nada de personagens de outros jogos ou filmes).</p>
+<label class="personagem-envio"><input type="file" name="personagem" accept="image/*">${j?.personagem_url ? `<img id="personagem-previa" src="${esc(j.personagem_url)}" alt="Personagem atual">` : '<img id="personagem-previa" alt="" hidden>'}<span class="btn">${j?.personagem_url ? 'Trocar personagem' : '+ Escolher personagem'}</span></label>
+</section>
 <section class="caixa" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:20px">Capa do jogo ${j?.capa_url ? '' : '<span class="selo dev">obrigatória</span>'}</h2>
 <p style="margin:0;font-size:15px">É a imagem que aparece na vitrine. Tire um <b>print da tela do seu jogo</b> (no Windows: <b>Win + Shift + S</b>; no celular: botão de volume + ligar) e envie aqui.</p>
 <label class="capa-zona" id="capa-zona">
@@ -1720,7 +1976,7 @@ ${fila.length ? fila.map((j) => `<div class="caixa" style="display:flex;flex-dir
 <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:baseline"><h2 style="font-size:22px">${esc(j.nome)}</h2><span class="selo ${classeSituacao(j.situacao)}">${nomeSituacao(j.situacao)}</span></div>
 <p class="muted" style="margin:0">por <b>${esc(j.autor)}</b> (${esc(j.autor_email || '')}, ${esc(j.turma || '')}) · ${esc(j.genero)} · ${esc(j.tela)} · ${j.tipo === 'link' ? `link: <a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.url)}</a>` : 'arquivo enviado'}</p>
 <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start"><img src="${esc(capa(j))}" alt="Capa" style="width:200px;aspect-ratio:16/10;object-fit:cover;border:2px solid var(--tinta);border-radius:4px">
-<p style="margin:0;flex:1 1 240px"><b>Como jogar:</b> ${esc(j.como_jogar)}${j.capa_url ? '' : '<br><span class="selo dev">Aluno não enviou capa</span>'}</p></div>
+${j.personagem_url ? `<img class="personagem-fila" src="${esc(j.personagem_url)}" alt="Personagem enviado" title="Personagem enviado (vira avatar)">` : ''}<p style="margin:0;flex:1 1 240px"><b>Como jogar:</b> ${esc(j.como_jogar)}${j.capa_url ? '' : '<br><span class="selo dev">Aluno não enviou capa</span>'}</p></div>
 <div class="checks"><div><span class="i" style="color:${j.autoria_ok ? '#1E6B35' : '#A33A12'}">${j.autoria_ok ? '✓' : '!'}</span><span>${j.tipo === 'arquivo' ? 'Autoria: arquivo enviado pela própria conta' : api.modo === 'teste' ? 'Autoria: no modo teste o link não é conferido (no modo real o servidor abre o link e procura o código)' : j.autoria_ok ? 'Código de autoria encontrado no link' : 'Código de autoria NÃO encontrado no link'}</span></div>
 ${(j.alertas || []).map((a) => `<div><span class="i" style="color:#A33A12">!</span><span>${esc(a.texto)}</span></div>`).join('') || '<div><span class="i" style="color:#1E6B35">✓</span><span>Nenhum alerta de cópia</span></div>'}</div>
 ${j.motivo ? `<p class="muted" style="margin:0">Motivo registrado: ${esc(j.motivo)}</p>` : ''}
@@ -1883,12 +2139,13 @@ function abrirPedidoLocal() {
   fundo.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="pl-titulo">
 <h2 id="pl-titulo">Complete seu cadastro</h2>
 <p class="muted" style="margin:0">Olá, ${esc(p.nome_criador || 'criador')}! Faltam alguns dados no seu cadastro. Leva menos de 1 minuto e só depois dá para continuar.</p>
-<form id="form-local" style="display:flex;flex-direction:column;gap:14px">${faltas.includes('nascimento') ? campoNascimento() : ''}${faltas.includes('local') ? camposLocal(p) : ''}${faltas.includes('vinculo') ? camposVinculo(p) : ''}<button class="btn lar" type="submit" style="min-height:50px">Salvar e continuar</button></form></div>`;
+<form id="form-local" style="display:flex;flex-direction:column;gap:14px">${faltas.includes('nascimento') ? campoNascimento() : ''}${faltas.includes('local') ? camposLocal(p) : ''}${faltas.includes('vinculo') ? camposVinculo(p) : ''}${faltas.includes('avatar') ? htmlEscolherAvatar(p) : ''}<button class="btn lar" type="submit" style="min-height:50px">Salvar e continuar</button></form></div>`;
   document.body.appendChild(fundo);
   const fl = $('#form-local');
   if (fl.pais) ligarCamposLocal(fl, p);
   ligarVinculo(fl, p);
-  setTimeout(() => fl.querySelector('input,select')?.focus(), 50);
+  const ea = fl.querySelector('.escolher-avatar'); if (ea) ligarEscolherAvatar(ea, false);
+  setTimeout(() => fl.querySelector('input:not([type=hidden]),select')?.focus(), 50);
 }
 function fecharPedidoLocal() { $('#pedido-local')?.remove(); }
 
@@ -1927,6 +2184,7 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'confirmar-voto') {
       const n = +v; const id = location.hash.split('/')[2];
       await api.votar(id, n);
+      estado.avaliouJogo = true; atualizarPersonagem(SEGUNDOS_PARA_AVALIAR, SEGUNDOS_PARA_AVALIAR);
       const caixaEstrelas = $('#estrelas');
       caixaEstrelas.outerHTML = `<div class="estrelas trancadas votado" aria-label="Você deu ${n} de 5 estrelas">${[1, 2, 3, 4, 5].map((k) => `<span class="${k <= n ? 'cheia' : ''}">★</span>`).join('')}</div>`;
       $('#confirma-voto')?.remove(); $('.barra-voto')?.remove();
@@ -1967,6 +2225,13 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'curso-aprovar') { await api.decidirCurso(el.dataset.id, true); avisar('Curso aprovado: já aparece na lista.'); await telaProfessor('turmas'); }
     else if (acao === 'curso-recusar') { const troca = document.getElementById('troca-curso-' + el.dataset.id)?.value; await api.decidirCurso(el.dataset.id, false, troca); avisar('Sugestão recusada. Os alunos foram para o curso escolhido.'); await telaProfessor('turmas'); }
     else if (acao === 'joinha') { await darJoinha(el); }
+    else if (['av-genero', 'av-pele', 'av-cabelo', 'av-base', 'av-jogo'].includes(acao)) {
+      const box = el.closest('.escolher-avatar'), set = (n, x) => { box.querySelector(`[name=${n}]`).value = x; };
+      if (acao === 'av-genero') set('avatar_genero', v); else if (acao === 'av-pele') set('avatar_pele', v); else if (acao === 'av-cabelo') set('avatar_cabelo', v);
+      else if (acao === 'av-base') { set('avatar_base', v); set('avatar_jogo', ''); } else { set('avatar_jogo', v); set('avatar_base', ''); }
+      desenharEscolhaAvatar(box);
+    }
+    else if (acao === 'usar-avatar') { await api.usarAvatar(v || null); await atualizarSessao(); avisar('Avatar trocado!'); if (location.hash.startsWith('#/jogo/')) atualizarPersonagem(SEGUNDOS_PARA_AVALIAR, SEGUNDOS_PARA_AVALIAR); else await telaPainel(); }
     else if (acao === 'dia' || acao === 'dias-atalho') {
       const box = el.closest('.dias-aula'), campo = box.querySelector('[name=dias]');
       let escolhidos = acao === 'dias-atalho' ? v.split(',') : campo.value.split(',').filter(Boolean);
@@ -2014,9 +2279,15 @@ document.addEventListener('submit', async (ev) => {
     else if (f.id === 'form-esqueci') { const email = emailOk(); const r = await api.esqueciSenha(email); estado.cadastro = { passo: 'recuperar', email, codigoTeste: r.codigoTeste }; await transicao(() => desenharEntrar(estado.cadastro)); }
     else if (f.id === 'form-recuperar') { await api.confirmarRecuperacao(estado.cadastro.email, f.codigo.value); await atualizarSessao(); estado.cadastro = { passo: 'nova-senha', email: estado.cadastro.email }; desenharEntrar(estado.cadastro); }
     else if (f.id === 'form-nova-senha') { senhaOk(); await api.novaSenha(f.senha.value); avisar('Senha salva! Da próxima vez, entre com e-mail e senha.'); await depoisDeEntrar(); }
+    else if (f.id === 'form-avatar') { await api.salvarAvatar(lerAvatar(f)); await atualizarSessao(); avisar('Avatar salvo!'); await telaPainel(); }
     else if (f.id === 'form-meus-dados') { await api.salvarPerfil({ nome_criador: f.nome_criador.value, ...(f.pais ? lerCamposLocal(f) : {}), ...(f.vinculo ? lerVinculo(f) : {}) }); await atualizarSessao(); avisar('Dados salvos.'); await telaPainel(); }
     else if (f.id === 'form-turmas') { const nomes = f.lista.value.split(/\n+/); await api.adicionarTurmas(nomes); avisar('Cursos adicionados.'); await telaProfessor('turmas'); }
-    else if (f.id === 'form-local') { conferirNascimento(f); await api.completarCadastro({ ...(f.nascimento ? { nascimento: f.nascimento.value } : {}), ...(f.vinculo ? lerVinculo(f) : {}), ...(f.pais ? lerCamposLocal(f) : {}) }); fecharPedidoLocal(); await atualizarSessao(); avisar('Obrigado! Cadastro completo.'); }
+    else if (f.id === 'form-local') {
+      conferirNascimento(f); const av = f.avatar_base ? lerAvatar(f) : null;
+      const dados = { ...(f.nascimento ? { nascimento: f.nascimento.value } : {}), ...(f.vinculo ? lerVinculo(f) : {}), ...(f.pais ? lerCamposLocal(f) : {}) };
+      if (Object.keys(dados).length) await api.completarCadastro(dados);
+      if (av) await api.salvarAvatar(av);
+      fecharPedidoLocal(); await atualizarSessao(); avisar('Obrigado! Cadastro completo.'); }
     else if (f.id === 'form-perfil') { conferirNascimento(f); await api.salvarPerfil({ nome_criador: f.nome_criador.value, nascimento: f.nascimento ? f.nascimento.value : null, ...(f.vinculo ? lerVinculo(f) : {}), ...(f.pais ? lerCamposLocal(f) : {}) }); await atualizarSessao(); avisar('Perfil salvo!'); location.hash = pegarVolta() || '#/'; }
     else if (f.id === 'form-comentario') { const id = location.hash.split('/')[2]; await api.comentar(id, f.texto.value.trim()); avisar('Comentário publicado.'); await telaJogo(id); }
     else if (f.id === 'form-denuncia') { const id = location.hash.split('/')[2]; await api.denunciar(id, f.dataset.comentario || null, f.motivo.value); $('#denuncia').innerHTML = '<p class="muted">Denúncia enviada. Obrigado! O professor vai olhar.</p>'; }
@@ -2055,7 +2326,7 @@ async function darJoinha(el) {
   const jogo = location.hash.split('/')[2]; const j = await api.jogo(jogo); const lc = $('#lista-comentarios');
   if (j && lc) { const h = htmlComentarios(j); lc.innerHTML = h; lc.dataset.h = h; }
 }
-const htmlComentarios = (j) => (j.comentarios || []).map((c) => `<div class="comentario"${c.oculto ? ' style="opacity:.55"' : ''}><b>${esc(c.autor_nome)}</b> · ${esc(c.texto)} <button type="button" class="btn peq" style="min-height:30px;border:0;padding:0 4px;color:#5A6475;font-weight:500;text-decoration:underline" data-acao="denunciar-comentario" data-valor="${esc(c.id)}">Denunciar</button>${ehProfessor() ? ` <button type="button" class="btn peq" data-acao="ocultar-comentario" data-valor="${esc(c.id)}" data-oculto="${c.oculto ? '0' : '1'}">${c.oculto ? 'Mostrar' : 'Esconder'}</button>` : ''}${htmlJoinhas(c)}</div>`).join('') || '<p class="muted" style="margin:0">Nenhum comentário ainda.</p>';
+const htmlComentarios = (j) => (j.comentarios || []).map((c) => `<div class="comentario"${c.oculto ? ' style="opacity:.55"' : ''}>${avatarImg(c.autor_avatar, c.autor_nome, 'mini')}<b>${esc(c.autor_nome)}</b> · ${esc(c.texto)} <button type="button" class="btn peq" style="min-height:30px;border:0;padding:0 4px;color:#5A6475;font-weight:500;text-decoration:underline" data-acao="denunciar-comentario" data-valor="${esc(c.id)}">Denunciar</button>${ehProfessor() ? ` <button type="button" class="btn peq" data-acao="ocultar-comentario" data-valor="${esc(c.id)}" data-oculto="${c.oculto ? '0' : '1'}">${c.oculto ? 'Mostrar' : 'Esconder'}</button>` : ''}${htmlJoinhas(c)}</div>`).join('') || '<p class="muted" style="margin:0">Nenhum comentário ainda.</p>';
 // "impressão digital" da lista: só redesenha se algo mudou de verdade
 const assinaturaJogos = (lista) => JSON.stringify((lista || []).map((j) => [j.id, j.nome, j.votos, j.media, j.votos_semana, j.media_semana, j.capa_url, j.reacoes, j.classificacao, j.pode_jogar, j.jogadas]));
 const AO_VIVO_MS = 30000; // a cada 30 segundos
@@ -2159,6 +2430,11 @@ document.addEventListener('change', async (e) => {
     msg.textContent = 'Assim vai aparecer na vitrine. Para trocar, toque na imagem.';
   } catch (err) { avisar(err.message, true); e.target.value = ''; }
 });
+// prévia do personagem escolhido
+document.addEventListener('change', (e) => {
+  if (e.target.name !== 'personagem' || !e.target.files[0]) return;
+  const im = $('#personagem-previa'); if (!im) return; im.src = URL.createObjectURL(e.target.files[0]); im.hidden = false;
+});
 // contador de letras (ex.: "Como jogar" 35/200)
 const contarLetras = (el) => { const d = el.parentElement.querySelector('.contador'); if (!d) return; const n = [...el.value.trim()].length, max = +el.dataset.contar; d.textContent = `${n}/${max} letras${n < 10 ? ' · mínimo 10' : ''}`; d.style.color = n < 10 || n > max ? '#B3261E' : ''; };
 document.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.contar) contarLetras(e.target); });
@@ -2193,6 +2469,12 @@ async function enviarJogo(f) {
       if (!/\.html?$/i.test(arq.name)) throw new Error('Envie o arquivo index.html do jogo.');
       dados.html = await lerArquivo(arq, false); dados.arquivo_hash = await sha256(dados.html);
     } else if (!id || f.dataset.tipoOriginal !== 'arquivo') throw new Error('Escolha o arquivo index.html do jogo.');
+  }
+  const persArq = f.personagem?.files[0];
+  if (persArq) {
+    if (!/^image\//.test(persArq.type)) throw new Error('O personagem precisa ser uma imagem (PNG ou JPG).');
+    if (persArq.size > MAX_CAPA) throw new Error('A imagem do personagem é grande demais.');
+    dados.personagem_arquivo = await prepararPersonagem(persArq);
   }
   const capaArq = f.capa.files[0];
   if (capaArq) {

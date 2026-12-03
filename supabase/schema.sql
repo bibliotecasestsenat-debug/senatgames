@@ -550,3 +550,13 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- ===== 03/12/2026: instituicao_obrigatoria_valida =====
 -- nome_instituicao_valido(t): só letras, números e . , - / & ( ) º ª; 4+ letras, uma vogal, nada repetido 4x seguidas.
 -- Gatilho validar_instituicao: vínculo "outro" exige instituição válida ao criar ou mudar vínculo/instituição.
+
+-- ===== 03/12/2026: avatar_personagem_dos_jogos =====
+-- jogos.personagem_url (imagem enviada pelo criador) e perfis.avatar_jogo (protegido: só muda por usar_avatar()).
+-- avatar_de(perfil) alimenta autor_avatar em jogos_publicos e comentarios_publicos.
+
+-- ===== 03/12/2026: avatar_livre_genero_pele =====
+-- perfis.avatar_base (estoquista|motorista|mecanica|gamer = 4 livres), avatar_genero (f|m|n), avatar_pele (0-5), avatar_cabelo (0-3).
+-- avatar_desbloqueado(jogo, usuario): criador do jogo, ou jogou 60 s E avaliou. avatares_dos_jogos(): todos os jogos publicados.
+-- usar_avatar() usa a mesma regra; avatar_de() devolve o link da imagem do criador ou o código do desenho
+-- ("estoquista|f|2|0" ou "g:Gênero:id8:Letra|f|2|0"). Avatar é obrigatório no cadastro (pop-up).
