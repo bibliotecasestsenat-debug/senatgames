@@ -1183,8 +1183,9 @@ async function criarModoSupabase(cfg) {
       const u = exigirLogin();
       ok(await sb.from('perfis').update({ avatar_genero: a.genero, avatar_pele: a.pele, avatar_cabelo: a.cabelo, ...(a.base ? { avatar_base: a.base } : {}) }).eq('id', u.id));
       ok(await sb.rpc('usar_avatar', { p_jogo: a.jogo || null }));
+      await carregarPerfil();   // a tela passa a mostrar o que acabou de ser salvo
     },
-    async usarAvatar(id) { exigirLogin(); ok(await sb.rpc('usar_avatar', { p_jogo: id || null })); },
+    async usarAvatar(id) { exigirLogin(); ok(await sb.rpc('usar_avatar', { p_jogo: id || null })); await carregarPerfil(); },
     async meuTempo(id) { if (!sessaoAtual) return 0; return ok(await sb.rpc('meu_tempo', { p_jogo: id })) || 0; },
     async registrarJogada(id) { return ok(await sb.rpc('registrar_jogada', { p_jogo: id, p_aparelho: aparelho() })); },
     async reagir(id, frase) { ok(await sb.rpc('reagir', { p_jogo: id, p_aparelho: aparelho(), p_frase: frase })); },
