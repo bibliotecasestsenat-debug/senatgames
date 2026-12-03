@@ -1140,7 +1140,7 @@ async function criarModoSupabase(cfg) {
     async jogo(id) {
       let j = ok(await sb.from('jogos_publicos').select('*').eq('id', id).maybeSingle());
       if (j) j = { ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} };
-      else if (sessaoAtual) { const r = ok(await sb.from('jogos').select('*, autor:perfis(nome_criador)').eq('id', id).maybeSingle()); if (r) j = (await comEstatisticas([{ ...r, autor: r.autor?.nome_criador }]))[0]; }
+      else if (sessaoAtual) { const r = ok(await sb.from('jogos').select('*, autor:perfis!jogos_dono_fkey(nome_criador)').eq('id', id).maybeSingle()); if (r) j = (await comEstatisticas([{ ...r, autor: r.autor?.nome_criador }]))[0]; }
       if (!j) return null;
       j.comentarios = ok(await sb.from('comentarios_publicos').select('id,jogo_id,texto,criado_em,oculto,autor_nome,joinhas,reacoes,meu,autor_avatar').eq('jogo_id', id).order('criado_em', { ascending: false })) || [];
       if (sessaoAtual && j.comentarios.length) {   // quantas joinhas EU dei em cada comentário
@@ -1191,11 +1191,11 @@ async function criarModoSupabase(cfg) {
     async decidirCurso(id, aprovar, trocarPor) { ok(await sb.rpc('decidir_curso', { p_id: id, p_aprovar: aprovar, p_trocar_por: trocarPor || null })); },
     async denunciar(jogoId, comentarioId, motivo) { ok(await sb.rpc('denunciar', { p_jogo: jogoId, p_comentario: comentarioId, p_motivo: motivo, p_aparelho: aparelho() })); },
     async fila() {
-      const r = ok(await sb.from('jogos').select('*, autor:perfis(nome_criador,email,turma)').neq('situacao', 'publicado').order('criado_em'));
+      const r = ok(await sb.from('jogos').select('*, autor:perfis!jogos_dono_fkey(nome_criador,email,turma)').neq('situacao', 'publicado').order('criado_em'));
       return comEstatisticas(r.map((j) => ({ ...j, autor: j.autor?.nome_criador, autor_email: j.autor?.email, turma: j.autor?.turma })));
     },
     async decidir(id, situacao, motivo, classe) { ok(await sb.from('jogos').update({ situacao, motivo: motivo || null, ...(classe ? { ...classe, classificacao_ok: true } : {}) }).eq('id', id)); },
-    async todosOsJogos() { const r = ok(await sb.from('jogos').select('id, nome, situacao, classificacao, descritores, classificacao_ok, capa_url, genero, autor:perfis(nome_criador)').order('nome')); return r.map((j) => ({ ...j, autor: j.autor?.nome_criador })); },
+    async todosOsJogos() { const r = ok(await sb.from('jogos').select('id, nome, situacao, classificacao, descritores, classificacao_ok, capa_url, genero, autor:perfis!jogos_dono_fkey(nome_criador)').order('nome')); return r.map((j) => ({ ...j, autor: j.autor?.nome_criador })); },
     async classificar(id, classe) { ok(await sb.from('jogos').update({ ...classe, classificacao_ok: true }).eq('id', id)); },
     async completarCadastro(p) { const u = exigirLogin(); await ligarCursoNovo(p); const c = {}; if (p.nascimento) c.nascimento = p.nascimento; if (p.pais) Object.assign(c, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade }); if (p.vinculo) Object.assign(c, { vinculo: p.vinculo, turma_id: p.turma_id || null, turma: p.turma_id ? undefined : p.turma, turno: p.turno || null, dias: p.dias || null, escola: p.escola, escola_inep: p.escola_inep || null, nivel: p.nivel, ano: p.ano, nome_completo: p.nome_completo, funcao: p.funcao, ...(p.vinculo === 'outro' ? { instituicao: p.instituicao } : {}) }); Object.keys(c).forEach((k) => c[k] === undefined && delete c[k]); ok(await sb.from('perfis').update(c).eq('id', u.id)); await carregarPerfil(); },
     async listarTurmas() { return ok(await sb.from('turmas').select('id,nome,ativa,pendente,sugerido_por').order('nome')) || []; },
