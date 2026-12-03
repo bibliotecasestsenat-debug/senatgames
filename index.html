@@ -1012,6 +1012,7 @@ function traduzErro(m) {
   if (/novidades/i.test(m) && /check/i.test(m)) return 'O "O que mudou" pode ter no máximo 200 letras.';
   if (/jogos_nome.*check/i.test(m)) return 'O nome do jogo está muito curto ou muito longo.';
   if (/equipe/i.test(m) && /check/i.test(m)) return 'O campo "Equipe" está muito longo.';
+  if (/nome válido para onde você estuda/i.test(m)) return 'Digite um nome válido para onde você estuda ou trabalha.';
   // versão antiga do site aberta no navegador
   if (/permission denied/i.test(m)) return 'O site foi atualizado. Recarregue a página e tente de novo.';
   return m;
@@ -1123,6 +1124,8 @@ const textoDias = (d) => {
   const nomes = lista.map((k) => DIAS[k]); return nomes.length === 1 ? nomes[0] : nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1];
 };
 // cursos da lista + o curso que EU sugeri e ainda espera o professor
+// mesmo teste do banco: só letras, números e . , - / & ( ) º ª; 4+ letras, uma vogal, nada repetido 4 vezes
+const nomeInstituicaoValido = (t) => !!t && /^[\p{L}\p{N} .,/&()ºª'-]+$/u.test(t) && (t.match(/\p{L}/gu) || []).length >= 4 && /[AEIOUYÁÉÍÓÚÂÊÔÃÕÀ]/i.test(t) && !/(.)\1\1\1/.test(t);
 const turmasAtivas = () => (estado.turmas || []).filter((t) => t.ativa !== false || (t.pendente && sessao && t.id === sessao.perfil?.turma_id));
 // curso digitado em "Outro": vira sugestão para o professor e já fica ligado ao perfil
 async function ligarCursoNovo(p) {
@@ -1133,6 +1136,7 @@ async function ligarCursoNovo(p) {
 // o que ainda falta no cadastro (o pop-up pede só isso)
 const vinculoIncompleto = (p) => !p.vinculo
   || (p.vinculo === 'jovem_aprendiz' && ((turmasAtivas().length ? !turmasAtivas().some((t) => t.id === p.turma_id) : !p.turma) || !p.turno || !p.dias))
+  || (p.vinculo === 'outro' && !nomeInstituicaoValido(p.instituicao))
   || (p.vinculo === 'outra_escola' && (!p.escola || !p.nivel || (anosDo(p.nivel).length > 0 && !p.ano)))
   || (p.vinculo === 'colaborador' && (!p.nome_completo || !p.funcao));
 const faltasCadastro = (p = sessao?.perfil || {}) => (p.papel === 'professor' ? [] : [
@@ -1213,7 +1217,7 @@ function ligarVinculo(form, p = {}) {
       const ver = () => { outra.hidden = f2.value !== 'outra'; form.funcao_outra.required = f2.value === 'outra'; };
       f2.addEventListener('change', ver); ver();
     } else if (v === 'outro') {
-      cx.innerHTML = `<label class="campo">Onde você estuda ou trabalha (se quiser)<input name="instituicao" class="maiusculo" maxlength="120" value="${esc(mesmo ? p.instituicao || '' : '')}"></label>`;
+      cx.innerHTML = `<label class="campo">Onde você estuda ou trabalha<input name="instituicao" class="maiusculo" required minlength="4" maxlength="120" value="${esc(mesmo ? p.instituicao || '' : '')}" placeholder="EX.: EMPRESA ABC LOGÍSTICA"><span class="dica">Escreva o nome da empresa, escola ou instituição.</span></label>`;
     } else cx.innerHTML = '';
   };
   sel.addEventListener('change', montar); montar();
@@ -1261,7 +1265,7 @@ const lerVinculo = (f) => {
   if (v === 'jovem_aprendiz') { if (f.turma_id && f.turma_id.value === '__outro') r.curso_novo = maiusculas(f.curso_novo.value); else if (f.turma_id) r.turma_id = f.turma_id.value; else r.turma = maiusculas(f.turma.value); r.turno = f.turno.value || null; r.dias = f.dias.value || null; if (!r.dias && f.dias.closest('form')?.dataset.enviando) throw new Error('Escolha os dias em que você tem aula.'); }
   if (v === 'outra_escola') { const nome = maiusculas(f.escola.value); const achada = (f.escola._inep || []).find((e) => e[1] === nome); Object.assign(r, { escola: nome, escola_inep: achada ? achada[0] : null, nivel: f.nivel.value, ano: f.ano && f.ano.value ? +f.ano.value : null }); }
   if (v === 'colaborador') Object.assign(r, { nome_completo: maiusculas(f.nome_completo.value), funcao: maiusculas(f.funcao.value === 'outra' ? f.funcao_outra.value : f.funcao.value) });
-  if (v === 'outro') r.instituicao = maiusculas(f.instituicao?.value || '') || null;
+  if (v === 'outro') { r.instituicao = maiusculas(f.instituicao?.value || '').replace(/\s+/g, ' ').trim() || null; if (f.instituicao?.closest('form')?.dataset.enviando && !nomeInstituicaoValido(r.instituicao)) { f.instituicao.focus(); throw new Error('Digite um nome válido para onde você estuda ou trabalha (pelo menos 4 letras, sem símbolos estranhos).'); } }
   return r;
 };
 const conferirNascimento = (f) => { if (f.nascimento) { const i = idadeDe(f.nascimento.value); if (i === null || i < 5 || i > 95) throw new Error('Confira a data de nascimento.'); } };

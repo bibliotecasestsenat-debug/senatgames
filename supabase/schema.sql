@@ -546,3 +546,7 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- ===== 03/12/2026: dias_de_aula_por_dia =====
 -- perfis.dias agora guarda os dias separados por vírgula (SEG,TER,QUA,QUI,SEX,SAB). Convertidos:
 -- ST → SEG,TER · QS → QUI,SEX · SEG-SEX → SEG,TER,QUA,QUI,SEX ("Todos os dias").
+
+-- ===== 03/12/2026: instituicao_obrigatoria_valida =====
+-- nome_instituicao_valido(t): só letras, números e . , - / & ( ) º ª; 4+ letras, uma vogal, nada repetido 4x seguidas.
+-- Gatilho validar_instituicao: vínculo "outro" exige instituição válida ao criar ou mudar vínculo/instituição.
