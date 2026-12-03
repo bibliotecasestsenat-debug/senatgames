@@ -403,8 +403,8 @@ details.caixa summary::before{content:'▸ ';color:var(--azul)}details.caixa[ope
 /* dias de aula em botões */
 fieldset.dias-aula{border:0;padding:0;margin:14px 0 0;min-width:0}
 fieldset.dias-aula legend{font-weight:700;padding:0;margin-bottom:8px}
-.dias-botoes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.dia{min-height:46px;border:2px solid #C9D6EA;border-radius:12px;background:#fff;font-weight:700;font-size:15px;color:var(--azul);cursor:pointer;transition:transform .1s}
+.dias-botoes{display:grid;grid-template-columns:repeat(6,minmax(0,64px));gap:6px;justify-content:start}
+.dia{min-height:44px;border:2px solid #C9D6EA;border-radius:12px;background:#fff;font-weight:700;font-size:15px;color:var(--azul);cursor:pointer;transition:transform .1s}
 .dia:active{transform:scale(.94)}
 .dia[aria-pressed=true]{background:var(--laranja);border-color:var(--laranja);color:var(--azul-escuro)}
 .dias-atalhos{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
