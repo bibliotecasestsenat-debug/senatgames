@@ -542,3 +542,7 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- ===== 03/12/2026: comentarios_publicos_autor_vazio =====
 -- autor agora vem sempre vazio (null) na view; select liberado de novo para anon/authenticated
 -- (versões antigas do site que pedem "*" voltam a funcionar).
+
+-- ===== 03/12/2026: dias_de_aula_por_dia =====
+-- perfis.dias agora guarda os dias separados por vírgula (SEG,TER,QUA,QUI,SEX,SAB). Convertidos:
+-- ST → SEG,TER · QS → QUI,SEX · SEG-SEX → SEG,TER,QUA,QUI,SEX ("Todos os dias").

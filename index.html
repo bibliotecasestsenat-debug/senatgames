@@ -399,6 +399,18 @@ details.caixa summary::before{content:'▸ ';color:var(--azul)}details.caixa[ope
 .joinha:hover{background:#EEF3FB}.joinha:active{transform:scale(.92)}
 .joinha.ativo{background:#FFE2C7;border-color:var(--laranja);box-shadow:0 0 0 2px rgba(255,140,50,.25)}
 .joinha-total{font-weight:700;color:var(--azul);font-size:14px;padding:0 4px}
+
+/* dias de aula em botões */
+fieldset.dias-aula{border:0;padding:0;margin:14px 0 0;min-width:0}
+fieldset.dias-aula legend{font-weight:700;padding:0;margin-bottom:8px}
+.dias-botoes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.dia{min-height:46px;border:2px solid #C9D6EA;border-radius:12px;background:#fff;font-weight:700;font-size:15px;color:var(--azul);cursor:pointer;transition:transform .1s}
+.dia:active{transform:scale(.94)}
+.dia[aria-pressed=true]{background:var(--laranja);border-color:var(--laranja);color:var(--azul-escuro)}
+.dias-atalhos{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.atalho-dia{min-height:34px;padding:0 12px;border:1px solid #C9D6EA;border-radius:99px;background:#F4F7FC;color:var(--azul);font-weight:600;font-size:13.5px;cursor:pointer}
+.atalho-dia:hover{background:#EEF3FB}
+.dias-texto{display:block;margin-top:6px;font-weight:600}
 </style>
 </head>
 <body>
@@ -1094,14 +1106,22 @@ const textoAno = (u) => (u.nivel && u.ano ? (u.nivel === 'medio' ? `${u.ano}ª s
 // resumo do vínculo (aparece no painel do professor e na prévia do próprio aluno)
 const textoVinculo = (u) => {
   if (!u.vinculo) return u.turma || '';
-  if (u.vinculo === 'jovem_aprendiz') return ['Aluno SEST SENAT', u.turma, TURNOS[u.turno], u.dias].filter(Boolean).join(' · ');
+  if (u.vinculo === 'jovem_aprendiz') return ['Aluno SEST SENAT', u.turma, TURNOS[u.turno], textoDias(u.dias)].filter(Boolean).join(' · ');
   if (u.vinculo === 'outra_escola') return [u.escola, textoAno(u)].filter(Boolean).join(' · ') || VINCULOS.outra_escola;
   if (u.vinculo === 'colaborador') return ['Colaborador', u.funcao].filter(Boolean).join(' · ') + (u.vinculo_ok ? '' : ' (a confirmar)');
   return u.instituicao || 'Outro';
 };
 // turno e dias da semana das turmas do Jovem Aprendiz
 const TURNOS = { MATUTINO: 'Matutino', VESPERTINO: 'Vespertino', NOTURNO: 'Noturno' };
-const DIAS = { QS: 'QS', 'SEG-SEX': 'SEG-SEX', ST: 'ST' };
+// dias de aula: guardados como "SEG,TER"; na tela aparecem por extenso
+const DIAS = { SEG: 'Segunda', TER: 'Terça', QUA: 'Quarta', QUI: 'Quinta', SEX: 'Sexta', SAB: 'Sábado' };
+const ATALHOS_DIAS = [['SEG,TER', 'Segunda e Terça'], ['QUI,SEX', 'Quinta e Sexta'], ['SEG,TER,QUA,QUI,SEX', 'Todos os dias']];
+const textoDias = (d) => {
+  const lista = Object.keys(DIAS).filter((k) => (d || '').split(',').includes(k)); if (!lista.length) return '';
+  const atalho = ATALHOS_DIAS.find(([k]) => k === lista.join(',')); if (atalho) return atalho[1];
+  if (lista.join(',') === 'SEG,TER,QUA,QUI,SEX,SAB') return 'Segunda a Sábado';
+  const nomes = lista.map((k) => DIAS[k]); return nomes.length === 1 ? nomes[0] : nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1];
+};
 // cursos da lista + o curso que EU sugeri e ainda espera o professor
 const turmasAtivas = () => (estado.turmas || []).filter((t) => t.ativa !== false || (t.pendente && sessao && t.id === sessao.perfil?.turma_id));
 // curso digitado em "Outro": vira sugestão para o professor e já fica ligado ao perfil
@@ -1141,7 +1161,11 @@ function ligarVinculo(form, p = {}) {
 <label class="campo campo-curso-novo" hidden>Nome do seu curso<input name="curso_novo" class="maiusculo" minlength="4" maxlength="60" placeholder="EX.: TÉCNICO EM TRANSPORTE"><span class="dica">O professor confere. Quando ele aprovar, o curso entra na lista e já fica no seu perfil.</span></label>`
         : `<label class="campo">Seu curso<input name="turma" class="maiusculo" required minlength="2" maxlength="60" value="${esc(mesmo ? p.turma || '' : '')}" placeholder="EX.: JOVEM APRENDIZ 2026 - TARDE"><span class="dica">O professor ainda não cadastrou a lista de cursos; escreva o seu.</span></label>`;
       cx.innerHTML += `<div class="local-grade" style="margin-top:14px"><label class="campo">Turno<select name="turno" required>${opcoes(Object.entries(TURNOS), mesmo ? p.turno : '', 'Escolha o turno')}</select></label>
-<label class="campo">Dias de aula<select name="dias" required>${opcoes(Object.entries(DIAS), mesmo ? p.dias : '', 'Escolha os dias')}</select></label></div>`;
+</div>
+<fieldset class="campo dias-aula"><legend>Dias de aula</legend><input type="hidden" name="dias" value="${esc(mesmo ? p.dias || '' : '')}">
+<div class="dias-botoes">${Object.entries(DIAS).map(([k, n]) => `<button type="button" class="dia" data-acao="dia" data-valor="${k}" aria-pressed="${(mesmo ? p.dias || '' : '').split(',').includes(k)}" aria-label="${n}">${n.slice(0, 3)}</button>`).join('')}</div>
+<div class="dias-atalhos"><span class="dica">Atalhos:</span>${ATALHOS_DIAS.map(([k, n]) => `<button type="button" class="atalho-dia" data-acao="dias-atalho" data-valor="${k}">${n}</button>`).join('')}</div>
+<span class="dica dias-texto">${esc(textoDias(mesmo ? p.dias : '') || 'Toque nos dias em que você tem aula.')}</span></fieldset>`;
     } else if (v === 'outra_escola') {
       cx.innerHTML = `<label class="campo">Nome da escola<span class="auto-escola"><input name="escola" class="maiusculo" required minlength="3" maxlength="150" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-escolas" value="${esc(mesmo ? p.escola || '' : '')}" placeholder="EX.: EEEFM NOVA CARAPINA"><ul class="lista-escolas" id="lista-escolas" role="listbox" hidden></ul></span><span class="dica dica-escola">Escreva o nome completo da escola.</span></label>
 <div class="local-grade"><label class="campo">Nível<select name="nivel" required>${opcoes(Object.entries(NIVEIS), mesmo ? p.nivel : '', 'Escolha o nível')}</select></label>
@@ -1234,7 +1258,7 @@ function ligarAutoEscola(input, ul) {
 const REDE = { M: 'municipal', E: 'estadual', F: 'federal', P: 'particular' };
 const lerVinculo = (f) => {
   const v = f.vinculo.value, r = { vinculo: v, turma_id: null, turma: null, turno: null, dias: null, escola: null, nivel: null, ano: null, nome_completo: null, funcao: null };
-  if (v === 'jovem_aprendiz') { if (f.turma_id && f.turma_id.value === '__outro') r.curso_novo = maiusculas(f.curso_novo.value); else if (f.turma_id) r.turma_id = f.turma_id.value; else r.turma = maiusculas(f.turma.value); r.turno = f.turno.value || null; r.dias = f.dias.value || null; }
+  if (v === 'jovem_aprendiz') { if (f.turma_id && f.turma_id.value === '__outro') r.curso_novo = maiusculas(f.curso_novo.value); else if (f.turma_id) r.turma_id = f.turma_id.value; else r.turma = maiusculas(f.turma.value); r.turno = f.turno.value || null; r.dias = f.dias.value || null; if (!r.dias && f.dias.closest('form')?.dataset.enviando) throw new Error('Escolha os dias em que você tem aula.'); }
   if (v === 'outra_escola') { const nome = maiusculas(f.escola.value); const achada = (f.escola._inep || []).find((e) => e[1] === nome); Object.assign(r, { escola: nome, escola_inep: achada ? achada[0] : null, nivel: f.nivel.value, ano: f.ano && f.ano.value ? +f.ano.value : null }); }
   if (v === 'colaborador') Object.assign(r, { nome_completo: maiusculas(f.nome_completo.value), funcao: maiusculas(f.funcao.value === 'outra' ? f.funcao_outra.value : f.funcao.value) });
   if (v === 'outro') r.instituicao = maiusculas(f.instituicao?.value || '') || null;
@@ -1723,7 +1747,7 @@ ${pendentes.length ? pendentes.map((x) => `<div class="linha-genero"><b>${esc(x.
     const turmas = todas.filter((t) => !t.pendente), sugeridos = todas.filter((t) => t.pendente), lista = turmas.filter((t) => t.ativa);
     const alunos = (id) => contas.filter((u) => u.turma_id === id).length;
     // conta os jovens de cada turma por turno e dias (ex.: Matutino · QS: 5)
-    const grupos = (id) => Object.entries(contas.filter((u) => u.turma_id === id).reduce((m, u) => { const k = [TURNOS[u.turno] || 'Turno?', u.dias || 'dias?'].join(' · '); m[k] = (m[k] || 0) + 1; return m; }, {})).map(([k, n]) => `<span class="selo">${esc(k)}: ${n}</span>`).join(' ');
+    const grupos = (id) => Object.entries(contas.filter((u) => u.turma_id === id).reduce((m, u) => { const k = [TURNOS[u.turno] || 'Turno?', textoDias(u.dias) || 'dias?'].join(' · '); m[k] = (m[k] || 0) + 1; return m; }, {})).map(([k, n]) => `<span class="selo">${esc(k)}: ${n}</span>`).join(' ');
     corpo = `<section class="caixa" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:20px">Cursos sugeridos pelos alunos</h2>
 ${sugeridos.length ? sugeridos.map((x) => `<div class="linha-genero"><b>${esc(x.nome)}</b><span class="muted">${alunos(x.id)} ${alunos(x.id) === 1 ? 'aluno' : 'alunos'}</span>
 <span class="acoes-genero"><button class="btn peq lar" type="button" data-acao="curso-aprovar" data-id="${esc(x.id)}">Aprovar</button>
@@ -1939,6 +1963,15 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'curso-aprovar') { await api.decidirCurso(el.dataset.id, true); avisar('Curso aprovado: já aparece na lista.'); await telaProfessor('turmas'); }
     else if (acao === 'curso-recusar') { const troca = document.getElementById('troca-curso-' + el.dataset.id)?.value; await api.decidirCurso(el.dataset.id, false, troca); avisar('Sugestão recusada. Os alunos foram para o curso escolhido.'); await telaProfessor('turmas'); }
     else if (acao === 'joinha') { await darJoinha(el); }
+    else if (acao === 'dia' || acao === 'dias-atalho') {
+      const box = el.closest('.dias-aula'), campo = box.querySelector('[name=dias]');
+      let escolhidos = acao === 'dias-atalho' ? v.split(',') : campo.value.split(',').filter(Boolean);
+      if (acao === 'dia') escolhidos = escolhidos.includes(v) ? escolhidos.filter((x) => x !== v) : [...escolhidos, v];
+      campo.value = Object.keys(DIAS).filter((k) => escolhidos.includes(k)).join(',');
+      box.querySelectorAll('.dia').forEach((b) => b.setAttribute('aria-pressed', String(escolhidos.includes(b.dataset.valor))));
+      box.querySelector('.dias-texto').textContent = textoDias(campo.value) || 'Toque nos dias em que você tem aula.';
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     else if (acao === 'turma-ativa') { await api.alterarTurma(el.dataset.id, v === '1'); await telaProfessor('turmas'); }
     else if (acao === 'turma-excluir') { await api.excluirTurma(el.dataset.id); avisar('Curso excluído.'); await telaProfessor('turmas'); }
     else if (acao === 'rel-dias') { estado.relDias = +v; telaProfessor('relatorio'); }
@@ -1951,6 +1984,7 @@ document.addEventListener('click', async (ev) => {
 
 document.addEventListener('submit', async (ev) => {
   const f = ev.target; ev.preventDefault();
+  f.dataset.enviando = '1'; setTimeout(() => { delete f.dataset.enviando; }, 0);   // lerVinculo cobra os dias só ao salvar
   const botao = f.querySelector('[type=submit]'); if (botao) botao.disabled = true;
   try {
     const senhaOk = () => {
