@@ -1161,8 +1161,11 @@ function ligarVinculo(form, p = {}) {
         const dica = cx.querySelector('.dica-escola'); if (!dica) return;
         if (!l.pais || !l.cidade) { dica.textContent = 'Escolha antes a sua cidade, logo acima, para ver as escolas sugeridas.'; return; }
         const chave = [l.pais, l.estado, l.cidade].join('|'); if (chave === ultimaCidade) return; ultimaCidade = chave;
+        // trocou de cidade: limpa a lista antiga na hora
+        form.escola._inep = []; form.escola._lista = []; dica.textContent = 'Carregando as escolas da sua cidade...';
         try {
           const [oficiais, digitadas] = await Promise.all([l.pais === 'BR' ? escolasInep(l.estado, l.cidade) : [], api.escolasDaCidade(l.pais, l.estado || '', l.cidade).catch(() => [])]);
+          if (chave !== ultimaCidade) return;   // resposta atrasada de outra cidade: ignora
           form.escola._inep = oficiais;
           const extras = digitadas.filter((n) => !oficiais.some((e) => e[1] === n));
           // lista usada pelas sugestões: nome + rede (municipal, estadual...)
@@ -1170,7 +1173,7 @@ function ligarVinculo(form, p = {}) {
           dica.textContent = oficiais.length ? `Digite parte do nome e escolha na lista oficial do INEP (${oficiais.length} escolas na sua cidade). Se a sua não aparecer, escreva o nome completo.`
             : extras.length ? `Comece a digitar: há ${extras.length === 1 ? '1 escola sugerida' : extras.length + ' escolas sugeridas'} na sua cidade. Se a sua não aparecer, escreva o nome completo.`
               : 'Escreva o nome completo da sua escola.';
-        } catch (e) { dica.textContent = 'Escreva o nome completo da escola.'; }
+        } catch (e) { if (chave === ultimaCidade) dica.textContent = 'Escreva o nome completo da escola.'; }
       };
       form.escola.addEventListener('focus', sugerir);
       ligarAutoEscola(form.escola, cx.querySelector('.lista-escolas'));
