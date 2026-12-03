@@ -446,7 +446,7 @@ fieldset.dias-aula legend{font-weight:700;padding:0;margin-bottom:8px}
 fieldset.escolher-avatar{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:10px}
 fieldset.escolher-avatar legend{font-weight:700;padding:0;margin-bottom:8px;display:flex;gap:8px;align-items:center}
 .av-topo{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
-.av-previa{width:120px;height:150px;flex:none;border-radius:16px;background:linear-gradient(#EEF3FB,#DCE6F5);display:flex;align-items:center;justify-content:center;text-align:center;padding:6px}
+.av-previa{width:140px;height:154px;flex:none;border-radius:16px;background:linear-gradient(#EEF3FB,#DCE6F5);display:flex;align-items:center;justify-content:center;text-align:center;padding:6px}
 .av-previa svg{width:100%;height:100%}
 .av-opcoes{display:flex;flex-direction:column;gap:8px;flex:1 1 220px}
 .av-linha{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -458,7 +458,7 @@ fieldset.escolher-avatar legend{font-weight:700;padding:0;margin-bottom:8px;disp
 .av-perfil{font-size:13px;color:#5A6475;display:flex;align-items:center;gap:6px}
 .av-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:330px;overflow-y:auto;padding:2px}
 .av-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border:2px solid #E3EAF5;border-radius:14px;background:#fff;cursor:pointer;text-decoration:none;color:inherit;font:inherit}
-.av-card .av-desenho{width:64px;height:80px;display:flex;align-items:center;justify-content:center}
+.av-card .av-desenho{width:76px;height:84px;display:flex;align-items:center;justify-content:center}
 .av-card .av-desenho svg,.av-card .av-desenho img{width:100%;height:100%;object-fit:contain}
 .av-card small{font-size:11.5px;line-height:1.2;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .av-card[aria-pressed=true]{border-color:var(--laranja);background:#FFF4EA}
@@ -601,76 +601,79 @@ async function prepararPersonagem(arq) {
     return new File([blob], 'personagem.png', { type: 'image/png' });
   } finally { URL.revokeObjectURL(url); }
 }
-// ===== AVATARES desenhados no site (vetor): troca gênero, pele e cabelo na hora =====
+// ===== AVATARES desenhados no site (vetor): estilo gamer, troca gênero, pele e cabelo na hora =====
 const PELES = ['#FCDCC4', '#F2C29C', '#DCA17A', '#B97B52', '#8C5A38', '#5C3922'];
-const CABELOS = ['#231A16', '#5A3825', '#A4492B', '#E2B24C'];
-const NOMES_CABELO = ['Preto', 'Castanho', 'Ruivo', 'Loiro'];
+const CABELOS = ['#2A2230', '#6B4226', '#E9B949', '#C2502E', '#7B5CD6', '#3E8EE8'];
+const NOMES_CABELO = ['Preto', 'Castanho', 'Loiro', 'Ruivo', 'Roxo', 'Azul'];
 const GENEROS_AV = { f: 'Feminino', m: 'Masculino', n: 'Neutro' };
-// os 4 avatares livres
+// os 4 avatares livres (personagens originais)
 const BASES_AV = {
-  estoquista: { nome: 'Estoquista', chapeu: 'capacete', roupa: 'colete', cor: '#FF8A3D' },
-  motorista: { nome: 'Motorista', chapeu: 'bone', roupa: 'camisa', cor: '#1F5FBF' },
-  mecanica: { nome: 'Mecânica', chapeu: 'bandana', roupa: 'macacao', cor: '#4B6584' },
-  gamer: { nome: 'Gamer', chapeu: 'fone', roupa: 'moletom', cor: '#7B4FD6' },
+  astronauta: { nome: 'Astronauta', roupa: '#F4F6FB', roupa2: '#3D7BE0', fone: '#3D7BE0', fone2: '#9CC3FF', boca: 'sorriso', sobrancelha: 'feliz' },
+  ninja: { nome: 'Ninja', roupa: '#3A3F4B', roupa2: '#2A2E37', fone: '#5B5FE0', fone2: '#9EA2FF', boca: 'nenhuma', sobrancelha: 'focado' },
+  moletom: { nome: 'Moletom', roupa: '#E255A8', roupa2: '#B83C85', fone: '#FF8CC6', fone2: '#6E6A7C', boca: 'aberta', sobrancelha: 'feliz' },
+  oculos: { nome: 'Óculos', roupa: '#2F3542', roupa2: '#232833', fone: '#3B3F4A', fone2: '#E8453C', boca: 'lado', sobrancelha: 'confiante' },
 };
-// personagem de cada jogo: o acessório vem do gênero do jogo e a cor, do próprio jogo
-const TEMA_GENERO = { 'Logística': 'capacete', 'Construção': 'capacete', 'Corrida': 'piloto', 'Ação': 'faixa', 'Luta': 'faixa', 'Esporte': 'faixa', 'Aventura': 'explorador', 'Plataforma': 'bone', 'Simulação': 'bone', 'Terror': 'capuz', 'Nave e tiro': 'espacial', 'Quiz': 'oculos', 'Matemática': 'oculos', 'Educativo': 'oculos', 'Quebra-cabeça': 'oculos', 'Labirinto': 'oculos', 'Memória': 'oculos', 'Música e ritmo': 'fone', 'Arcade': 'fone', 'RPG': 'mago', 'Estratégia': 'coroa', 'Defesa de torre': 'coroa' };
-const CORES_JOGO = ['#E85D75', '#2E9E6B', '#2F7DE1', '#F2A93B', '#8E5BD9', '#1FA3A3', '#D9622B', '#5468D4'];
-const tipoJogoAv = (j) => `g:${j.genero}:${String(j.id || j.jogo_id).slice(0, 8)}:${((j.nome || 'J').match(/[\p{L}\p{N}]/u) || ['J'])[0]}`;
-// código do avatar: "estoquista|f|2|0" ou "g:Gênero:id:Letra|f|2|0"; um link (http/data) é a imagem enviada pelo criador
+// código do avatar: "moletom|f|2|0" (tipo|gênero|pele|cabelo); um link (http/data) é a imagem enviada pelo criador do jogo
 const lerCodigoAvatar = (cod) => {
   if (!cod || /^(https?:|data:|blob:)/.test(cod)) return null;
   const [tipo, g = 'n', pl = '2', cb = '0'] = String(cod).split('|');
-  const base = { genero: GENEROS_AV[g] ? g : 'n', pele: Math.min(5, Math.max(0, +pl || 0)), cabelo: Math.min(3, Math.max(0, +cb || 0)) };
-  if (tipo.startsWith('g:')) {
-    const [, gen, idc = '', letra = 'J'] = tipo.split(':'); let h = 0; for (const ch of idc) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return { ...base, chapeu: TEMA_GENERO[gen] || 'bone', roupa: 'jogo', cor: CORES_JOGO[h % CORES_JOGO.length], letra: letra.toUpperCase() };
-  }
-  return BASES_AV[tipo] ? { ...base, ...BASES_AV[tipo] } : null;
+  return BASES_AV[tipo] ? { tipo, ...BASES_AV[tipo], genero: GENEROS_AV[g] ? g : 'n', pele: Math.min(5, Math.max(0, +pl || 0)), cabelo: Math.min(5, Math.max(0, +cb || 0)) } : null;
 };
+let avSeq = 0;
 function svgAvatar(a, soCabeca) {
-  const O = '#1E2A44', pele = PELES[a.pele], cab = CABELOS[a.cabelo], cor = a.cor;
-  const t = (d, f) => `<path d="${d}" fill="${f}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>`;
-  const c3 = `stroke="${O}" stroke-width="3"`;
-  let s = '';
-  if (a.chapeu === 'capuz') s += `<circle cx="60" cy="54" r="40" fill="${cor}" ${c3}/>`;
-  // cabelo de trás (comprido no feminino, médio no neutro)
-  if (a.genero === 'f') s += t('M28 52 Q26 20 60 19 Q94 20 92 52 L95 104 Q60 114 25 104 Z', cab);
-  else if (a.genero === 'n') s += t('M29 54 Q27 20 60 19 Q93 20 91 54 L92 82 Q60 90 28 82 Z', cab);
-  // pescoço e roupa
-  s += `<rect x="52" y="76" width="16" height="20" fill="${pele}" ${c3}/>`;
-  s += t('M24 152 Q24 100 60 95 Q96 100 96 152 Z', a.roupa === 'colete' ? '#7D8799' : cor);
-  if (a.roupa === 'colete') s += t('M28 152 Q28 104 50 98 L52 152 Z', cor) + t('M92 152 Q92 104 70 98 L68 152 Z', cor) + '<rect x="30" y="122" width="21" height="5" fill="#F4F6FA"/><rect x="69" y="122" width="21" height="5" fill="#F4F6FA"/>';
-  if (a.roupa === 'camisa') s += t('M50 97 L60 110 L70 97 Z', '#fff') + `<rect x="68" y="116" width="12" height="10" rx="2" fill="#F7C948" stroke="${O}" stroke-width="2"/>`;
-  if (a.roupa === 'macacao') s += '<rect x="40" y="96" width="7" height="30" fill="#2F3E55"/><rect x="73" y="96" width="7" height="30" fill="#2F3E55"/>' + t('M38 124 H82 V152 H38 Z', '#2F3E55') + '<path d="M54 134 l10 10 M62 132 a4 4 0 1 0 4 4" stroke="#F7C948" stroke-width="3" fill="none" stroke-linecap="round"/>';
-  if (a.roupa === 'moletom') s += '<path d="M54 100 V116 M66 100 V116" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>' + t('M42 128 H78 L74 146 H46 Z', 'rgba(0,0,0,.18)');
-  if (a.roupa === 'jogo') s += `<circle cx="60" cy="126" r="11" fill="#fff" stroke="${O}" stroke-width="2.5"/><text x="60" y="131" text-anchor="middle" font-size="14" font-weight="900" font-family="system-ui,sans-serif" fill="${cor}">${esc(a.letra)}</text>`;
-  // orelhas, cabeça e cabelo da frente
-  s += `<circle cx="31" cy="57" r="6" fill="${pele}" ${c3}/><circle cx="89" cy="57" r="6" fill="${pele}" ${c3}/><circle cx="60" cy="52" r="30" fill="${pele}" ${c3}/>`;
-  s += a.genero === 'm' ? t('M31 49 Q30 21 60 21 Q90 21 89 49 Q80 35 64 37 Q48 31 31 49 Z', cab)
-    : a.genero === 'f' ? t('M31 52 Q30 20 60 20 Q90 20 89 52 Q78 33 60 35 Q42 33 31 52 Z', cab)
-      : t('M31 50 Q32 20 60 20 Q90 21 89 51 Q72 40 54 30 Q46 43 31 50 Z', cab);
-  // rosto
-  s += `<ellipse cx="49" cy="56" rx="3.4" ry="4.4" fill="${O}"/><ellipse cx="71" cy="56" rx="3.4" ry="4.4" fill="${O}"/><circle cx="50.3" cy="54.3" r="1.2" fill="#fff"/><circle cx="72.3" cy="54.3" r="1.2" fill="#fff"/>`;
-  s += '<circle cx="42" cy="65" r="4.5" fill="#FF6B6B" opacity=".3"/><circle cx="78" cy="65" r="4.5" fill="#FF6B6B" opacity=".3"/>';
-  s += `<path d="M53 68 Q60 74 67 68" fill="none" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>`;
-  if (a.roupa === 'macacao') s += '<ellipse cx="75" cy="68" rx="4" ry="2" fill="#2B2B2B" opacity=".3"/>';
-  if (a.chapeu === 'oculos') s += `<g fill="none" stroke="${O}" stroke-width="2.5"><circle cx="49" cy="56" r="8"/><circle cx="71" cy="56" r="8"/><path d="M57 56 H63"/></g>`;
-  const chapeus = {
-    capacete: t('M27 45 Q28 13 60 13 Q92 13 93 45 Z', '#F7C948') + `<rect x="21" y="41" width="78" height="8" rx="4" fill="#F7C948" ${c3}/><path d="M60 15 V41" stroke="${O}" stroke-width="2"/>`,
-    bone: t('M30 44 Q30 15 60 15 Q90 15 90 44 Z', cor) + t('M60 44 Q86 37 105 45 Q86 52 60 48 Z', cor) + `<circle cx="60" cy="15" r="3" fill="${O}"/>`,
-    bandana: t('M29 42 Q60 30 91 42 L91 49 Q60 38 29 49 Z', '#D63B3B') + t('M89 42 L101 36 L99 47 Z', '#D63B3B'),
-    fone: `<path d="M27 56 Q27 14 60 14 Q93 14 93 56" fill="none" stroke="${O}" stroke-width="8" stroke-linecap="round"/><path d="M27 56 Q27 14 60 14 Q93 14 93 56" fill="none" stroke="${cor}" stroke-width="3.5" stroke-linecap="round"/><rect x="18" y="46" width="14" height="22" rx="6" fill="${cor}" ${c3}/><rect x="88" y="46" width="14" height="22" rx="6" fill="${cor}" ${c3}/>`,
-    piloto: t('M25 70 L25 46 Q25 11 60 11 Q95 11 95 46 L95 70 L87 70 L87 47 Q60 37 33 47 L33 70 Z', cor) + '<path d="M60 12 V38" stroke="#fff" stroke-width="5"/>',
-    faixa: `<rect x="29" y="35" width="62" height="8" rx="3" fill="${cor}" ${c3}/>` + t('M90 37 L104 30 L102 41 Z', cor) + t('M90 41 L103 48 L98 38 Z', cor),
-    explorador: `<ellipse cx="60" cy="38" rx="44" ry="8" fill="#B07A3E" ${c3}/>` + t('M38 38 Q40 13 60 13 Q80 13 82 38 Z', '#C58B4A') + `<rect x="39" y="29" width="42" height="6" fill="${cor}"/>`,
-    capuz: `<path d="M30 74 Q22 18 60 16 Q98 18 90 74" fill="none" stroke="${cor}" stroke-width="9" stroke-linecap="round"/>`,
-    espacial: `<path d="M29 44 Q60 18 91 44" fill="none" stroke="${cor}" stroke-width="6" stroke-linecap="round"/><path d="M60 24 V8" stroke="${O}" stroke-width="3"/><circle cx="60" cy="7" r="5" fill="#FF5A5F" stroke="${O}" stroke-width="2.5"/>`,
-    mago: t('M26 42 L62 0 L94 42 Z', cor) + `<ellipse cx="60" cy="42" rx="38" ry="6" fill="${cor}" ${c3}/><path d="M60 18 l2.5 5 5.5 .8 -4 3.9 .9 5.5 -4.9-2.6 -4.9 2.6 .9-5.5 -4-3.9 5.5-.8z" fill="#F7C948"/>`,
-    coroa: t('M36 34 L36 14 L46 24 L60 10 L74 24 L84 14 L84 34 Z', '#F7C948') + '<circle cx="60" cy="27" r="3" fill="#E85D75"/>',
-  };
-  s += chapeus[a.chapeu] || '';
-  return `<svg viewBox="${soCabeca ? '12 0 96 96' : '0 -4 120 158'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${s}</svg>`;
+  const O = '#2A2540', P = PELES[a.pele], C = CABELOS[a.cabelo], id = 'av' + (++avSeq);
+  const L = `stroke="${O}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+  const t = (d, f) => `<path d="${d}" fill="${f}" ${L}/>`;
+  const astro = a.tipo === 'astronauta', ninja = a.tipo === 'ninja';
+  const cabeloTras = { f: 'M48 92 Q44 40 100 38 Q156 40 152 92 L157 142 Q100 154 43 142 Z', n: 'M50 96 Q46 40 100 38 Q154 40 150 96 L151 120 Q100 128 49 120 Z', m: '' }[a.genero];
+  const cabeloFrente = {
+    m: 'M50 88 Q47 46 80 40 L74 26 L95 35 L100 18 L113 35 L132 25 L125 43 Q153 50 150 88 Q140 66 120 66 Q123 56 113 50 Q106 64 86 62 Q87 55 81 52 Q66 66 50 88 Z',
+    f: 'M50 94 Q46 42 100 40 Q154 42 150 94 Q145 72 130 62 Q113 74 86 67 Q70 64 61 76 Q54 82 50 94 Z',
+    n: 'M50 90 Q48 42 100 40 Q152 42 150 90 Q137 67 100 65 Q63 67 50 90 Z',
+  }[a.genero];
+  let s = '<ellipse cx="100" cy="211" rx="62" ry="8" fill="rgba(42,37,64,.14)"/>';
+  // capuz atrás da cabeça (moletom e óculos)
+  if (a.tipo === 'moletom' || a.tipo === 'oculos') s += t('M38 128 Q28 38 100 32 Q172 38 162 128 Z', a.roupa2);
+  if (!astro && !ninja && cabeloTras) s += t(cabeloTras, C);
+  if (ninja && a.genero === 'f') s += t('M120 46 Q146 16 170 30 Q152 38 146 58 Z', C);   // rabo de cavalo saindo do capuz
+  // corpo sentado: tronco, pernas cruzadas, mãos e controle
+  s += t('M54 206 Q50 156 100 146 Q150 156 146 206 Z', a.roupa);
+  if (astro) s += `<rect x="82" y="156" width="36" height="14" rx="5" fill="${a.roupa2}" ${L}/><circle cx="91" cy="163" r="2.5" fill="#fff"/><circle cx="100" cy="163" r="2.5" fill="#FFD25A"/>`;
+  if (ninja) s += `<path d="M58 176 H142" stroke="${a.roupa2}" stroke-width="9"/><path d="M78 150 L100 172 L122 150" fill="none" stroke="${a.roupa2}" stroke-width="5"/>`;
+  if (a.tipo === 'moletom' || a.tipo === 'oculos') s += `<path d="M90 152 V170 M110 152 V170" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="90" cy="172" r="3" fill="#fff"/><circle cx="110" cy="172" r="3" fill="#fff"/>`;
+  s += t('M44 208 Q48 188 78 188 Q100 197 122 188 Q152 188 156 208 Z', astro ? '#DCE3F0' : a.roupa2);
+  s += t('M72 174 Q72 166 82 166 H118 Q128 166 128 174 L131 186 Q132 193 124 193 Q116 193 112 186 H88 Q84 193 76 193 Q68 193 69 186 Z', '#F4F4F8');
+  s += `<path d="M82 176 h8 M86 172 v8" stroke="${O}" stroke-width="3"/><circle cx="113" cy="174" r="2.8" fill="#E8453C"/><circle cx="119" cy="179" r="2.8" fill="#3D7BE0"/>`;
+  s += `<circle cx="71" cy="182" r="10" fill="${P}" ${L}/><circle cx="129" cy="182" r="10" fill="${P}" ${L}/>`;
+  // cabeça
+  if (astro) {
+    s += `<circle cx="100" cy="90" r="64" fill="#F4F6FB" ${L}/><rect x="70" y="140" width="60" height="12" rx="6" fill="#9CC3FF" ${L}/>`;
+    s += `<clipPath id="${id}"><ellipse cx="100" cy="96" rx="47" ry="41"/></clipPath><ellipse cx="100" cy="96" rx="47" ry="41" fill="${P}"/>`;
+    s += `<g clip-path="url(#${id})">${t(cabeloFrente, C)}</g>`;
+  } else if (ninja) {
+    s += `<ellipse cx="100" cy="92" rx="54" ry="50" fill="${a.roupa}" ${L}/><rect x="56" y="80" width="88" height="32" rx="16" fill="${P}" ${L}/>`;
+  } else {
+    s += `<ellipse cx="100" cy="92" rx="50" ry="46" fill="${P}" ${L}/>` + t(cabeloFrente, C);
+  }
+  // rosto: olhos grandes com brilho, sobrancelhas, bochechas e boca
+  const olho = (x) => `<ellipse cx="${x}" cy="98" rx="7" ry="8.5" fill="${O}"/><circle cx="${x + 2.6}" cy="94.5" r="2.7" fill="#fff"/><circle cx="${x - 2}" cy="101.5" r="1.3" fill="#fff"/>`;
+  s += olho(82) + olho(118);
+  if (a.genero === 'f') s += `<path d="M75 92 l-6 -4 M125 92 l6 -4" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`;
+  const sob = { feliz: 'M73 84 Q82 79 90 84 M110 84 Q118 79 127 84', focado: 'M72 83 L90 89 M128 83 L110 89', confiante: 'M73 83 Q82 81 90 85 M110 82 Q119 76 128 80' }[a.sobrancelha];
+  s += `<path d="${sob}" fill="none" stroke="${O}" stroke-width="3.5" stroke-linecap="round"/>`;
+  if (!ninja) s += '<ellipse cx="69" cy="111" rx="7" ry="4.5" fill="#FF7A9A" opacity=".45"/><ellipse cx="131" cy="111" rx="7" ry="4.5" fill="#FF7A9A" opacity=".45"/>';
+  if (a.boca === 'aberta') s += `<path d="M88 112 Q100 130 112 112 Z" fill="#7A2E3A" ${L}/><path d="M94 120 Q100 125 106 120 Q100 117 94 120 Z" fill="#FF7A8A"/>`;
+  if (a.boca === 'sorriso') s += `<path d="M90 113 Q100 122 110 113" fill="none" ${L}/>`;
+  if (a.boca === 'lado') s += `<path d="M91 117 Q104 121 112 110" fill="none" ${L}/>`;
+  if (a.tipo === 'oculos') s += `<rect x="68" y="85" width="28" height="24" rx="8" fill="rgba(190,232,255,.5)" ${L}/><rect x="104" y="85" width="28" height="24" rx="8" fill="rgba(190,232,255,.5)" ${L}/><path d="M96 95 H104" stroke="${O}" stroke-width="4"/><path d="M73 91 l8 -3 M109 91 l8 -3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`;
+  if (ninja) s += t('M48 74 Q100 58 152 74 L152 87 Q100 72 48 87 Z', '#E0413A') + t('M149 76 Q170 69 179 56 Q178 77 162 85 Z', '#E0413A') + t('M149 83 Q172 87 184 80 Q174 98 156 91 Z', '#E0413A');
+  if (astro) s += `<ellipse cx="100" cy="96" rx="47" ry="41" fill="rgba(170,215,255,.22)" ${L}/><path d="M66 76 Q74 64 90 60" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/>`;
+  // fone com microfone
+  const [x1, x2, topo] = astro ? [40, 160, 20] : [47, 153, 30];
+  s += `<path d="M${x1} 96 Q${x1 - 2} ${topo} 100 ${topo - 2} Q${x2 + 2} ${topo} ${x2} 96" fill="none" stroke="${O}" stroke-width="13" stroke-linecap="round"/><path d="M${x1} 96 Q${x1 - 2} ${topo} 100 ${topo - 2} Q${x2 + 2} ${topo} ${x2} 96" fill="none" stroke="${a.fone}" stroke-width="6.5" stroke-linecap="round"/>`;
+  s += `<rect x="${x1 - 13}" y="82" width="22" height="36" rx="10" fill="${a.fone}" ${L}/><rect x="${x1 - 8}" y="89" width="11" height="22" rx="5" fill="${a.fone2}"/><rect x="${x2 - 9}" y="82" width="22" height="36" rx="10" fill="${a.fone}" ${L}/><rect x="${x2 - 3}" y="89" width="11" height="22" rx="5" fill="${a.fone2}"/>`;
+  s += `<path d="M${x1 - 1} 116 Q${x1 + 8} 134 78 130" fill="none" ${L}/><rect x="76" y="125" width="13" height="9" rx="4.5" fill="${a.fone2}" ${L}/>`;
+  return `<svg viewBox="${soCabeca ? '26 8 148 148' : '0 0 200 220'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${s}</svg>`;
 }
 // avatar no perfil, nos cartões e nos comentários: SÓ A CABEÇA
 const avatarImg = (cod, nome, cls = '') => {
@@ -694,8 +697,8 @@ const htmlEscolherAvatar = (p = {}) => `<fieldset class="escolher-avatar">
 <div class="av-linha"><span class="av-rotulo">Cabelo</span>${CABELOS.map((c, i) => `<button type="button" class="av-cor" style="background:${c}" data-acao="av-cabelo" data-valor="${i}" aria-label="Cabelo ${NOMES_CABELO[i]}"></button>`).join('')}</div>
 <span class="av-perfil">No perfil aparece só a cabeça: <span class="av-cabeca"></span></span>
 </div></div>
-<div class="av-grade">${Object.entries(BASES_AV).map(([k, b]) => `<button type="button" class="av-card" data-acao="av-base" data-valor="${k}" data-tipo="${k}"><span class="av-desenho"></span><small>${b.nome}</small><span class="av-livre">livre</span></button>`).join('')}<span class="av-carregando dica">Carregando personagens dos jogos...</span></div>
-<span class="dica">Personagens dos jogos: jogue 1 minuto e avalie o jogo para desbloquear. Um personagem novo aparece a cada jogo publicado.</span>
+<div class="av-grade">${Object.entries(BASES_AV).map(([k, b]) => `<button type="button" class="av-card" data-acao="av-base" data-valor="${k}" data-tipo="${k}"><span class="av-desenho"></span><small>${b.nome}</small><span class="av-livre">livre</span></button>`).join('')}<span class="av-carregando dica"></span></div>
+<span class="dica">Quando um criador envia o personagem do jogo, ele aparece aqui trancado: jogue 1 minuto e avalie o jogo para desbloquear.</span>
 </fieldset>`;
 // desenha prévia, cabeça e cartões com o gênero/pele/cabelo escolhidos
 function desenharEscolhaAvatar(box) {
@@ -716,7 +719,7 @@ async function ligarEscolherAvatar(box, comLink) {
   let jogos = []; try { jogos = await api.avataresDosJogos(); } catch (e) { /* sem internet */ }
   const fim = box.querySelector('.av-carregando'); if (!fim) return;
   fim.outerHTML = jogos.map((j) => {
-    const tipo = tipoJogoAv(j), img = j.personagem_url ? ` data-img="${esc(j.personagem_url)}"` : '';
+    const tipo = '', img = ` data-img="${esc(j.personagem_url)}"`;
     if (j.desbloqueado) return `<button type="button" class="av-card" data-acao="av-jogo" data-valor="${esc(j.jogo_id)}" data-tipo="${esc(tipo)}"${img}><span class="av-desenho"></span><small>${esc(j.nome)}</small></button>`;
     const falta = j.segundos >= SEGUNDOS_PARA_AVALIAR ? 'Falta avaliar' : 'Jogue 1 min e avalie';
     const dentro = `<span class="av-desenho"></span><span class="cadeado">🔒</span><small>${esc(j.nome)}</small><span class="av-falta">${falta}</span>`;
@@ -731,7 +734,7 @@ const lerAvatar = (f) => {
 };
 // mesmo cálculo do banco (avatar_de) para o meu próprio perfil
 const codigoAvatarPerfil = (p, jogos = []) => {
-  if (p.avatar_jogo) { const j = jogos.find((x) => x.jogo_id === p.avatar_jogo); if (j) return j.personagem_url || `${tipoJogoAv(j)}|${gpcDe(p)}`; }
+  if (p.avatar_jogo) { const j = jogos.find((x) => x.jogo_id === p.avatar_jogo); if (j && j.personagem_url) return j.personagem_url; }
   return p.avatar_base ? `${p.avatar_base}|${gpcDe(p)}` : null;
 };
 function lerArquivo(f, comoUrl) {
@@ -864,7 +867,7 @@ function criarModoTeste() {
     return { ...j, jogadas: j.jogadas || 0, classificacao: j.classificacao || 'L', descritores: j.descritores || [], votos: vs.length, media, votos_semana: semana.length, media_semana: mediaS, reacoes: reac, autor: autorDe(j.dono)?.nome_criador || '—',
       pode_jogar: pode, url: pode ? j.url : null, html: pode ? j.html : null, autor_avatar: avatarLocal(j.dono) };
   };
-  const avatarLocal = (uid) => { const u = db.usuarios.find((x) => x.id === uid); if (!u) return null; const g = u.avatar_jogo && db.jogos.find((x) => x.id === u.avatar_jogo && x.situacao === 'publicado'); return g ? g.personagem_url || `${tipoJogoAv(g)}|${gpcDe(u)}` : u.avatar_base ? `${u.avatar_base}|${gpcDe(u)}` : null; };
+  const avatarLocal = (uid) => { const u = db.usuarios.find((x) => x.id === uid); if (!u) return null; const g = u.avatar_jogo && db.jogos.find((x) => x.id === u.avatar_jogo && x.situacao === 'publicado'); return g && g.personagem_url ? g.personagem_url : u.avatar_base ? `${u.avatar_base}|${gpcDe(u)}` : null; };
   const pegaJogo = (id) => db.jogos.find((j) => j.id === id);
   const exigirLogin = () => { const u = eu(); if (!u) throw new Error('Entre na sua conta primeiro.'); if (u.bloqueado) throw new Error('Sua conta está bloqueada. Fale com o professor.'); return u; };
   return {
@@ -1042,7 +1045,7 @@ function criarModoTeste() {
     async pulsoJogada(id) { const u = eu(); if (!u) return null; db.tempo = db.tempo || {}; const k = id + '|' + u.id, r = db.tempo[k] || (db.tempo[k] = { s: 0, t: Date.now() }); const d = (Date.now() - r.t) / 1000; if (d <= 20) r.s += Math.floor(d); r.t = Date.now(); salvar(); return r.s; },
     async avataresDosJogos() {
       const u = exigirLogin();
-      return db.jogos.filter((j) => j.situacao === 'publicado').map((j) => { const seg = ((db.tempo || {})[j.id + '|' + u.id] || {}).s || 0, avaliou = !!(db.votos[j.id] || {})['conta:' + u.id];
+      return db.jogos.filter((j) => j.situacao === 'publicado' && j.personagem_url).map((j) => { const seg = ((db.tempo || {})[j.id + '|' + u.id] || {}).s || 0, avaliou = !!(db.votos[j.id] || {})['conta:' + u.id];
         return { jogo_id: j.id, nome: j.nome, genero: j.genero, personagem_url: j.personagem_url || null, segundos: seg, avaliou, desbloqueado: j.dono === u.id || (seg >= SEGUNDOS_PARA_AVALIAR && avaliou) }; })
         .sort((x, y) => y.desbloqueado - x.desbloqueado || x.nome.localeCompare(y.nome));
     },
@@ -1581,7 +1584,7 @@ async function telaJogo(id) {
 <h1 class="it" style="font-size:38px;line-height:1.1">${esc(j.nome)}</h1>
 ${j.atualizado_em ? `<div class="aviso-atualizado"><b>✨ Atualizado em ${dataCurta(j.atualizado_em)}</b>${j.novidades ? `<span>${esc(j.novidades)}</span>` : '<span>O criador melhorou este jogo.</span>'}</div>` : ''}
 <p style="margin:0" class="muted por-autor">${j.autor_avatar ? avatarImg(j.autor_avatar, j.autor, 'mini') : ''}por <b>${esc(j.autor)}</b>${j.equipe ? ` · equipe: ${esc(j.equipe)}` : ''}</p></div>
-${(!j.situacao || j.situacao === 'publicado') ? `<div class="caixa personagem-caixa" id="personagem-box" data-jogo="${esc(j.id)}" data-dono="${meu ? '1' : ''}"><span class="personagem-desenho">${avatarCorpo(j.personagem_url || `${tipoJogoAv(j)}|${gpcDe(sessao?.perfil || {})}`)}</span><div class="personagem-info"><b>Personagem do jogo</b><span class="personagem-msg">Jogue 1 minuto e avalie para ganhar como avatar.</span></div></div>` : ''}
+${j.personagem_url && (!j.situacao || j.situacao === 'publicado') ? `<div class="caixa personagem-caixa" id="personagem-box" data-jogo="${esc(j.id)}" data-dono="${meu ? '1' : ''}"><span class="personagem-desenho">${avatarCorpo(j.personagem_url)}</span><div class="personagem-info"><b>Personagem do jogo</b><span class="personagem-msg">Jogue 1 minuto e avalie para ganhar como avatar.</span></div></div>` : ''}
 <div class="caixa classe-caixa">${seloClasse(j.classificacao, 'grande')}<div><b>${textoClasse(j.classificacao)}</b>${(j.descritores || []).length ? `<span>Contém: ${(j.descritores || []).map(esc).join(', ')}</span>` : ''}${j.classificacao_ok ? '' : '<small>Indicada pelo criador; o professor ainda vai conferir.</small>'}</div></div>
 <div class="caixa" style="padding:16px"><h2 style="font-size:17px">Como jogar</h2><p style="margin:6px 0 0">${esc(j.como_jogar)}</p></div>
 <div class="caixa" style="padding:16px;display:flex;flex-direction:column;gap:10px">

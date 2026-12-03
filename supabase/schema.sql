@@ -560,3 +560,7 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- avatar_desbloqueado(jogo, usuario): criador do jogo, ou jogou 60 s E avaliou. avatares_dos_jogos(): todos os jogos publicados.
 -- usar_avatar() usa a mesma regra; avatar_de() devolve o link da imagem do criador ou o código do desenho
 -- ("estoquista|f|2|0" ou "g:Gênero:id8:Letra|f|2|0"). Avatar é obrigatório no cadastro (pop-up).
+
+-- ===== 03/12/2026: avatares_gamer_novos =====
+-- avatar_base agora: astronauta|ninja|moletom|oculos (os antigos foram convertidos); avatar_cabelo 0-5 (6 cores).
+-- Só jogos com personagem ENVIADO pelo criador (personagem_url) aparecem como avatar (trancado até jogar 1 min e avaliar).
