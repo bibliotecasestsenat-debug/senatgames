@@ -995,6 +995,13 @@ function traduzErro(m) {
   if (/same as the old|different from the old/i.test(m)) return 'A nova senha precisa ser diferente da anterior.';
   if (/weak|pwned|leaked/i.test(m)) return 'Essa senha é fácil de adivinhar. Escolha outra, misturando letras e números.';
   if (/invalid.*email|email.*invalid/i.test(m)) return 'Esse e-mail não parece válido. Confira se está escrito certo.';
+  // limites de tamanho dos campos do jogo
+  if (/como_jogar_check/i.test(m)) return 'O "Como jogar" precisa ter de 10 a 200 letras.';
+  if (/novidades/i.test(m) && /check/i.test(m)) return 'O "O que mudou" pode ter no máximo 200 letras.';
+  if (/jogos_nome.*check/i.test(m)) return 'O nome do jogo está muito curto ou muito longo.';
+  if (/equipe/i.test(m) && /check/i.test(m)) return 'O campo "Equipe" está muito longo.';
+  // versão antiga do site aberta no navegador
+  if (/permission denied/i.test(m)) return 'O site foi atualizado. Recarregue a página e tente de novo.';
   return m;
 }
 
@@ -1644,7 +1651,7 @@ async function telaEnviar(id) {
 <label class="campo campo-genero-outro" hidden>Qual gênero?<input name="genero_outro" maxlength="30" placeholder="Ex.: Pescaria"><span class="dica">O professor decide se ele entra na lista do site. Até lá, o jogo aparece em "Todos".</span></label>
 <label class="campo">Tela<select name="tela">${TELAS.map((x) => `<option value="${x}"${x === j?.tela ? ' selected' : ''}>${x === 'Celular' ? 'Celular (vertical)' : x === 'Computador' ? 'Computador (horizontal)' : 'Os dois'}</option>`).join('')}</select></label>
 <label class="campo">Equipe (opcional)<input name="equipe" maxlength="120" placeholder="Nomes de criador dos colegas" value="${esc(j?.equipe || '')}"></label></div>
-<label class="campo">Como jogar (objetivo e controles)<textarea name="como_jogar" rows="2" required minlength="10" maxlength="200">${esc(j?.como_jogar || '')}</textarea></label>
+<label class="campo">Como jogar (objetivo e controles)<textarea name="como_jogar" rows="2" required minlength="10" maxlength="200" data-contar="200">${esc(j?.como_jogar || '')}</textarea><span class="dica contador" aria-live="polite"></span></label>
 ${j ? `<label class="campo">O que mudou nesta versão? (opcional)<input name="novidades" maxlength="200" value="${esc(j.novidades || '')}" placeholder="Ex.: nova fase, mais música, correção no pulo"><span class="dica">Aparece para os jogadores com o selo "Atualizado".</span></label>` : ''}
 </section>
 <section class="caixa" style="display:flex;flex-direction:column;gap:12px" id="classe-envio"><h2 style="font-size:20px">Classificação indicativa</h2>
@@ -1823,7 +1830,7 @@ async function desenharRota(mesmaPagina) {
       telaEntrar();
     }
     else if (pag === 'painel' || pag === 'perfil') await telaPainel();
-    else if (pag === 'enviar') await telaEnviar(arg);
+    else if (pag === 'enviar') { await telaEnviar(arg); document.querySelectorAll('[data-contar]').forEach(contarLetras); }
     else if (pag === 'professor') await telaProfessor(arg || 'fila');
     else if (pag === 'regras') telaRegras();
     else await telaInicio();
@@ -2111,6 +2118,9 @@ document.addEventListener('change', async (e) => {
     msg.textContent = 'Assim vai aparecer na vitrine. Para trocar, toque na imagem.';
   } catch (err) { avisar(err.message, true); e.target.value = ''; }
 });
+// contador de letras (ex.: "Como jogar" 35/200)
+const contarLetras = (el) => { const d = el.parentElement.querySelector('.contador'); if (!d) return; const n = [...el.value.trim()].length, max = +el.dataset.contar; d.textContent = `${n}/${max} letras${n < 10 ? ' · mínimo 10' : ''}`; d.style.color = n < 10 || n > max ? '#B3261E' : ''; };
+document.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.contar) contarLetras(e.target); });
 // curso "Outro": mostra o campo para escrever o curso
 document.addEventListener('change', (e) => {
   if (e.target.name !== 'turma_id' || !e.target.form) return;
@@ -2129,6 +2139,8 @@ async function enviarJogo(f) {
   if (descritores.includes('Nudez ou sexo')) throw new Error('Jogos com nudez ou conteúdo sexual não são permitidos no Senat Games.');
   let genero = f.genero.value;
   if (genero === '__outro') { const sug = (f.genero_outro.value || '').trim(); if (sug.length < 2) throw new Error('Escreva o gênero que você quer sugerir.'); genero = await api.sugerirGenero(sug); if (!GENEROS.includes(genero)) avisar(`Gênero "${genero}" enviado para o professor aprovar.`); }
+  const tam = [...f.como_jogar.value.trim()].length;
+  if (tam < 10 || tam > 200) { f.como_jogar.focus(); throw new Error(`O "Como jogar" precisa ter de 10 a 200 letras (agora tem ${tam}).`); }
   const dados = { tipo, nome: maiusculas(f.nome.value), genero, novidades: f.novidades ? f.novidades.value.trim() || null : undefined, tela: f.tela.value, como_jogar: f.como_jogar.value.trim(), equipe: f.equipe.value.trim(), classificacao: classeDasRespostas(descritores), descritores };
   if (tipo === 'link') {
     dados.url = f.url.value.trim().replace(/\/$/, '');

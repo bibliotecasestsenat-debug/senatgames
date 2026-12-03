@@ -538,3 +538,7 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- ===== 03/12/2026: curso_sugerido_pelo_aluno =====
 -- turmas.pendente e turmas.sugerido_por. sugerir_curso(p_nome) cria o curso pendente e devolve o id (o aluno já fica ligado).
 -- decidir_curso(p_id, p_aprovar, p_trocar_por): professor aprova (entra na lista) ou recusa e troca os alunos de curso.
+
+-- ===== 03/12/2026: comentarios_publicos_autor_vazio =====
+-- autor agora vem sempre vazio (null) na view; select liberado de novo para anon/authenticated
+-- (versões antigas do site que pedem "*" voltam a funcionar).
