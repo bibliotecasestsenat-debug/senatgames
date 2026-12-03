@@ -529,3 +529,12 @@ grant execute on function public.minha_nota(uuid) to authenticated;
 -- ===== 02/12/2026: turmas_viram_cursos =====
 -- A tabela turmas agora guarda os CURSOS do Jovem Aprendiz (7 cursos técnicos e de assistente); sem sala.
 -- perfis.turno aceita também NOTURNO. Quem tinha escolhido turma antiga volta a escolher o curso no pop-up.
+
+-- ===== 03/12/2026: joinhas_nos_comentarios + comentarios_publicos_flag_meu =====
+-- comentario_joinhas(comentario_id, usuario, nivel 1..3): cada pessoa dá 1, 2 ou 3 joinhas (troca ou tira) via reagir_comentario().
+-- Não pode reagir ao próprio comentário. comentarios_publicos ganha joinhas (soma), reacoes (pessoas) e meu;
+-- a coluna autor fica sem permissão para anon/authenticated (só colunas públicas são liberadas).
+
+-- ===== 03/12/2026: curso_sugerido_pelo_aluno =====
+-- turmas.pendente e turmas.sugerido_por. sugerir_curso(p_nome) cria o curso pendente e devolve o id (o aluno já fica ligado).
+-- decidir_curso(p_id, p_aprovar, p_trocar_por): professor aprova (entra na lista) ou recusa e troca os alunos de curso.

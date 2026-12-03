@@ -374,7 +374,7 @@ footer.rodape{background:var(--azul-escuro);border-top:3px solid var(--laranja)}
 .aviso-atualizado{display:flex;flex-direction:column;gap:2px;background:#E9F6EC;border:1px solid #B9DFC2;border-radius:12px;padding:10px 12px;color:#14532A;font-size:15px}
 /* gêneros no painel */
 .linha-genero{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0;border-top:1px solid #EEF2F8}
-.acoes-genero{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}.acoes-genero select{min-height:36px}
+.acoes-genero{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}.acoes-genero select{min-height:36px;max-width:260px;flex:0 1 260px}
 /* meu perfil */
 .perfil-topo{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
 .perfil-dados{display:flex;flex-direction:column;gap:2px;flex:1 1 240px}
@@ -392,6 +392,13 @@ details.caixa summary::before{content:'▸ ';color:var(--azul)}details.caixa[ope
 .lista-escolas li small{color:#5A6475;font-size:12.5px}
 .lista-escolas li mark{background:#FFE2C7;color:inherit;border-radius:3px;padding:0 1px}
 .lista-escolas li:hover,.lista-escolas li[aria-selected=true]{background:#EEF3FB}
+
+/* joinhas nos comentários */
+.joinhas{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.joinha{min-height:34px;padding:0 10px;border:1px solid #C9D6EA;border-radius:99px;background:#fff;font-size:15px;line-height:1;cursor:pointer;transition:transform .12s}
+.joinha:hover{background:#EEF3FB}.joinha:active{transform:scale(.92)}
+.joinha.ativo{background:#FFE2C7;border-color:var(--laranja);box-shadow:0 0 0 2px rgba(255,140,50,.25)}
+.joinha-total{font-weight:700;color:var(--azul);font-size:14px;padding:0 4px}
 </style>
 </head>
 <body>
@@ -685,7 +692,7 @@ function criarModoTeste() {
       db.sessao = u.id; salvar(); avisarSessao();
     },
     async salvarPerfil(p) {
-      const u = exigirLogin(); const nome = p.nome_criador.trim();
+      const u = exigirLogin(); await ligarCursoNovo(p); const nome = p.nome_criador.trim();
       if (nome.length < 2 || nome.length > 30) throw new Error('O nome de criador precisa ter de 2 a 30 letras.');
       if (db.usuarios.some((x) => x.id !== u.id && normal(x.nome_criador) === normal(nome))) throw new Error('Esse nome de criador já existe. Escolha outro.');
       if (p.nascimento && !u.nascimento) { const i = idadeDe(p.nascimento); if (i === null || i < 5 || i > 95) throw new Error('Data de nascimento inválida.'); u.nascimento = p.nascimento; }
@@ -695,7 +702,7 @@ function criarModoTeste() {
       salvar(); avisarSessao();
     },
     async completarCadastro(p) {
-      const u = exigirLogin();
+      const u = exigirLogin(); await ligarCursoNovo(p);
       if (p.nascimento && !u.nascimento) u.nascimento = p.nascimento;
       if (p.pais) aplicarLocal(u, p);
       if (p.vinculo) aplicarVinculo(u, p);
@@ -717,6 +724,24 @@ function criarModoTeste() {
       salvar();
     },
     async comentariosDosJogos(ids) { return db.comentarios.filter((c) => ids.includes(c.jogo_id) && !c.oculto).sort((a, b) => b.criado_em - a.criado_em).map((c) => ({ ...c, autor_nome: autorDe(c.autor)?.nome_criador })); },
+    async reagirComentario(id, nivel) {
+      const u = exigirLogin(); const c = db.comentarios.find((x) => x.id === id); if (!c) throw new Error('Comentário não encontrado.');
+      if (c.autor === u.id) throw new Error('Você não pode reagir ao seu próprio comentário.');
+      db.joinhas = db.joinhas || {}; const r = db.joinhas[id] = db.joinhas[id] || {}; if (nivel) r[u.id] = nivel; else delete r[u.id]; salvar();
+    },
+    async sugerirCurso(nome) {
+      const u = exigirLogin(); db.turmas = db.turmas || []; const v = maiusculas(nome).replace(/\s+/g, ' ').trim();
+      if (v.length < 4 || v.length > 60) throw new Error('O nome do curso precisa ter de 4 a 60 letras.');
+      const achado = db.turmas.find((t) => t.nome === v); if (achado) return achado.id;
+      if (db.turmas.filter((t) => t.pendente && t.sugerido_por === u.id).length >= 3) throw new Error('Você já tem 3 cursos esperando o professor.');
+      const t = { id: 't' + Date.now().toString(36), nome: v, ativa: false, pendente: true, sugerido_por: u.id }; db.turmas.push(t); salvar(); return t.id;
+    },
+    async decidirCurso(id, aprovar, trocarPor) {
+      if (!ehProf()) throw new Error('Só o professor.'); const t = (db.turmas || []).find((x) => x.id === id); if (!t) return;
+      if (aprovar) { t.ativa = true; t.pendente = false; }
+      else { const novo = db.turmas.find((x) => x.id === trocarPor && x.ativa); if (!novo) throw new Error('Escolha um curso da lista para quem sugeriu este.'); db.usuarios.filter((u) => u.turma_id === id).forEach((u) => { u.turma_id = novo.id; u.turma = novo.nome; }); db.turmas = db.turmas.filter((x) => x.id !== id); }
+      salvar();
+    },
     async adicionarTurmas(nomes) { if (!ehProf()) throw new Error('Só o professor.'); db.turmas = db.turmas || []; nomes.map(maiusculas).filter((n) => n.length >= 2).forEach((n) => { if (!db.turmas.some((t) => t.nome === n)) db.turmas.push({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nome: n, ativa: true }); }); salvar(); },
     async alterarTurma(id, ativa) { if (!ehProf()) throw new Error('Só o professor.'); const t = (db.turmas || []).find((x) => x.id === id); if (t) t.ativa = ativa; salvar(); },
     async excluirTurma(id) { if (!ehProf()) throw new Error('Só o professor.'); db.turmas = (db.turmas || []).filter((x) => x.id !== id); salvar(); },
@@ -741,6 +766,8 @@ function criarModoTeste() {
       const j = pegaJogo(id); if (!j) return null; const u = eu();
       if (j.situacao !== 'publicado' && !(u && (u.id === j.dono || u.papel === 'professor'))) return null;
       const comentarios = db.comentarios.filter((c) => c.jogo_id === id && (!c.oculto || ehProf())).sort((a, b) => b.criado_em - a.criado_em).map((c) => ({ ...c, autor_nome: autorDe(c.autor)?.nome_criador || '—' }));
+      const jh = db.joinhas || {};
+      comentarios.forEach((c) => { const r = jh[c.id] || {}; c.joinhas = Object.values(r).reduce((t, n) => t + n, 0); c.reacoes = Object.keys(r).length; c.meu = !!u && c.autor === u.id; c.minha = u ? r[u.id] || 0 : 0; });
       return { ...stats(j), comentarios };
     },
     async conteudoArquivo(j) { const x = pegaJogo(j.id); return x && podeJogarLocal(x.classificacao, x.dono, eu()) ? x.html || '' : ''; },
@@ -874,7 +901,7 @@ async function criarModoSupabase(cfg) {
     async esqueciSenha(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); return {}; },
     async confirmarRecuperacao(email, codigo) { ok(await sb.auth.verifyOtp({ email, token: codigo.trim(), type: 'recovery' })); await carregarPerfil(); },
     async novaSenha(senha) { ok(await sb.auth.updateUser({ password: senha })); },
-    async salvarPerfil(p) { const u = exigirLogin(); const campos = { nome_criador: p.nome_criador.trim() }; if (p.vinculo) Object.assign(campos, { vinculo: p.vinculo, turma_id: p.turma_id || null, turma: p.turma_id ? undefined : p.turma, turno: p.turno || null, dias: p.dias || null, escola: p.escola, escola_inep: p.escola_inep || null, nivel: p.nivel, ano: p.ano, nome_completo: p.nome_completo, funcao: p.funcao, ...(p.vinculo === 'outro' ? { instituicao: p.instituicao } : {}) }); if (p.nascimento) campos.nascimento = p.nascimento; if (p.pais) Object.assign(campos, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade }); Object.keys(campos).forEach((k) => campos[k] === undefined && delete campos[k]); ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
+    async salvarPerfil(p) { const u = exigirLogin(); await ligarCursoNovo(p); const campos = { nome_criador: p.nome_criador.trim() }; if (p.vinculo) Object.assign(campos, { vinculo: p.vinculo, turma_id: p.turma_id || null, turma: p.turma_id ? undefined : p.turma, turno: p.turno || null, dias: p.dias || null, escola: p.escola, escola_inep: p.escola_inep || null, nivel: p.nivel, ano: p.ano, nome_completo: p.nome_completo, funcao: p.funcao, ...(p.vinculo === 'outro' ? { instituicao: p.instituicao } : {}) }); if (p.nascimento) campos.nascimento = p.nascimento; if (p.pais) Object.assign(campos, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade }); Object.keys(campos).forEach((k) => campos[k] === undefined && delete campos[k]); ok(await sb.from('perfis').update(campos).eq('id', u.id)); await carregarPerfil(); },
     async sair() { await sb.auth.signOut(); sessaoAtual = null; perfilAtual = null; },
     async listarJogos() { return ok(await sb.from('jogos_publicos').select('*')).map((j) => ({ ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} })); },
     async jogo(id) {
@@ -882,7 +909,11 @@ async function criarModoSupabase(cfg) {
       if (j) j = { ...j, media: +j.media || 0, media_semana: +j.media_semana || 0, reacoes: j.reacoes || {} };
       else if (sessaoAtual) { const r = ok(await sb.from('jogos').select('*, autor:perfis(nome_criador)').eq('id', id).maybeSingle()); if (r) j = (await comEstatisticas([{ ...r, autor: r.autor?.nome_criador }]))[0]; }
       if (!j) return null;
-      j.comentarios = ok(await sb.from('comentarios_publicos').select('*').eq('jogo_id', id).order('criado_em', { ascending: false }));
+      j.comentarios = ok(await sb.from('comentarios_publicos').select('id,jogo_id,texto,criado_em,oculto,autor_nome,joinhas,reacoes,meu').eq('jogo_id', id).order('criado_em', { ascending: false })) || [];
+      if (sessaoAtual && j.comentarios.length) {   // quantas joinhas EU dei em cada comentário
+        const minhas = ok(await sb.from('comentario_joinhas').select('comentario_id,nivel').in('comentario_id', j.comentarios.map((c) => c.id))) || [];
+        j.comentarios.forEach((c) => { c.minha = (minhas.find((m) => m.comentario_id === c.id) || {}).nivel || 0; });
+      }
       return j;
     },
     async conteudoArquivo(j) { const url = sb.storage.from(BUCKET).getPublicUrl(j.arquivo_path).data.publicUrl; const r = await fetch(url); if (!r.ok) throw new Error('Não deu para carregar o arquivo do jogo.'); return r.text(); },
@@ -914,6 +945,9 @@ async function criarModoSupabase(cfg) {
     async registrarJogada(id) { return ok(await sb.rpc('registrar_jogada', { p_jogo: id, p_aparelho: aparelho() })); },
     async reagir(id, frase) { ok(await sb.rpc('reagir', { p_jogo: id, p_aparelho: aparelho(), p_frase: frase })); },
     async comentar(id, texto) { const u = exigirLogin(); ok(await sb.from('comentarios').insert({ jogo_id: id, autor: u.id, texto })); },
+    async reagirComentario(id, nivel) { exigirLogin(); ok(await sb.rpc('reagir_comentario', { p_comentario: id, p_nivel: nivel })); },
+    async sugerirCurso(nome) { exigirLogin(); return ok(await sb.rpc('sugerir_curso', { p_nome: nome })); },
+    async decidirCurso(id, aprovar, trocarPor) { ok(await sb.rpc('decidir_curso', { p_id: id, p_aprovar: aprovar, p_trocar_por: trocarPor || null })); },
     async denunciar(jogoId, comentarioId, motivo) { ok(await sb.rpc('denunciar', { p_jogo: jogoId, p_comentario: comentarioId, p_motivo: motivo, p_aparelho: aparelho() })); },
     async fila() {
       const r = ok(await sb.from('jogos').select('*, autor:perfis(nome_criador,email,turma)').neq('situacao', 'publicado').order('criado_em'));
@@ -922,12 +956,12 @@ async function criarModoSupabase(cfg) {
     async decidir(id, situacao, motivo, classe) { ok(await sb.from('jogos').update({ situacao, motivo: motivo || null, ...(classe ? { ...classe, classificacao_ok: true } : {}) }).eq('id', id)); },
     async todosOsJogos() { const r = ok(await sb.from('jogos').select('id, nome, situacao, classificacao, descritores, classificacao_ok, capa_url, genero, autor:perfis(nome_criador)').order('nome')); return r.map((j) => ({ ...j, autor: j.autor?.nome_criador })); },
     async classificar(id, classe) { ok(await sb.from('jogos').update({ ...classe, classificacao_ok: true }).eq('id', id)); },
-    async completarCadastro(p) { const u = exigirLogin(); const c = {}; if (p.nascimento) c.nascimento = p.nascimento; if (p.pais) Object.assign(c, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade }); if (p.vinculo) Object.assign(c, { vinculo: p.vinculo, turma_id: p.turma_id || null, turma: p.turma_id ? undefined : p.turma, turno: p.turno || null, dias: p.dias || null, escola: p.escola, escola_inep: p.escola_inep || null, nivel: p.nivel, ano: p.ano, nome_completo: p.nome_completo, funcao: p.funcao, ...(p.vinculo === 'outro' ? { instituicao: p.instituicao } : {}) }); Object.keys(c).forEach((k) => c[k] === undefined && delete c[k]); ok(await sb.from('perfis').update(c).eq('id', u.id)); await carregarPerfil(); },
-    async listarTurmas() { return ok(await sb.from('turmas').select('id,nome,ativa').order('nome')) || []; },
+    async completarCadastro(p) { const u = exigirLogin(); await ligarCursoNovo(p); const c = {}; if (p.nascimento) c.nascimento = p.nascimento; if (p.pais) Object.assign(c, { pais: p.pais, estado: p.estado, regiao: p.regiao, cidade: p.cidade }); if (p.vinculo) Object.assign(c, { vinculo: p.vinculo, turma_id: p.turma_id || null, turma: p.turma_id ? undefined : p.turma, turno: p.turno || null, dias: p.dias || null, escola: p.escola, escola_inep: p.escola_inep || null, nivel: p.nivel, ano: p.ano, nome_completo: p.nome_completo, funcao: p.funcao, ...(p.vinculo === 'outro' ? { instituicao: p.instituicao } : {}) }); Object.keys(c).forEach((k) => c[k] === undefined && delete c[k]); ok(await sb.from('perfis').update(c).eq('id', u.id)); await carregarPerfil(); },
+    async listarTurmas() { return ok(await sb.from('turmas').select('id,nome,ativa,pendente,sugerido_por').order('nome')) || []; },
     async listarGeneros() { return ok(await sb.from('generos').select('nome,situacao,sugerido_por,criado_em').order('nome')) || []; },
     async sugerirGenero(nome) { return ok(await sb.rpc('sugerir_genero', { p_nome: nome })); },
     async decidirGenero(nome, aprovar, trocarPor) { ok(await sb.rpc('decidir_genero', { p_nome: nome, p_aprovar: aprovar, p_trocar_por: trocarPor || null })); },
-    async comentariosDosJogos(ids) { if (!ids.length) return []; return ok(await sb.from('comentarios_publicos').select('*').in('jogo_id', ids).order('criado_em', { ascending: false }).limit(30)) || []; },
+    async comentariosDosJogos(ids) { if (!ids.length) return []; return ok(await sb.from('comentarios_publicos').select('id,jogo_id,texto,criado_em,oculto,autor_nome,joinhas,reacoes,meu').in('jogo_id', ids).order('criado_em', { ascending: false }).limit(30)) || []; },
     async adicionarTurmas(nomes) { const linhas = [...new Set(nomes.map(maiusculas).filter((n) => n.length >= 2))].map((nome) => ({ nome })); if (linhas.length) ok(await sb.from('turmas').upsert(linhas, { onConflict: 'nome', ignoreDuplicates: true })); },
     async alterarTurma(id, ativa) { ok(await sb.from('turmas').update({ ativa }).eq('id', id)); },
     async excluirTurma(id) { ok(await sb.from('turmas').delete().eq('id', id)); },
@@ -1061,7 +1095,14 @@ const textoVinculo = (u) => {
 // turno e dias da semana das turmas do Jovem Aprendiz
 const TURNOS = { MATUTINO: 'Matutino', VESPERTINO: 'Vespertino', NOTURNO: 'Noturno' };
 const DIAS = { QS: 'QS', 'SEG-SEX': 'SEG-SEX', ST: 'ST' };
-const turmasAtivas = () => (estado.turmas || []).filter((t) => t.ativa !== false);
+// cursos da lista + o curso que EU sugeri e ainda espera o professor
+const turmasAtivas = () => (estado.turmas || []).filter((t) => t.ativa !== false || (t.pendente && sessao && t.id === sessao.perfil?.turma_id));
+// curso digitado em "Outro": vira sugestão para o professor e já fica ligado ao perfil
+async function ligarCursoNovo(p) {
+  if (!p.curso_novo) return;
+  p.turma_id = await api.sugerirCurso(p.curso_novo); delete p.curso_novo;
+  try { estado.turmas = await api.listarTurmas(); } catch (e) { /* mantém a lista */ }
+}
 // o que ainda falta no cadastro (o pop-up pede só isso)
 const vinculoIncompleto = (p) => !p.vinculo
   || (p.vinculo === 'jovem_aprendiz' && ((turmasAtivas().length ? !turmasAtivas().some((t) => t.id === p.turma_id) : !p.turma) || !p.turno || !p.dias))
@@ -1089,7 +1130,8 @@ function ligarVinculo(form, p = {}) {
     if (v === 'jovem_aprendiz') {
       const lista = turmasAtivas();
       cx.innerHTML = lista.length
-        ? `<label class="campo">Seu curso no SEST SENAT<select name="turma_id" required>${opcoes(lista.map((t) => [t.id, t.nome]), mesmo ? p.turma_id : '', 'Escolha o seu curso')}</select><span class="dica">Não achou seu curso? Fale com o professor.</span></label>`
+        ? `<label class="campo">Seu curso no SEST SENAT<select name="turma_id" required>${opcoes(lista.map((t) => [t.id, t.pendente ? t.nome + ' (aguardando o professor)' : t.nome]), mesmo ? p.turma_id : '', 'Escolha o seu curso')}<option value="__outro">Outro: meu curso não está na lista</option></select></label>
+<label class="campo campo-curso-novo" hidden>Nome do seu curso<input name="curso_novo" class="maiusculo" minlength="4" maxlength="60" placeholder="EX.: TÉCNICO EM TRANSPORTE"><span class="dica">O professor confere. Quando ele aprovar, o curso entra na lista e já fica no seu perfil.</span></label>`
         : `<label class="campo">Seu curso<input name="turma" class="maiusculo" required minlength="2" maxlength="60" value="${esc(mesmo ? p.turma || '' : '')}" placeholder="EX.: JOVEM APRENDIZ 2026 - TARDE"><span class="dica">O professor ainda não cadastrou a lista de cursos; escreva o seu.</span></label>`;
       cx.innerHTML += `<div class="local-grade" style="margin-top:14px"><label class="campo">Turno<select name="turno" required>${opcoes(Object.entries(TURNOS), mesmo ? p.turno : '', 'Escolha o turno')}</select></label>
 <label class="campo">Dias de aula<select name="dias" required>${opcoes(Object.entries(DIAS), mesmo ? p.dias : '', 'Escolha os dias')}</select></label></div>`;
@@ -1182,7 +1224,7 @@ function ligarAutoEscola(input, ul) {
 const REDE = { M: 'municipal', E: 'estadual', F: 'federal', P: 'particular' };
 const lerVinculo = (f) => {
   const v = f.vinculo.value, r = { vinculo: v, turma_id: null, turma: null, turno: null, dias: null, escola: null, nivel: null, ano: null, nome_completo: null, funcao: null };
-  if (v === 'jovem_aprendiz') { if (f.turma_id) r.turma_id = f.turma_id.value; else r.turma = maiusculas(f.turma.value); r.turno = f.turno.value || null; r.dias = f.dias.value || null; }
+  if (v === 'jovem_aprendiz') { if (f.turma_id && f.turma_id.value === '__outro') r.curso_novo = maiusculas(f.curso_novo.value); else if (f.turma_id) r.turma_id = f.turma_id.value; else r.turma = maiusculas(f.turma.value); r.turno = f.turno.value || null; r.dias = f.dias.value || null; }
   if (v === 'outra_escola') { const nome = maiusculas(f.escola.value); const achada = (f.escola._inep || []).find((e) => e[1] === nome); Object.assign(r, { escola: nome, escola_inep: achada ? achada[0] : null, nivel: f.nivel.value, ano: f.ano && f.ano.value ? +f.ano.value : null }); }
   if (v === 'colaborador') Object.assign(r, { nome_completo: maiusculas(f.nome_completo.value), funcao: maiusculas(f.funcao.value === 'outra' ? f.funcao_outra.value : f.funcao.value) });
   if (v === 'outro') r.instituicao = maiusculas(f.instituicao?.value || '') || null;
@@ -1522,7 +1564,7 @@ ${p.papel === 'professor' ? '' : camposLocal(p) + camposVinculo(p)}
   if (f.pais) ligarCamposLocal(f, p);
   ligarVinculo(f, p);
   f.addEventListener('input', () => {
-    const n = f.nome_criador.value.trim(); let t = ''; try { const lv = f.vinculo?.value ? lerVinculo(f) : null; if (lv && lv.turma_id) lv.turma = (turmasAtivas().find((x) => x.id === lv.turma_id) || {}).nome; t = lv ? textoVinculo(lv).toUpperCase() : ''; } catch (e) { /* campos ainda montando */ }
+    const n = f.nome_criador.value.trim(); let t = ''; try { const lv = f.vinculo?.value ? lerVinculo(f) : null; if (lv && lv.turma_id) lv.turma = (turmasAtivas().find((x) => x.id === lv.turma_id) || {}).nome; if (lv && lv.curso_novo) lv.turma = lv.curso_novo; t = lv ? textoVinculo(lv).toUpperCase() : ''; } catch (e) { /* campos ainda montando */ }
     $('#pv-nome').textContent = n || 'Seu nome de criador';
     $('#pv-letra').textContent = n ? n.charAt(0).toUpperCase() : '?';
     $('#pv-turma').textContent = t || 'ALUNO SEST SENAT · SEU CURSO';
@@ -1560,7 +1602,7 @@ ${jogos.map((j) => `<tr><td><span class="mini-capa">${j.capa_url ? `<img src="${
 </tbody></table></div>` : '<div class="vazio">Você ainda não enviou jogos. Toque em <b>+ Enviar novo jogo</b>.</div>'}
 <p class="muted" style="margin:0">Atualizar o jogo mantém as estrelas e os comentários e mostra o selo "Atualizado" para os jogadores. Trocar o arquivo, o link ou o nome volta para revisão do professor.</p></section>
 <section class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">Comentários nos seus jogos</h2>
-${comentarios.length ? comentarios.slice(0, 10).map((c) => `<div class="comentario"><b>${esc(c.autor_nome || 'Criador')}</b> em <a href="#/jogo/${esc(c.jogo_id)}">${esc(nomeDo(c.jogo_id))}</a><span class="muted"> · ${dataCurta(c.criado_em)}</span><p style="margin:4px 0 0">${esc(c.texto)}</p></div>`).join('') : '<p class="muted" style="margin:0">Ainda não há comentários nos seus jogos publicados.</p>'}</section>
+${comentarios.length ? comentarios.slice(0, 10).map((c) => `<div class="comentario"><b>${esc(c.autor_nome || 'Criador')}</b> em <a href="#/jogo/${esc(c.jogo_id)}">${esc(nomeDo(c.jogo_id))}</a><span class="muted"> · ${dataCurta(c.criado_em)}</span><p style="margin:4px 0 0">${esc(c.texto)}</p>${c.joinhas ? `<span class="joinha-total">👍 ${c.joinhas}</span>` : ''}</div>`).join('') : '<p class="muted" style="margin:0">Ainda não há comentários nos seus jogos publicados.</p>'}</section>
 <details class="caixa" id="meus-dados"><summary><h2 style="font-size:20px;display:inline">Meus dados</h2> <span class="muted">· toque para editar</span></summary>
 <form id="form-meus-dados" style="display:flex;flex-direction:column;gap:14px;margin-top:14px">
 <label class="campo">Nome de criador<input name="nome_criador" required minlength="2" maxlength="30" value="${esc(p.nome_criador || '')}"><span class="dica">É o nome que aparece nos seus jogos.</span></label>
@@ -1666,12 +1708,18 @@ ${pendentes.length ? pendentes.map((x) => `<div class="linha-genero"><b>${esc(x.
 <p class="muted" style="margin:0">Na vitrine aparecem só os gêneros que já têm jogo publicado.</p>
 <div class="chips">${aprovados.map((a) => `<span class="selo">${esc(a.nome)} · ${usos(a.nome)}</span>`).join('')}</div></section>`;
   } else if (aba === 'turmas') {
-    const [turmas, contas] = await Promise.all([api.listarTurmas(), api.contas()]);
-    estado.turmas = turmas;
+    const [todas, contas] = await Promise.all([api.listarTurmas(), api.contas()]);
+    estado.turmas = todas;
+    const turmas = todas.filter((t) => !t.pendente), sugeridos = todas.filter((t) => t.pendente), lista = turmas.filter((t) => t.ativa);
     const alunos = (id) => contas.filter((u) => u.turma_id === id).length;
     // conta os jovens de cada turma por turno e dias (ex.: Matutino · QS: 5)
     const grupos = (id) => Object.entries(contas.filter((u) => u.turma_id === id).reduce((m, u) => { const k = [TURNOS[u.turno] || 'Turno?', u.dias || 'dias?'].join(' · '); m[k] = (m[k] || 0) + 1; return m; }, {})).map(([k, n]) => `<span class="selo">${esc(k)}: ${n}</span>`).join(' ');
-    corpo = `<div class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">Adicionar cursos</h2>
+    corpo = `<section class="caixa" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:20px">Cursos sugeridos pelos alunos</h2>
+${sugeridos.length ? sugeridos.map((x) => `<div class="linha-genero"><b>${esc(x.nome)}</b><span class="muted">${alunos(x.id)} ${alunos(x.id) === 1 ? 'aluno' : 'alunos'}</span>
+<span class="acoes-genero"><button class="btn peq lar" type="button" data-acao="curso-aprovar" data-id="${esc(x.id)}">Aprovar</button>
+<select id="troca-curso-${esc(x.id)}" aria-label="Trocar os alunos para">${lista.map((a) => `<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join('')}</select><button class="btn peq" type="button" data-acao="curso-recusar" data-id="${esc(x.id)}">Recusar e trocar</button></span></div>`).join('') : '<p class="muted" style="margin:0">Nenhuma sugestão. Quando um aluno escolher "Outro" no curso, ela aparece aqui.</p>'}
+</section>
+<div class="caixa" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">Adicionar cursos</h2>
 <p class="muted" style="margin:0">Cole um curso por linha. O jovem escolhe o dele numa lista no cadastro, junto com o turno e os dias. Nomes repetidos são ignorados.</p>
 <form id="form-turmas" style="display:flex;flex-direction:column;gap:10px"><textarea name="lista" rows="5" class="maiusculo" required placeholder="TÉCNICO EM LOGÍSTICA&#10;ASSISTENTE EM ADMINISTRAÇÃO"></textarea><button class="btn lar" type="submit" style="align-self:flex-start">Adicionar cursos</button></form></div>
 ${turmas.length ? `<div class="rolar"><table class="tabela"><thead><tr><th>Curso</th><th class="num">Jovens</th><th>Turno e dias</th><th>Situação</th><th>Ações</th></tr></thead><tbody>${turmas.map((t) => `<tr><td><b>${esc(t.nome)}</b></td><td class="num">${alunos(t.id)}</td><td>${grupos(t.id) || '<span class="muted">–</span>'}</td><td>${t.ativa ? '<span class="selo ok">Aparece no cadastro</span>' : '<span class="selo oc">Escondida</span>'}</td>
@@ -1878,6 +1926,9 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'abrir-meus-dados') { const d = $('#meus-dados'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     else if (acao === 'genero-aprovar') { await api.decidirGenero(v, true); GENEROS = [...new Set([...GENEROS, v])].sort((a, b) => a.localeCompare(b, 'pt-BR')); avisar(`"${v}" entrou na lista de gêneros.`); await telaProfessor('generos'); }
     else if (acao === 'genero-recusar') { const troca = document.getElementById('troca-' + v)?.value; await api.decidirGenero(v, false, troca); avisar(`Sugestão recusada. Os jogos foram para "${troca}".`); await telaProfessor('generos'); }
+    else if (acao === 'curso-aprovar') { await api.decidirCurso(el.dataset.id, true); avisar('Curso aprovado: já aparece na lista.'); await telaProfessor('turmas'); }
+    else if (acao === 'curso-recusar') { const troca = document.getElementById('troca-curso-' + el.dataset.id)?.value; await api.decidirCurso(el.dataset.id, false, troca); avisar('Sugestão recusada. Os alunos foram para o curso escolhido.'); await telaProfessor('turmas'); }
+    else if (acao === 'joinha') { await darJoinha(el); }
     else if (acao === 'turma-ativa') { await api.alterarTurma(el.dataset.id, v === '1'); await telaProfessor('turmas'); }
     else if (acao === 'turma-excluir') { await api.excluirTurma(el.dataset.id); avisar('Curso excluído.'); await telaProfessor('turmas'); }
     else if (acao === 'rel-dias') { estado.relDias = +v; telaProfessor('relatorio'); }
@@ -1943,7 +1994,20 @@ document.addEventListener('input', (ev) => {
 
 // ---------- Atualização ao vivo (discreta) ----------
 const htmlPlacar = (j) => `<div class="placar"><div class="nota"><span class="valor">${j.votos ? fmt(j.media) : '–'}</span><span class="muted">${j.votos ? `de 5 · ${j.votos} voto${j.votos > 1 ? 's' : ''}` : 'Ainda sem votos'}</span></div><div class="contador" title="Vezes que o jogo foi aberto"><b>${(j.jogadas || 0).toLocaleString('pt-BR')}</b><span>${j.jogadas === 1 ? 'jogada' : 'jogadas'}</span></div></div>`;
-const htmlComentarios = (j) => (j.comentarios || []).map((c) => `<div class="comentario"${c.oculto ? ' style="opacity:.55"' : ''}><b>${esc(c.autor_nome)}</b> · ${esc(c.texto)} <button type="button" class="btn peq" style="min-height:30px;border:0;padding:0 4px;color:#5A6475;font-weight:500;text-decoration:underline" data-acao="denunciar-comentario" data-valor="${esc(c.id)}">Denunciar</button>${ehProfessor() ? ` <button type="button" class="btn peq" data-acao="ocultar-comentario" data-valor="${esc(c.id)}" data-oculto="${c.oculto ? '0' : '1'}">${c.oculto ? 'Mostrar' : 'Esconder'}</button>` : ''}</div>`).join('') || '<p class="muted" style="margin:0">Nenhum comentário ainda.</p>';
+// 1, 2 ou 3 joinhas: tocar de novo no mesmo nível tira a reação
+const htmlJoinhas = (c) => {
+  const total = +c.joinhas || 0, pessoas = +c.reacoes || 0;
+  const resumo = `<span class="joinha-total" title="${pessoas} ${pessoas === 1 ? 'pessoa reagiu' : 'pessoas reagiram'}">👍 ${total}</span>`;
+  if (!sessao || !perfilCompleto() || c.meu) return total ? `<div class="joinhas">${resumo}${c.meu && pessoas ? `<span class="muted">de ${pessoas} ${pessoas === 1 ? 'pessoa' : 'pessoas'}</span>` : ''}</div>` : '';
+  return `<div class="joinhas" role="group" aria-label="Reagir ao comentário">${[1, 2, 3].map((n) => `<button type="button" class="joinha${c.minha === n ? ' ativo' : ''}" data-acao="joinha" data-id="${esc(c.id)}" data-valor="${n}" aria-pressed="${c.minha === n}" aria-label="${n} ${n === 1 ? 'joinha' : 'joinhas'}">${'👍'.repeat(n)}</button>`).join('')}${resumo}</div>`;
+};
+async function darJoinha(el) {
+  const id = el.dataset.id, n = +el.dataset.valor, ja = el.getAttribute('aria-pressed') === 'true';
+  await api.reagirComentario(id, ja ? 0 : n);
+  const jogo = location.hash.split('/')[2]; const j = await api.jogo(jogo); const lc = $('#lista-comentarios');
+  if (j && lc) { const h = htmlComentarios(j); lc.innerHTML = h; lc.dataset.h = h; }
+}
+const htmlComentarios = (j) => (j.comentarios || []).map((c) => `<div class="comentario"${c.oculto ? ' style="opacity:.55"' : ''}><b>${esc(c.autor_nome)}</b> · ${esc(c.texto)} <button type="button" class="btn peq" style="min-height:30px;border:0;padding:0 4px;color:#5A6475;font-weight:500;text-decoration:underline" data-acao="denunciar-comentario" data-valor="${esc(c.id)}">Denunciar</button>${ehProfessor() ? ` <button type="button" class="btn peq" data-acao="ocultar-comentario" data-valor="${esc(c.id)}" data-oculto="${c.oculto ? '0' : '1'}">${c.oculto ? 'Mostrar' : 'Esconder'}</button>` : ''}${htmlJoinhas(c)}</div>`).join('') || '<p class="muted" style="margin:0">Nenhum comentário ainda.</p>';
 // "impressão digital" da lista: só redesenha se algo mudou de verdade
 const assinaturaJogos = (lista) => JSON.stringify((lista || []).map((j) => [j.id, j.nome, j.votos, j.media, j.votos_semana, j.media_semana, j.capa_url, j.reacoes, j.classificacao, j.pode_jogar, j.jogadas]));
 const AO_VIVO_MS = 30000; // a cada 30 segundos
@@ -2046,6 +2110,12 @@ document.addEventListener('change', async (e) => {
     pv.src = URL.createObjectURL(capaPronta); pv.hidden = false; vazio.hidden = true;
     msg.textContent = 'Assim vai aparecer na vitrine. Para trocar, toque na imagem.';
   } catch (err) { avisar(err.message, true); e.target.value = ''; }
+});
+// curso "Outro": mostra o campo para escrever o curso
+document.addEventListener('change', (e) => {
+  if (e.target.name !== 'turma_id' || !e.target.form) return;
+  const cx = e.target.form.querySelector('.campo-curso-novo'); if (!cx) return;
+  cx.hidden = e.target.value !== '__outro'; cx.querySelector('input').required = !cx.hidden; if (!cx.hidden) cx.querySelector('input').focus();
 });
 // gênero "Outro": mostra o campo para escrever a sugestão
 document.addEventListener('change', (e) => {
