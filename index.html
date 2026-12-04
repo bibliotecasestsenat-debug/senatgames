@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Senat Games — jogos dos Jovens Aprendizes</title>
 <meta name="description" content="Vitrine dos jogos criados pelos alunos do Programa Jovem Aprendiz do SEST SENAT.">
 <meta name="theme-color" content="#0042A3">
@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Senat Games">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;0,900;1,900&display=swap">
 <style>
@@ -470,6 +470,20 @@ a.av-card.trancado{cursor:pointer}
 .av-carregando{grid-column:1/-1}
 .personagem-desenho{width:64px;height:80px;flex:none;display:flex}
 .personagem-desenho svg,.personagem-desenho img{width:100%;height:100%;object-fit:contain}
+
+/* iPhone: margens seguras (relógio, entalhe e barrinha de baixo) com viewport-fit=cover */
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+header.topo{padding-top:env(safe-area-inset-top)}
+.tela-jogo.cheia{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+.dica-app{align-items:center;padding:8px 8px 8px 14px}
+.dica-app .btn{width:auto;height:auto;min-height:40px;padding:0 14px;font-size:14px;flex:none;background:#fff;border:1px solid var(--borda);border-radius:10px;color:var(--azul);font-weight:700}
+/* guia do iPhone */
+.guia-iphone{display:flex;flex-direction:column;gap:12px;max-width:460px}
+.guia-iphone h2{margin:0;font-size:22px;color:var(--azul-escuro)}
+.guia-opcao{background:var(--gelo);border:1px solid var(--borda);border-radius:14px;padding:12px 14px}
+.guia-opcao h3{margin:0 0 6px;font-size:16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.guia-opcao ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.guia-opcao svg{vertical-align:-3px;color:var(--azul)}
 </style>
 </head>
 <body>
@@ -1701,11 +1715,10 @@ function ajudarSemBarra(palco) {
     capa.onclick = () => { capa.remove(); marcarToque(); };
     palco.appendChild(capa);
   }
-  if (!temTelaCheia() && !comoApp() && ehIphone() && !ler('sg_dica_app', false)) {
-    // iPhone: o Safari não deixa esconder a barra; como app instalado ela some
+  if (!temTelaCheia() && !comoApp() && ehIphone()) {
+    // iPhone: o Safari não deixa um site esconder a barra; o guia mostra os 2 jeitos que funcionam
     const dica = document.createElement('div'); dica.className = 'dica-app';
-    dica.innerHTML = `<span><b>Jogue sem a barra do navegador:</b> toque em <svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="Compartilhar"><path d="M8 11V1M4.5 4.5 8 1l3.5 3.5M5 7H2v10h12V7h-3"/></svg> Compartilhar e depois em <b>Adicionar à Tela de Início</b>. O Senat Games vira um app no seu celular.</span><button type="button" aria-label="Fechar dica">✕</button>`;
-    dica.querySelector('button').onclick = () => { guardar('sg_dica_app', true); dica.remove(); };
+    dica.innerHTML = '<span><b>A barra do Safari atrapalha?</b> Veja como jogar sem ela.</span><button type="button" class="btn peq" data-acao="guia-iphone">Como fazer</button>';
     palco.after(dica);
   }
 }
@@ -2199,6 +2212,8 @@ document.addEventListener('click', async (ev) => {
     else if (acao === 'abrir-menu') { alternarTopo('menu-aberto', el); }
     else if (acao === 'abrir-busca') { if (alternarTopo('busca-aberta', el)) setTimeout(() => $('#busca')?.focus(), 30); }
     else if (acao === 'tela-cheia') { telaCheia(); }
+    else if (acao === 'guia-iphone') { abrirGuiaIphone(); }
+    else if (acao === 'fechar-guia-iphone') { fecharGuiaIphone(); }
     else if (acao === 'sair-tela-cheia') { sairTelaCheia(); }
     else if (acao === 'abrir-denuncia' || acao === 'denunciar-comentario') {
       const alvo = acao === 'denunciar-comentario' ? v : '';
@@ -2381,8 +2396,36 @@ async function verificarVersao() {
 }
 setTimeout(verificarVersao, 8000); setInterval(verificarVersao, 5 * 60000);
 // Tela cheia do jogo: tenta a tela cheia do navegador; se o aparelho não deixar (iPhone, por exemplo), ocupa a janela toda
-function telaCheia() {
+// Guia do iPhone: as duas formas de tirar a barra do Safari (o site sozinho não consegue)
+const ICONE_COMPARTILHAR = '<svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="Compartilhar"><path d="M8 11V1M4.5 4.5 8 1l3.5 3.5M5 7H2v10h12V7h-3"/></svg>';
+function abrirGuiaIphone(depois) {
+  if ($('#guia-iphone')) return;
+  const g = document.createElement('div'); g.id = 'guia-iphone'; g.className = 'modal-fundo'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'guia-iphone-titulo');
+  g.innerHTML = `<div class="modal guia-iphone"><h2 id="guia-iphone-titulo">Jogar sem a barra do Safari</h2>
+<p class="muted" style="margin:0">No iPhone, a Apple não deixa nenhum site esconder a barra sozinho. Escolha um destes jeitos:</p>
+<section class="guia-opcao"><h3>⭐ Melhor: instalar como app <span class="selo ok">a barra some de vez</span></h3>
+<ol><li>Toque em ${ICONE_COMPARTILHAR} <b>Compartilhar</b> (no Safari, às vezes fica dentro do botão <b>•••</b>).</li>
+<li>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.</li>
+<li>Abra o <b>Senat Games</b> pelo ícone novo na tela do celular.</li></ol></section>
+<section class="guia-opcao"><h3>⚡ Rápido: esconder a barra agora</h3>
+<ol><li>Toque no ícone da página, à esquerda do endereço (<b>aA</b> ou <b>☰</b>).</li>
+<li>Escolha <b>Ocultar barra de ferramentas</b>.</li>
+<li>Para a barra voltar, toque no topo da tela.</li></ol></section>
+<label class="aceite" style="margin:0"><input type="checkbox" id="guia-nao-mostrar"> Não mostrar de novo ao tocar em Tela cheia</label>
+<button type="button" class="btn lar" data-acao="fechar-guia-iphone" style="min-height:50px">Entendi, jogar agora</button></div>`;
+  document.body.appendChild(g);
+  g._depois = depois;
+  g.querySelector('[data-acao=fechar-guia-iphone]').focus();
+}
+function fecharGuiaIphone() {
+  const g = $('#guia-iphone'); if (!g) return;
+  if (g.querySelector('#guia-nao-mostrar')?.checked) guardar('sg_guia_iphone', true);
+  const depois = g._depois; g.remove(); if (depois) depois();
+}
+function telaCheia(semGuia) {
   const palco = $('#tela-jogo'); if (!palco) return;
+  // iPhone no Safari: antes de ocupar a janela, explica como tirar a barra
+  if (!semGuia && ehIphone() && !comoApp() && !temTelaCheia() && !ler('sg_guia_iphone', false)) { abrirGuiaIphone(() => telaCheia(true)); return; }
   const pedir = palco.requestFullscreen || palco.webkitRequestFullscreen;
   // sem tela cheia de verdade (iPhone): ocupa a janela e o gesto de "voltar" sai dela
   const modoJanela = () => { palco.classList.add('cheia'); document.body.classList.add('sem-rolar'); if (!history.state?.cheia) history.pushState({ cheia: 1 }, ''); };
@@ -2402,7 +2445,7 @@ function sairTelaCheia(porVoltar = false) {
   palco?.classList.remove('cheia'); document.body.classList.remove('sem-rolar');
   try { screen.orientation?.unlock?.(); } catch (e) { /* sem suporte */ }
 }
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#tela-jogo.cheia')) sairTelaCheia(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#guia-iphone')) { fecharGuiaIphone(); return; } if (e.key === 'Escape' && $('#tela-jogo.cheia')) sairTelaCheia(); });
 addEventListener('popstate', () => { if ($('#tela-jogo.cheia')) sairTelaCheia(true); });
 const emTelaCheia = () => !!(document.fullscreenElement || document.webkitFullscreenElement || $('#tela-jogo.cheia'));
 window.addEventListener('hashchange', () => document.body.classList.remove('sem-rolar'));
