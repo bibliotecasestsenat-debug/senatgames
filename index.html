@@ -2126,6 +2126,11 @@ async function desenharRota(mesmaPagina) {
   const busca = $('.busca'); if (busca) busca.hidden = !!pag;
   const lupa = $('#btn-busca'); if (lupa) lupa.hidden = !!pag;
   marcarAtivo();
+  // cadastro pela metade (sem nome, local, vínculo...): não sai da tela de completar até terminar
+  if (sessao && !perfilCompleto() && pag !== 'entrar' && pag !== 'regras') {
+    if (location.hash !== '#/entrar') { avisar('Termine seu cadastro para continuar.'); location.hash = '#/entrar'; }
+    return;
+  }
   try {
     if (!pag) await telaInicio();
     else if (pag === 'jogo') await telaJogo(arg);
