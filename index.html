@@ -481,7 +481,8 @@ header.topo{padding-top:env(safe-area-inset-top)}
 .guia-iphone{display:flex;flex-direction:column;gap:12px;max-width:460px}
 .guia-iphone h2{margin:0;font-size:22px;color:var(--azul-escuro)}
 .guia-opcao{background:var(--gelo);border:1px solid var(--borda);border-radius:14px;padding:12px 14px}
-.guia-opcao h3{margin:0 0 6px;font-size:16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.guia-opcao h3{margin:0 0 6px;font-size:16px}
+.guia-nota{margin:6px 0 0;font-size:14px;color:#5A6475}
 .guia-opcao ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:15px}
 .guia-opcao svg{vertical-align:-3px;color:var(--azul)}
 </style>
@@ -1718,7 +1719,7 @@ function ajudarSemBarra(palco) {
   if (!temTelaCheia() && !comoApp() && ehIphone()) {
     // iPhone: o Safari não deixa um site esconder a barra; o guia mostra os 2 jeitos que funcionam
     const dica = document.createElement('div'); dica.className = 'dica-app';
-    dica.innerHTML = '<span><b>A barra do Safari atrapalha?</b> Veja como jogar sem ela.</span><button type="button" class="btn peq" data-acao="guia-iphone">Como fazer</button>';
+    dica.innerHTML = '<span>No iPhone, a barra do Safari cobre parte do jogo.</span><button type="button" class="btn peq" data-acao="guia-iphone">Como tirar</button>';
     palco.after(dica);
   }
 }
@@ -2401,18 +2402,19 @@ const ICONE_COMPARTILHAR = '<svg width="16" height="18" viewBox="0 0 16 18" fill
 function abrirGuiaIphone(depois) {
   if ($('#guia-iphone')) return;
   const g = document.createElement('div'); g.id = 'guia-iphone'; g.className = 'modal-fundo'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'guia-iphone-titulo');
-  g.innerHTML = `<div class="modal guia-iphone"><h2 id="guia-iphone-titulo">Jogar sem a barra do Safari</h2>
-<p class="muted" style="margin:0">No iPhone, a Apple não deixa nenhum site esconder a barra sozinho. Escolha um destes jeitos:</p>
-<section class="guia-opcao"><h3>⭐ Melhor: instalar como app <span class="selo ok">a barra some de vez</span></h3>
-<ol><li>Toque em ${ICONE_COMPARTILHAR} <b>Compartilhar</b> (no Safari, às vezes fica dentro do botão <b>•••</b>).</li>
-<li>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.</li>
-<li>Abra o <b>Senat Games</b> pelo ícone novo na tela do celular.</li></ol></section>
-<section class="guia-opcao"><h3>⚡ Rápido: esconder a barra agora</h3>
-<ol><li>Toque no ícone da página, à esquerda do endereço (<b>aA</b> ou <b>☰</b>).</li>
-<li>Escolha <b>Ocultar barra de ferramentas</b>.</li>
-<li>Para a barra voltar, toque no topo da tela.</li></ol></section>
-<label class="aceite" style="margin:0"><input type="checkbox" id="guia-nao-mostrar"> Não mostrar de novo ao tocar em Tela cheia</label>
-<button type="button" class="btn lar" data-acao="fechar-guia-iphone" style="min-height:50px">Entendi, jogar agora</button></div>`;
+  g.innerHTML = `<div class="modal guia-iphone"><h2 id="guia-iphone-titulo">Como tirar a barra do Safari</h2>
+<p class="muted" style="margin:0">O iPhone não deixa o site esconder a barra. Mas você resolve em poucos toques:</p>
+<section class="guia-opcao"><h3>1. Instalar o Senat Games no celular</h3>
+<ol><li>Toque em ${ICONE_COMPARTILHAR} Compartilhar. Se não achar, ele fica no botão •••.</li>
+<li>Toque em <b>Adicionar à Tela de Início</b>.</li>
+<li>Abra pelo ícone que apareceu na tela do celular.</li></ol>
+<p class="guia-nota">Assim a barra não aparece mais.</p></section>
+<section class="guia-opcao"><h3>2. Só esconder a barra agora</h3>
+<ol><li>Toque no <b>aA</b>, do lado do endereço do site.</li>
+<li>Toque em <b>Ocultar barra de ferramentas</b>.</li></ol>
+<p class="guia-nota">Para ela voltar, toque no alto da tela.</p></section>
+<label class="aceite" style="margin:0"><input type="checkbox" id="guia-nao-mostrar"> Não mostrar mais</label>
+<button type="button" class="btn lar" data-acao="fechar-guia-iphone" style="min-height:50px">Jogar</button></div>`;
   document.body.appendChild(g);
   g._depois = depois;
   g.querySelector('[data-acao=fechar-guia-iphone]').focus();
